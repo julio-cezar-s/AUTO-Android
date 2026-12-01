@@ -1,0 +1,6 @@
+{
+  "appId": "com.juliocezar.auto",
+  "appName": "AUTO",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
