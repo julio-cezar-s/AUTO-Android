@@ -69,7 +69,7 @@ jobs:
               if marker not in content:
                   raise SystemExit("Não foi possível localizar a tag <application> no AndroidManifest.xml")
               declarations = "".join(
-                  f'    <uses-permission android:name="{permission}" />\\n'
+                  f'    <uses-permission android:name="{permission}" />\n'
                   for permission in missing
               )
               content = content.replace(marker, declarations + marker, 1)
@@ -101,7 +101,7 @@ jobs:
           ACTUAL_SHA=$(sha256sum "$KEYSTORE" | awk '{print $1}')
           echo "$ACTUAL_SHA"
 
-          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \\t\\r\\n' | tr 'A-F' 'a-f')
+          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \t\r\n' | tr 'A-F' 'a-f')
           if [ -z "$EXPECTED_SHA" ]; then
             echo "::error::A variável AUTO_KEYSTORE_SHA256 não foi encontrada."
             exit 1
@@ -142,7 +142,7 @@ jobs:
               }
           }
           EOF
-          printf "\\napply from: 'signing.gradle'\\n" >> android/app/build.gradle
+          printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
 
       - name: Compilar APK assinado
         working-directory: android
