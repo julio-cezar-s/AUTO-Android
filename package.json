@@ -12,7 +12,8 @@
   "dependencies": {
     "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/local-notifications": "^8.3.1"
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/geolocation": "^8.2.6"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
