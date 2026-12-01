@@ -54,15 +54,24 @@ jobs:
           AUTO_VERSION_CODE: ${{ github.run_number }}
           AUTO_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
-          set -e
+          set -euo pipefail
           test -n "$AUTO_KEYSTORE_BASE64"
           test -n "$AUTO_KEYSTORE_PASSWORD"
           test -n "$AUTO_KEY_ALIAS"
-          echo "$AUTO_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/android/app/auto-release.jks"
-          echo "Arquivo da chave decodificado. Tamanho em bytes:"
-          wc -c < "$GITHUB_WORKSPACE/android/app/auto-release.jks"
-          echo "Validando formato PKCS12, senha e alias (nenhum segredo será exibido)..."
-          keytool -list -keystore "$GITHUB_WORKSPACE/android/app/auto-release.jks" -storetype PKCS12 -storepass "$AUTO_KEYSTORE_PASSWORD" -alias "$AUTO_KEY_ALIAS"
+
+          KEYSTORE="$GITHUB_WORKSPACE/android/app/auto-release.p12"
+          printf '%s' "$AUTO_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+
+          echo "Diagnóstico seguro do arquivo recebido:"
+          echo "Tamanho em bytes:"
+          wc -c < "$KEYSTORE"
+          echo "SHA-256 do arquivo decodificado:"
+          sha256sum "$KEYSTORE" | awk '{print $1}'
+
+          echo "Validando PKCS12 com o JDK configurado..."
+          keytool -list -keystore "$KEYSTORE" -storetype PKCS12 -storepass:env AUTO_KEYSTORE_PASSWORD -alias "$AUTO_KEY_ALIAS" >/dev/null
+          echo "Keystore validado com sucesso."
+
           cat > android/app/signing.gradle <<'EOF'
           android {
               defaultConfig {
@@ -71,7 +80,7 @@ jobs:
               }
               signingConfigs {
                   release {
-                      storeFile file(System.getenv("GITHUB_WORKSPACE") + "/android/app/auto-release.jks")
+                      storeFile file(System.getenv("GITHUB_WORKSPACE") + "/android/app/auto-release.p12")
                       storeType "PKCS12"
                       storePassword System.getenv("AUTO_KEYSTORE_PASSWORD")
                       keyAlias System.getenv("AUTO_KEY_ALIAS")
