@@ -1,33 +1,54 @@
-
 window.AUTO = window.AUTO || {};
 
 window.AUTO.logs = {
   history: [],
+  maxEntries: 300,
 
   add(message, type = "info") {
+    const safeMessage = String(message ?? "");
+    const allowedTypes = ["info", "success", "warning", "error"];
+    const safeType = allowedTypes.includes(type) ? type : "info";
     const time = new Date().toLocaleTimeString("pt-BR");
 
     const entry = {
-      message,
-      type,
+      message: safeMessage,
+      type: safeType,
       time,
       timestamp: Date.now()
     };
 
     this.history.push(entry);
 
+    const limit = Number.isInteger(this.maxEntries) && this.maxEntries > 0
+      ? this.maxEntries
+      : 300;
+
+    if (this.history.length > limit) {
+      this.history.splice(0, this.history.length - limit);
+    }
+
     const area = document.getElementById("activity");
 
     if (area) {
       const line = document.createElement("div");
-      line.textContent = `[${time}] ${message}`;
+      line.className = "log-entry log-" + safeType;
+      line.textContent = "[" + time + "] " + safeMessage;
       area.appendChild(line);
+
+      while (area.childElementCount > limit) {
+        area.removeChild(area.firstElementChild);
+      }
+
       area.scrollTop = area.scrollHeight;
     }
 
-    console.log(`[AUTO][${type}] ${message}`);
+    const logger = safeType === "error" ? console.error
+      : safeType === "warning" ? console.warn
+      : console.log;
 
-    return entry;
+    logger.call(console, "[AUTO][" + safeType + "] " + safeMessage);
+
+    return { ...entry };
   },
 
   clear() {
@@ -41,6 +62,6 @@ window.AUTO.logs = {
   },
 
   getHistory() {
-    return [...this.history];
+    return this.history.map(entry => ({ ...entry }));
   }
 };
