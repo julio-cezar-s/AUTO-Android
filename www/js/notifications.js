@@ -25,7 +25,7 @@ window.AUTO.notifications = {
       ? (plugin ? "native" : "unsupported")
       : supported ? Notification.permission : "unsupported";
     const granted = native
-      ? permission === "native"
+      ? window.AUTO.permissions?.states?.notifications === true
       : permission === "granted";
 
     const button = document.getElementById("notificationButton");
@@ -33,11 +33,14 @@ window.AUTO.notifications = {
 
     if (button) {
       button.disabled = this.requesting || (native && !plugin);
+      const denied = native
+        ? window.AUTO.permissions?.states?.notifications === false
+        : permission === "denied";
       button.textContent = this.requesting
         ? "AGUARDE..."
         : granted
           ? "ATIVADO"
-          : permission === "denied"
+          : denied
             ? "BLOQUEADO"
             : "ATIVAR";
       button.className = granted ? "btn-green" : "btn-red";
@@ -46,7 +49,11 @@ window.AUTO.notifications = {
     if (result) {
       result.textContent = native
         ? plugin
-          ? "Plugin nativo disponível. A permissão será verificada ao ativar."
+          ? window.AUTO.permissions?.states?.notifications === true
+            ? "Permissão nativa concedida."
+            : window.AUTO.permissions?.states?.notifications === false
+              ? "Permissão nativa não concedida."
+              : "Plugin disponível. Permissão ainda não verificada."
           : "Plugin de notificações locais ainda não instalado no APK."
         : !supported
           ? "Notificações não são suportadas neste navegador."
@@ -58,8 +65,10 @@ window.AUTO.notifications = {
     }
 
     if (window.AUTO.permissions?.states) {
-      window.AUTO.permissions.states.notifications =
-        !native && permission === "granted";
+      if (!native) {
+        window.AUTO.permissions.states.notifications =
+          permission === "granted";
+      }
       window.AUTO.permissions.updateDisplay();
     }
   },
@@ -111,6 +120,9 @@ window.AUTO.notifications = {
         }
 
         const granted = status.display === "granted";
+        if (window.AUTO.permissions?.states) {
+          window.AUTO.permissions.states.notifications = granted;
+        }
         window.AUTO.logs?.add(
           granted
             ? "Permissão nativa de notificações concedida."
@@ -167,7 +179,12 @@ window.AUTO.notifications = {
         if (status.display !== "granted") {
           status = await plugin.requestPermissions();
         }
-        if (status.display !== "granted") return false;
+        const granted = status.display === "granted";
+        if (window.AUTO.permissions?.states) {
+          window.AUTO.permissions.states.notifications = granted;
+        }
+        this.updateDisplay();
+        if (!granted) return false;
 
         await plugin.schedule({
           notifications: [{
