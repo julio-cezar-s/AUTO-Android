@@ -93,83 +93,82 @@ async getLocation() {
 },
 
   async getBattery() {
-  const result = document.getElementById("batteryResult");
+    const result = document.getElementById("batteryResult");
 
-  if (!navigator.getBattery) {
-    if (result) {
-      result.textContent = "Informações da bateria não suportadas.";
-    }
-
-    window.AUTO.logs?.add(
-      "Leitura da bateria não suportada.",
-      "error"
-    );
-
-    return false;
-  }
-
-  if (result) {
-    result.textContent = "Consultando bateria...";
-  }
-
-  try {
-    const battery = await navigator.getBattery();
-
-    const updateBattery = () => {
-      const percentage = Math.round(battery.level * 100);
-      const charging = battery.charging
-        ? "Carregando"
-        : "Descarregando";
-
+    if (!navigator.getBattery) {
       if (result) {
-        result.textContent =
-          `${percentage}% de bateria | ${charging}`;
+        result.textContent = "Informações da bateria não suportadas.";
       }
-    };
 
-    updateBattery();
+      window.AUTO.logs?.add(
+        "Leitura da bateria não suportada.",
+        "error"
+      );
 
-    if (this._battery !== battery) {
-      this._battery = battery;
-
-      battery.addEventListener("levelchange", updateBattery);
-      battery.addEventListener("chargingchange", updateBattery);
+      return false;
     }
 
-    window.AUTO.logs?.add("Informações da bateria atualizadas.");
-
-    return true;
-
-  } catch (error) {
     if (result) {
-      result.textContent = "Não foi possível consultar a bateria.";
+      result.textContent = "Consultando bateria...";
     }
 
-    window.AUTO.logs?.add(
-      "Erro ao consultar bateria.",
-      "error"
-    );
+    try {
+      const battery = await navigator.getBattery();
+      this.battery = battery;
 
-    return false;
-  }
-},
+      this.updateBattery();
+
+      if (this._battery !== battery) {
+        this._battery = battery;
+
+        battery.addEventListener("levelchange", () => {
+          this.updateBattery();
+        });
+
+        battery.addEventListener("chargingchange", () => {
+          this.updateBattery();
+        });
+      }
+
+      window.AUTO.logs?.add("Informações da bateria atualizadas.");
+      return true;
+
+    } catch (error) {
+      if (result) {
+        result.textContent = "Não foi possível consultar a bateria.";
+      }
+
+      window.AUTO.logs?.add(
+        "Erro ao consultar bateria.",
+        "error"
+      );
+
+      return false;
+    }
+  },
 
   updateBattery() {
-    if (!this.battery) return;
+    if (!this.battery) return false;
 
     const percentage = Math.round(this.battery.level * 100);
+    const charging = this.battery.charging
+      ? "Carregando"
+      : "Descarregando";
 
     const result = document.getElementById("batteryResult");
 
     if (result) {
-      result.textContent =
-        `${percentage}% de bateria` +
-        (this.battery.charging ? " • Carregando" : " • Descarregando");
+      result.textContent = `${percentage}% de bateria | ${charging}`;
     }
 
     window.AUTO.status?.setButton(
-      "batteryButton", true, "CONSULTADA", "NÃO CONSULTADA"
+      "batteryButton",
+      true,
+      "CONSULTADA",
+      "CONSULTAR"
     );
+
+    return true;
   },
 
   vibrate() {
