@@ -37,6 +37,9 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Registrar plugins nativos no JavaScript
+        run: npm run build:plugins
+
       - name: Gerar projeto Android do Capacitor
         run: npx cap add android
 
