@@ -207,6 +207,50 @@ async getLocation() {
   }
 },
 
+  async share() {
+    const data = {
+      title: "AUTO - Automação Android",
+      text: "Estou utilizando o aplicativo AUTO para automação Android.",
+      url: window.location.href
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(data);
+        window.AUTO.logs?.add("Compartilhamento realizado.");
+        return true;
+      }
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(
+          `${data.text} ${data.url}`
+        );
+        window.AUTO.logs?.add(
+          "Informações copiadas para compartilhar."
+        );
+        return true;
+      }
+
+      window.AUTO.logs?.add(
+        "Compartilhamento não suportado neste ambiente.",
+        "error"
+      );
+      return false;
+
+    } catch (error) {
+      if (error.name === "AbortError") {
+        window.AUTO.logs?.add("Compartilhamento cancelado.");
+        return false;
+      }
+
+      window.AUTO.logs?.add(
+        "Erro ao compartilhar informações.",
+        "error"
+      );
+      return false;
+    }
+  },
+
   init() {
     window.AUTO.logs?.add("Módulo de dispositivo carregado.");
   }
