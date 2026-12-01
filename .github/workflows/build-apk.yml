@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build and Release Android APK
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -46,14 +46,54 @@ jobs:
       - name: Sincronizar aplicativo
         run: npx cap sync android
 
-      - name: Compilar APK de teste
-        working-directory: android
-        run: bash ./gradlew assembleDebug --no-daemon
+      - name: Configurar assinatura permanente e versão
+        env:
+          AUTO_KEYSTORE_BASE64: ${{ secrets.AUTO_KEYSTORE_BASE64 }}
+          AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
+          AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
+          AUTO_VERSION_CODE: ${{ github.run_number }}
+          AUTO_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          test -n "$AUTO_KEYSTORE_BASE64"
+          test -n "$AUTO_KEYSTORE_PASSWORD"
+          test -n "$AUTO_KEY_ALIAS"
+          echo "$AUTO_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/android/app/auto-release.jks"
+          cat > android/app/signing.gradle <<'EOF'
+          android {
+              defaultConfig {
+                  versionCode Integer.parseInt(System.getenv("AUTO_VERSION_CODE"))
+                  versionName System.getenv("AUTO_VERSION_NAME")
+              }
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("GITHUB_WORKSPACE") + "/android/app/auto-release.jks")
+                      storePassword System.getenv("AUTO_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("AUTO_KEY_ALIAS")
+                      keyPassword System.getenv("AUTO_KEYSTORE_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          EOF
+          printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
 
-      - name: Disponibilizar APK para download
-        uses: actions/upload-artifact@v4
+      - name: Compilar APK assinado
+        working-directory: android
+        env:
+          AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
+          AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
+          AUTO_VERSION_CODE: ${{ github.run_number }}
+          AUTO_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: bash ./gradlew assembleRelease --no-daemon
+
+      - name: Publicar APK no GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: AUTO-Android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: v1.0.${{ github.run_number }}
+          name: AUTO v1.0.${{ github.run_number }}
+          generate_release_notes: true
+          files: android/app/build/outputs/apk/release/app-release.apk
