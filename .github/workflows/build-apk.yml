@@ -46,6 +46,81 @@ jobs:
       - name: Sincronizar aplicativo
         run: npx cap sync android
 
+      - name: Instalar ponte nativa do MacroDroid
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("android")
+          source = Path("android-custom/AutoMacroBridgePlugin.java")
+          if not source.is_file():
+              raise SystemExit("Arquivo da ponte MacroDroid não encontrado.")
+
+          main_files = list((root / "app/src/main/java").rglob("MainActivity.java"))
+          if len(main_files) != 1:
+              raise SystemExit(f"Esperava uma MainActivity.java; encontrei {len(main_files)}.")
+
+          main = main_files[0]
+          content = main.read_text(encoding="utf-8")
+          package_match = re.search(r"^package\\s+([\\w.]+)\\s*;", content, re.M)
+          if not package_match:
+              raise SystemExit("Não foi possível identificar o pacote da MainActivity.")
+          package_name = package_match.group(1)
+          plugin_content = source.read_text(encoding="utf-8")
+          plugin_content = re.sub(r"^package\\s+[\\w.]+\\s*;", f"package {package_name};", plugin_content, count=1, flags=re.M)
+          plugin_path = main.parent / "AutoMacroBridgePlugin.java"
+          plugin_path.write_text(plugin_content, encoding="utf-8")
+
+          if "registerPlugin(AutoMacroBridgePlugin.class)" not in content:
+              if "import android.os.Bundle;" not in content:
+                  content = content.replace(package_match.group(0), package_match.group(0) + "\\n\\nimport android.os.Bundle;", 1)
+              class_match = re.search(r"(public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{)", content)
+              if not class_match:
+                  raise SystemExit("Formato inesperado da MainActivity; plugin não registrado.")
+              method = """
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(AutoMacroBridgePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          """
+              content = content[:class_match.end()] + method + content[class_match.end():]
+              main.write_text(content, encoding="utf-8")
+
+          manifest = root / "app/src/main/AndroidManifest.xml"
+          xml = manifest.read_text(encoding="utf-8")
+          activity_pattern = re.compile(r'<activity\\b(?=[^>]*android:name="(?:' + re.escape(package_name) + r'\\.)?MainActivity")[^>]*>', re.S)
+          activity_match = activity_pattern.search(xml)
+          if not activity_match:
+              raise SystemExit("Não foi possível localizar a Activity principal no Manifest.")
+          opening = activity_match.group(0)
+          updated = opening
+          if "android:exported=" not in updated:
+              updated = updated[:-1] + ' android:exported="true">'
+          if "android:launchMode=" not in updated:
+              updated = updated[:-1] + ' android:launchMode="singleTask">'
+          xml = xml[:activity_match.start()] + updated + xml[activity_match.end():]
+
+          activity_start = activity_match.start()
+          close = xml.find("</activity>", activity_start)
+          if close < 0:
+              raise SystemExit("Tag de fechamento da Activity principal não encontrada.")
+          activity_body = xml[activity_start:close]
+          if "com.juliocezar.auto.COMMAND" not in activity_body:
+              intent_filter = """
+                  <intent-filter>
+                      <action android:name="com.juliocezar.auto.COMMAND" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                  </intent-filter>
+              """
+              xml = xml[:close] + intent_filter + xml[close:]
+          manifest.write_text(xml, encoding="utf-8")
+          print("Ponte MacroDroid instalada em", plugin_path)
+          print("Activity principal configurada para receber comandos.")
+          PY
+
       - name: Declarar permissões de localização no Android
         run: |
           set -euo pipefail
@@ -69,7 +144,7 @@ jobs:
               if marker not in content:
                   raise SystemExit("Não foi possível localizar a tag <application> no AndroidManifest.xml")
               declarations = "".join(
-                  f'    <uses-permission android:name="{permission}" />\n'
+                  f'    <uses-permission android:name="{permission}" />\\n'
                   for permission in missing
               )
               content = content.replace(marker, declarations + marker, 1)
@@ -101,7 +176,7 @@ jobs:
           ACTUAL_SHA=$(sha256sum "$KEYSTORE" | awk '{print $1}')
           echo "$ACTUAL_SHA"
 
-          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \t\r\n' | tr 'A-F' 'a-f')
+          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \\t\\r\\n' | tr 'A-F' 'a-f')
           if [ -z "$EXPECTED_SHA" ]; then
             echo "::error::A variável AUTO_KEYSTORE_SHA256 não foi encontrada."
             exit 1
@@ -114,7 +189,7 @@ jobs:
 
           echo "Validando PKCS12 com o JDK configurado..."
           if keytool -list -keystore "$KEYSTORE" -storetype PKCS12 -storepass:env AUTO_KEYSTORE_PASSWORD -alias "$AUTO_KEY_ALIAS"; then
-          echo "Keystore validado com sucesso."
+            echo "Keystore validado com sucesso."
           else
             echo "::error::O keytool não conseguiu validar o PKCS12, a senha ou o alias."
             exit 1
@@ -142,7 +217,7 @@ jobs:
               }
           }
           EOF
-          printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
+          printf "\\napply from: 'signing.gradle'\\n" >> android/app/build.gradle
 
       - name: Compilar APK assinado
         working-directory: android
