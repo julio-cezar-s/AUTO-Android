@@ -1,19 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#06101f">
-
   <title>AUTO | Central Android</title>
-
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
 </head>
-
 <body>
-
 <header>
   <div class="logo">AUTO.</div>
   <div class="sub">CENTRAL DE AUTOMAÇÕES ANDROID</div>
@@ -28,9 +23,7 @@
 </div>
 
 <h2>Recursos do dispositivo</h2>
-
 <div class="grid">
-
   <div class="card">
     <div class="ico">📍</div>
     <h3>Localização GPS</h3>
@@ -44,7 +37,7 @@
     <h3>Notificações</h3>
     <p>Permissão para notificações.</p>
     <button id="notificationButton" class="btn-red" onclick="AUTO.notifications.requestPermission()">DESATIVADO</button>
-    <div class="result" id="notificationResult">Aguardando autorização</div>
+    <div class="result" id="notificationResult">Verificando suporte...</div>
   </div>
 
   <div class="card">
@@ -77,24 +70,20 @@
     <button id="networkButton" class="btn-green" onclick="AUTO.status.updateConnection()">VERIFICAR</button>
     <div class="result" id="networkResult">Aguardando verificação</div>
   </div>
-
 </div>
 
 <div class="section">
   <h2>Central de automações</h2>
-
   <div class="panel">
     <h3>⚙️ Gerenciador de tarefas</h3>
     <p>Central para configurar e executar automações.</p>
     <button class="btn-red" disabled>NÃO CONFIGURADO</button>
   </div>
-
   <div class="panel">
     <h3>🤖 Inteligência artificial</h3>
     <p>Integração futura com assistentes de IA.</p>
     <button class="btn-red" disabled>NÃO CONECTADO</button>
   </div>
-
   <div class="panel">
     <h3>🔐 Permissões do dispositivo</h3>
     <div class="log" id="permissions">
@@ -106,16 +95,11 @@
 
 <div class="section">
   <h2>Registro de atividades</h2>
-  <div class="log" id="activity">
-    AUTO aguardando inicialização.
-  </div>
+  <div class="log" id="activity">AUTO aguardando inicialização.</div>
 </div>
 
-<footer>
-  AUTO ANDROID • VERSÃO 1.2
-</footer>
+<footer>AUTO ANDROID • VERSÃO 1.2</footer>
 
-<!-- MÓDULOS JAVASCRIPT -->
 <script src="js/app.js"></script>
 <script src="js/logs.js"></script>
 <script src="js/status.js"></script>
@@ -123,7 +107,6 @@
 <script src="js/device.js"></script>
 <script src="js/automations.js"></script>
 <script src="js/notifications.js"></script>
-
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   AUTO.logs.add("Painel carregado.");
@@ -132,21 +115,8 @@ document.addEventListener("DOMContentLoaded", () => {
   AUTO.automations.init();
   AUTO.notifications.init();
   AUTO.permissions.updateDisplay();
-
-  document.getElementById("notificationButton").textContent =
-    Notification.permission === "granted"
-      ? "ATIVADO"
-      : "DESATIVADO";
-
-  document.getElementById("notificationButton").className =
-    Notification.permission === "granted"
-      ? "btn-green"
-      : "btn-red";
-
   AUTO.logs.add("Todos os módulos inicializados.");
 });
 </script>
-
 </body>
 </html>
-
