@@ -73,6 +73,16 @@
 </div>
 
 <div class="section">
+  <h2>Integração com MacroDroid</h2>
+  <div class="panel">
+    <h3>🔗 Comunicação bidirecional</h3>
+    <p id="macroDroidStatus">Disponível após atualizar o APK</p>
+    <p>Receba comandos do MacroDroid e envie eventos do AUTO.</p>
+    <button class="btn-blue" onclick="AUTO.macroDroid.testConnection()">TESTAR CONEXÃO</button>
+  </div>
+</div>
+
+<div class="section">
   <h2>Central de automações</h2>
   <div class="panel">
     <h3>⚙️ Gerenciador de tarefas</h3>
@@ -108,6 +118,7 @@
 <script src="js/automations.js"></script>
 <script src="js/capacitor-plugins.js"></script>
 <script src="js/notifications.js"></script>
+<script src="js/macrodroid.js"></script>
 <script>
 (() => {
   function log(message, type = "info") {
@@ -144,6 +155,7 @@
     initializeModule("automations");
     initializeModule("notifications");
     initializeModule("permissions", "updateDisplay");
+    initializeModule("macroDroid");
 
     log("Inicialização do painel concluída.");
   }
