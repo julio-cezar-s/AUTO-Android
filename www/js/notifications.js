@@ -130,6 +130,32 @@ window.AUTO.notifications = {
             : "Permissão nativa de notificações não concedida.",
           granted ? "info" : "warning"
         );
+
+        if (granted) {
+          try {
+            await plugin.createChannel({
+              id: "auto_notifications",
+              name: "Notificações do AUTO",
+              description: "Alertas e automações do aplicativo AUTO",
+              importance: 4
+            });
+            await plugin.schedule({
+              notifications: [{
+                id: Math.floor(Date.now() % 2147483647),
+                title: "AUTO ativado",
+                body: "As notificações estão funcionando.",
+                channelId: "auto_notifications"
+              }]
+            });
+            const result = document.getElementById("notificationResult");
+            if (result) result.textContent = "Permissão concedida. Notificação de teste enviada.";
+            window.AUTO.logs?.add("Notificação de teste enviada após ativar permissões.");
+          } catch (error) {
+            const result = document.getElementById("notificationResult");
+            if (result) result.textContent = "Permissão concedida, mas falhou ao enviar teste: " + String(error?.message || error).slice(0, 120);
+            window.AUTO.logs?.add("Falha na notificação de teste: " + String(error?.message || error), "error");
+          }
+        }
         return granted;
       }
 
@@ -187,14 +213,23 @@ window.AUTO.notifications = {
         this.updateDisplay();
         if (!granted) return false;
 
+        await plugin.createChannel({
+          id: "auto_notifications",
+          name: "Notificações do AUTO",
+          description: "Alertas e automações do aplicativo AUTO",
+          importance: 4
+        });
         await plugin.schedule({
           notifications: [{
             id: Math.floor(Date.now() % 2147483647),
             title: safeTitle,
-            body: safeMessage
+            body: safeMessage,
+            channelId: "auto_notifications"
           }]
         });
 
+        const result = document.getElementById("notificationResult");
+        if (result) result.textContent = "Notificação enviada: " + safeTitle;
         window.AUTO.logs?.add("Notificação nativa agendada: " + safeTitle);
         return true;
       }
@@ -208,10 +243,10 @@ window.AUTO.notifications = {
       window.AUTO.logs?.add("Notificação enviada: " + safeTitle);
       return true;
     } catch (error) {
-      window.AUTO.logs?.add(
-        "Falha ao enviar notificação neste ambiente.",
-        "error"
-      );
+      const diagnostic = String(error?.message || error || "erro desconhecido").slice(0, 180);
+      const result = document.getElementById("notificationResult");
+      if (result) result.textContent = "Falha ao enviar notificação: " + diagnostic;
+      window.AUTO.logs?.add("Falha ao enviar notificação: " + diagnostic, "error");
       return false;
     }
   },
