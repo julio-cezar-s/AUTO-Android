@@ -24,7 +24,8 @@ body {
   color: var(--white);
   font-family: Arial, sans-serif;
   min-height: 100vh;
-  padding: 22px;
+  min-height: 100dvh;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
 
 header {
@@ -110,6 +111,8 @@ button {
   font-weight: bold;
   margin-top: 13px;
   cursor: pointer;
+  min-height: 44px;
+  font-size: 12px;
   transition: .2s;
 }
 
@@ -183,13 +186,34 @@ footer {
   margin: 35px 0 15px;
 }
 
+@media (max-width: 340px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    min-height: 0;
+  }
+}
+
 @media (min-width: 600px) {
   body {
-    max-width: 650px;
+    max-width: 900px;
     margin: auto;
   }
 
   .grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    padding: 20px;
   }
 }
