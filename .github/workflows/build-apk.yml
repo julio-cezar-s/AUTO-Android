@@ -51,6 +51,7 @@ jobs:
           AUTO_KEYSTORE_BASE64: ${{ secrets.AUTO_KEYSTORE_BASE64 }}
           AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
           AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
+          AUTO_KEYSTORE_SHA256_ESPERADO: ${{ vars.AUTO_KEYSTORE_SHA256 }}
           AUTO_VERSION_CODE: ${{ github.run_number }}
           AUTO_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
@@ -66,11 +67,27 @@ jobs:
           echo "Tamanho em bytes:"
           wc -c < "$KEYSTORE"
           echo "SHA-256 do arquivo decodificado:"
-          sha256sum "$KEYSTORE" | awk '{print $1}'
+          ACTUAL_SHA=$(sha256sum "$KEYSTORE" | awk '{print $1}')
+          echo "$ACTUAL_SHA"
+
+          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \t\r\n' | tr 'A-F' 'a-f')
+          if [ -z "$EXPECTED_SHA" ]; then
+            echo "::error::A variável AUTO_KEYSTORE_SHA256 não foi encontrada."
+            exit 1
+          fi
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::O SHA-256 recebido não corresponde ao arquivo original. Verifique o Secret AUTO_KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "Integridade confirmada: o arquivo recebido é idêntico ao original."
 
           echo "Validando PKCS12 com o JDK configurado..."
-          keytool -list -keystore "$KEYSTORE" -storetype PKCS12 -storepass:env AUTO_KEYSTORE_PASSWORD -alias "$AUTO_KEY_ALIAS" >/dev/null
+          if keytool -list -keystore "$KEYSTORE" -storetype PKCS12 -storepass:env AUTO_KEYSTORE_PASSWORD -alias "$AUTO_KEY_ALIAS"; then
           echo "Keystore validado com sucesso."
+          else
+            echo "::error::O keytool não conseguiu validar o PKCS12, a senha ou o alias."
+            exit 1
+          fi
 
           cat > android/app/signing.gradle <<'EOF'
           android {
@@ -94,7 +111,7 @@ jobs:
               }
           }
           EOF
-          printf "\\napply from: 'signing.gradle'\\n" >> android/app/build.gradle
+          printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
 
       - name: Compilar APK assinado
         working-directory: android
@@ -112,3 +129,7 @@ jobs:
           name: AUTO v1.0.${{ github.run_number }}
           generate_release_notes: true
           files: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Limpar arquivos de assinatura do runner
+        if: always()
+        run: rm -f android/app/auto-release.p12 android/app/signing.gradle
