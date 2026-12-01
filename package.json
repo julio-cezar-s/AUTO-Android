@@ -6,7 +6,8 @@
   "scripts": {
     "cap:sync": "cap sync",
     "android:add": "cap add android",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "build:plugins": "esbuild src/capacitor-plugins.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/js/capacitor-plugins.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
@@ -14,6 +15,7 @@
     "@capacitor/local-notifications": "^8.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.3"
+    "@capacitor/cli": "^8.6.3",
+    "esbuild": "^0.25.0"
   }
 }
