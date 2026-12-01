@@ -3,11 +3,19 @@ window.AUTO = window.AUTO || {};
 window.AUTO.device = {
   battery: null,
 
+  isNative() {
+    return Boolean(window.Capacitor?.isNativePlatform?.());
+  },
+
+  plugin(name) {
+    return window.AUTO?.nativePlugins?.[name] || null;
+  },
+
   async getLocation() {
     const result = document.getElementById("locationResult");
     const button = document.getElementById("gpsButton");
-    const native = Boolean(window.Capacitor?.isNativePlatform?.());
-    const nativeGeolocation = window.AUTO?.nativePlugins?.Geolocation;
+    const native = this.isNative();
+    const nativeGeolocation = this.plugin("Geolocation");
 
     if (button) {
       button.disabled = true;
@@ -35,7 +43,6 @@ window.AUTO.device = {
         let permission = await nativeGeolocation.checkPermissions();
 
         // Android 12+ permite conceder somente localização aproximada.
-        // "location" exige acesso preciso; "coarseLocation" aceita o aproximado.
         let hasApproximate = permission.coarseLocation === "granted" ||
           permission.location === "granted";
 
@@ -123,55 +130,52 @@ window.AUTO.device = {
 
   async getBattery() {
     const result = document.getElementById("batteryResult");
+    const nativeDevice = this.plugin("Device");
 
-    if (!navigator.getBattery) {
-      if (result) {
-        result.textContent = "Informações da bateria não suportadas.";
-      }
-
-      window.AUTO.logs?.add(
-        "Leitura da bateria não suportada.",
-        "error"
-      );
-
-      return false;
-    }
-
-    if (result) {
-      result.textContent = "Consultando bateria...";
-    }
+    if (result) result.textContent = "Consultando bateria...";
 
     try {
+      // APK: plugin nativo (a WebView do Android não tem navigator.getBattery)
+      if (this.isNative() && nativeDevice) {
+        const info = await nativeDevice.getBatteryInfo();
+
+        if (typeof info.batteryLevel !== "number") {
+          if (result) result.textContent = "O Android não informou o nível da bateria.";
+          window.AUTO.logs?.add("Bateria sem informação de nível.", "error");
+          return false;
+        }
+
+        this.battery = {
+          level: info.batteryLevel,
+          charging: Boolean(info.isCharging)
+        };
+        this.updateBattery();
+        window.AUTO.logs?.add("Informações da bateria atualizadas.");
+        return true;
+      }
+
+      // Navegador: API web
+      if (!navigator.getBattery) {
+        if (result) result.textContent = "Informações da bateria não suportadas.";
+        window.AUTO.logs?.add("Leitura da bateria não suportada.", "error");
+        return false;
+      }
+
       const battery = await navigator.getBattery();
       this.battery = battery;
-
       this.updateBattery();
 
       if (this._battery !== battery) {
         this._battery = battery;
-
-        battery.addEventListener("levelchange", () => {
-          this.updateBattery();
-        });
-
-        battery.addEventListener("chargingchange", () => {
-          this.updateBattery();
-        });
+        battery.addEventListener("levelchange", () => this.updateBattery());
+        battery.addEventListener("chargingchange", () => this.updateBattery());
       }
 
       window.AUTO.logs?.add("Informações da bateria atualizadas.");
       return true;
-
     } catch (error) {
-      if (result) {
-        result.textContent = "Não foi possível consultar a bateria.";
-      }
-
-      window.AUTO.logs?.add(
-        "Erro ao consultar bateria.",
-        "error"
-      );
-
+      if (result) result.textContent = "Não foi possível consultar a bateria.";
+      window.AUTO.logs?.add("Erro ao consultar bateria.", "error");
       return false;
     }
   },
@@ -180,63 +184,75 @@ window.AUTO.device = {
     if (!this.battery) return false;
 
     const percentage = Math.round(this.battery.level * 100);
-    const charging = this.battery.charging
-      ? "Carregando"
-      : "Descarregando";
-
+    const charging = this.battery.charging ? "Carregando" : "Descarregando";
     const result = document.getElementById("batteryResult");
 
     if (result) {
       result.textContent = `${percentage}% de bateria | ${charging}`;
     }
 
-    window.AUTO.status?.setButton(
-      "batteryButton",
-      true,
-      "CONSULTADA",
-      "CONSULTAR"
-    );
-
+    window.AUTO.status?.setButton("batteryButton", true, "CONSULTADA", "CONSULTAR");
     return true;
   },
 
-  vibrate() {
-    if (!navigator.vibrate) {
-      window.AUTO.logs?.add(
-        "Vibração não suportada neste dispositivo.",
-        "error"
-      );
-      return false;
-    }
+  async vibrate() {
+    const result = document.getElementById("vibrationResult");
+    const haptics = this.plugin("Haptics");
 
     try {
-      const success = navigator.vibrate([200, 100, 200]);
-      if (!success) {
-        window.AUTO.logs?.add(
-          "Não foi possível iniciar a vibração.",
-          "error"
-        );
+      if (this.isNative() && haptics) {
+        await haptics.vibrate({ duration: 200 });
+        await new Promise(resolve => setTimeout(resolve, 100));
+        await haptics.vibrate({ duration: 200 });
+        if (result) result.textContent = "Vibração executada.";
+        window.AUTO.logs?.add("Vibração executada.");
+        return true;
+      }
+
+      if (!navigator.vibrate) {
+        if (result) result.textContent = "Vibração não suportada.";
+        window.AUTO.logs?.add("Vibração não suportada neste dispositivo.", "error");
         return false;
       }
+
+      const success = navigator.vibrate([200, 100, 200]);
+      if (!success) {
+        if (result) result.textContent = "Não foi possível vibrar.";
+        window.AUTO.logs?.add("Não foi possível iniciar a vibração.", "error");
+        return false;
+      }
+
+      if (result) result.textContent = "Vibração executada.";
       window.AUTO.logs?.add("Vibração executada.");
       return true;
     } catch (error) {
-      window.AUTO.logs?.add(
-        "Erro ao executar vibração.",
-        "error"
-      );
+      if (result) result.textContent = "Erro ao vibrar.";
+      window.AUTO.logs?.add("Erro ao executar vibração.", "error");
       return false;
     }
   },
 
   async share() {
-    const data = {
-      title: "AUTO - Automação Android",
-      text: "Estou utilizando o aplicativo AUTO para automação Android.",
-      url: window.location.href
-    };
+    const nativeShare = this.plugin("Share");
+    const text = "Estou utilizando o aplicativo AUTO para automação Android.";
 
     try {
+      if (this.isNative() && nativeShare) {
+        await nativeShare.share({
+          title: "AUTO - Automação Android",
+          text,
+          dialogTitle: "Compartilhar"
+        });
+        window.AUTO.logs?.add("Compartilhamento realizado.");
+        return true;
+      }
+
+      const data = {
+        title: "AUTO - Automação Android",
+        text,
+        url: window.location.href
+      };
+
       if (navigator.share) {
         await navigator.share(data);
         window.AUTO.logs?.add("Compartilhamento realizado.");
@@ -244,30 +260,21 @@ window.AUTO.device = {
       }
 
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(
-          `${data.text} ${data.url}`
-        );
-        window.AUTO.logs?.add(
-          "Informações copiadas para compartilhar."
-        );
+        await navigator.clipboard.writeText(`${data.text} ${data.url}`);
+        window.AUTO.logs?.add("Informações copiadas para compartilhar.");
         return true;
       }
 
-      window.AUTO.logs?.add(
-        "Compartilhamento não suportado neste ambiente.",
-        "error"
-      );
+      window.AUTO.logs?.add("Compartilhamento não suportado neste ambiente.", "error");
       return false;
     } catch (error) {
-      if (error.name === "AbortError") {
+      const message = String(error?.message || "").toLowerCase();
+      if (error?.name === "AbortError" || message.includes("cancel")) {
         window.AUTO.logs?.add("Compartilhamento cancelado.");
         return false;
       }
 
-      window.AUTO.logs?.add(
-        "Erro ao compartilhar informações.",
-        "error"
-      );
+      window.AUTO.logs?.add("Erro ao compartilhar informações.", "error");
       return false;
     }
   },
