@@ -46,6 +46,37 @@ jobs:
       - name: Sincronizar aplicativo
         run: npx cap sync android
 
+      - name: Declarar permissões de localização no Android
+        run: |
+          set -euo pipefail
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          test -f "$MANIFEST"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          content = path.read_text(encoding="utf-8")
+          permissions = [
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+          ]
+          missing = [
+              permission for permission in permissions
+              if f'android:name="{permission}"' not in content
+          ]
+          if missing:
+              marker = "    <application"
+              if marker not in content:
+                  raise SystemExit("Não foi possível localizar a tag <application> no AndroidManifest.xml")
+              declarations = "".join(
+                  f'    <uses-permission android:name="{permission}" />\\n'
+                  for permission in missing
+              )
+              content = content.replace(marker, declarations + marker, 1)
+              path.write_text(content, encoding="utf-8")
+          print("Permissões de localização verificadas:", ", ".join(permissions))
+          PY
+
       - name: Configurar assinatura permanente e versão
         env:
           AUTO_KEYSTORE_BASE64: ${{ secrets.AUTO_KEYSTORE_BASE64 }}
@@ -70,7 +101,7 @@ jobs:
           ACTUAL_SHA=$(sha256sum "$KEYSTORE" | awk '{print $1}')
           echo "$ACTUAL_SHA"
 
-          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \t\r\n' | tr 'A-F' 'a-f')
+          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \\t\\r\\n' | tr 'A-F' 'a-f')
           if [ -z "$EXPECTED_SHA" ]; then
             echo "::error::A variável AUTO_KEYSTORE_SHA256 não foi encontrada."
             exit 1
@@ -111,7 +142,7 @@ jobs:
               }
           }
           EOF
-          printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
+          printf "\\napply from: 'signing.gradle'\\n" >> android/app/build.gradle
 
       - name: Compilar APK assinado
         working-directory: android
