@@ -1,58 +1,84 @@
-
 window.AUTO = window.AUTO || {};
 
 window.AUTO.automations = {
   tasks: [],
 
   create(name, action, interval = 0) {
+    const taskName = typeof name === "string" ? name.trim() : "";
+    const delay = Number(interval);
+
+    if (!taskName || typeof action !== "function") {
+      window.AUTO.logs?.add(
+        "Não foi possível criar a automação: nome ou ação inválidos.",
+        "error"
+      );
+      return null;
+    }
+
+    if (!Number.isFinite(delay) || delay < 0) {
+      window.AUTO.logs?.add(
+        "Intervalo inválido. Use zero para executar uma vez ou um valor positivo em milissegundos.",
+        "error"
+      );
+      return null;
+    }
+
     const task = {
-      id: Date.now() + Math.random(),
-      name,
+      id: window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : String(Date.now()) + "-" + Math.random().toString(36).slice(2),
+      name: taskName,
       action,
-      interval,
+      interval: delay,
       active: false,
+      running: false,
       timer: null,
       createdAt: new Date().toISOString()
     };
 
     this.tasks.push(task);
-
-    window.AUTO.logs?.add("Automação criada: " + name);
-
+    window.AUTO.logs?.add("Automação criada: " + taskName);
     return task;
   },
 
   start(id) {
     const task = this.tasks.find(item => item.id === id);
 
-    if (!task || task.active) return false;
+    if (!task || task.active || typeof task.action !== "function") {
+      return false;
+    }
 
     task.active = true;
 
-    const execute = () => {
-      if (!task.active) return;
+    const execute = async () => {
+      if (!task.active || task.running) return;
+
+      task.running = true;
 
       try {
-        task.action();
-
-        window.AUTO.logs?.add(
-          "Automação executada: " + task.name
-        );
+        await task.action();
+        window.AUTO.logs?.add("Automação executada: " + task.name);
       } catch (error) {
         window.AUTO.logs?.add(
           "Erro na automação: " + task.name,
           "error"
         );
+      } finally {
+        task.running = false;
+
+        if (task.interval === 0) {
+          task.active = false;
+          task.timer = null;
+        }
       }
     };
 
+    window.AUTO.logs?.add("Automação iniciada: " + task.name);
     execute();
 
     if (task.interval > 0) {
       task.timer = setInterval(execute, task.interval);
     }
-
-    window.AUTO.logs?.add("Automação iniciada: " + task.name);
 
     return true;
   },
@@ -64,26 +90,30 @@ window.AUTO.automations = {
 
     task.active = false;
 
-    if (task.timer) {
+    if (task.timer !== null) {
       clearInterval(task.timer);
       task.timer = null;
     }
 
     window.AUTO.logs?.add("Automação interrompida: " + task.name);
-
     return true;
   },
 
   stopAll() {
-    this.tasks.forEach(task => this.stop(task.id));
+    this.tasks.forEach(task => {
+      if (task.active || task.timer !== null) {
+        this.stop(task.id);
+      }
+    });
 
     window.AUTO.logs?.add("Todas as automações foram interrompidas.");
   },
 
   getTasks() {
-    return this.tasks.map(({timer, action, ...task}) => ({
+    return this.tasks.map(({ timer, action, running, ...task }) => ({
       ...task,
-      action: undefined
+      action: undefined,
+      running: Boolean(running)
     }));
   },
 
