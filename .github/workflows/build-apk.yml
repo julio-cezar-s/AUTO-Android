@@ -54,11 +54,15 @@ jobs:
           AUTO_VERSION_CODE: ${{ github.run_number }}
           AUTO_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
+          set -e
           test -n "$AUTO_KEYSTORE_BASE64"
           test -n "$AUTO_KEYSTORE_PASSWORD"
           test -n "$AUTO_KEY_ALIAS"
           echo "$AUTO_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/android/app/auto-release.jks"
-          keytool -list -keystore "$GITHUB_WORKSPACE/android/app/auto-release.jks" -storetype PKCS12 -storepass "$AUTO_KEYSTORE_PASSWORD" -alias "$AUTO_KEY_ALIAS" >/dev/null
+          echo "Arquivo da chave decodificado. Tamanho em bytes:"
+          wc -c < "$GITHUB_WORKSPACE/android/app/auto-release.jks"
+          echo "Validando formato PKCS12, senha e alias (nenhum segredo será exibido)..."
+          keytool -list -keystore "$GITHUB_WORKSPACE/android/app/auto-release.jks" -storetype PKCS12 -storepass "$AUTO_KEYSTORE_PASSWORD" -alias "$AUTO_KEY_ALIAS"
           cat > android/app/signing.gradle <<'EOF'
           android {
               defaultConfig {
@@ -81,7 +85,7 @@ jobs:
               }
           }
           EOF
-          printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
+          printf "\\napply from: 'signing.gradle'\\n" >> android/app/build.gradle
 
       - name: Compilar APK assinado
         working-directory: android
