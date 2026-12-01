@@ -93,42 +93,66 @@ async getLocation() {
 },
 
   async getBattery() {
-    const result = document.getElementById("batteryResult");
+  const result = document.getElementById("batteryResult");
 
-    if (!navigator.getBattery) {
-      if (result) result.textContent = "Recurso não suportado.";
-
-      window.AUTO.status?.setButton(
-        "batteryButton", false, "CONSULTADA", "INDISPONÍVEL"
-      );
-
-      return false;
+  if (!navigator.getBattery) {
+    if (result) {
+      result.textContent = "Informações da bateria não suportadas.";
     }
 
-    try {
-      this.battery = await navigator.getBattery();
+    window.AUTO.logs?.add(
+      "Leitura da bateria não suportada.",
+      "error"
+    );
 
-      this.updateBattery();
+    return false;
+  }
 
-      this.battery.addEventListener("levelchange", () => {
-        this.updateBattery();
-      });
+  if (result) {
+    result.textContent = "Consultando bateria...";
+  }
 
-      this.battery.addEventListener("chargingchange", () => {
-        this.updateBattery();
-      });
+  try {
+    const battery = await navigator.getBattery();
 
-      window.AUTO.logs?.add("Informações da bateria consultadas.");
+    const updateBattery = () => {
+      const percentage = Math.round(battery.level * 100);
+      const charging = battery.charging
+        ? "Carregando"
+        : "Descarregando";
 
-      return true;
-    } catch (error) {
-      if (result) result.textContent = "Falha na consulta.";
+      if (result) {
+        result.textContent =
+          `${percentage}% de bateria | ${charging}`;
+      }
+    };
 
-      window.AUTO.logs?.add("Erro ao consultar bateria.", "error");
+    updateBattery();
 
-      return false;
+    if (this._battery !== battery) {
+      this._battery = battery;
+
+      battery.addEventListener("levelchange", updateBattery);
+      battery.addEventListener("chargingchange", updateBattery);
     }
-  },
+
+    window.AUTO.logs?.add("Informações da bateria atualizadas.");
+
+    return true;
+
+  } catch (error) {
+    if (result) {
+      result.textContent = "Não foi possível consultar a bateria.";
+    }
+
+    window.AUTO.logs?.add(
+      "Erro ao consultar bateria.",
+      "error"
+    );
+
+    return false;
+  }
+},
 
   updateBattery() {
     if (!this.battery) return;
