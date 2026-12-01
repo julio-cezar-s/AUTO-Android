@@ -173,56 +173,39 @@ async getLocation() {
   },
 
   vibrate() {
-    if (!navigator.vibrate) {
-      const result = document.getElementById("vibrationResult");
+  if (!navigator.vibrate) {
+    window.AUTO.logs?.add(
+      "Vibração não suportada neste dispositivo.",
+      "error"
+    );
 
-      if (result) result.textContent = "Recurso não suportado.";
+    return false;
+  }
 
-      window.AUTO.status?.setButton(
-        "vibrationButton", false, "ATIVO", "INDISPONÍVEL"
+  try {
+    const success = navigator.vibrate([200, 100, 200]);
+
+    if (!success) {
+      window.AUTO.logs?.add(
+        "Não foi possível iniciar a vibração.",
+        "error"
       );
 
       return false;
     }
 
-    navigator.vibrate([150, 80, 150]);
+    window.AUTO.logs?.add("Vibração executada.");
+    return true;
 
-    const result = document.getElementById("vibrationResult");
-
-    if (result) result.textContent = "Teste de vibração solicitado.";
-
-    window.AUTO.status?.setButton(
-      "vibrationButton", true, "TESTE EXECUTADO", "INATIVO"
+  } catch (error) {
+    window.AUTO.logs?.add(
+      "Erro ao executar vibração.",
+      "error"
     );
 
-    window.AUTO.logs?.add("Teste de vibração executado.");
-
-    return true;
-  },
-
-  async share() {
-    if (!navigator.share) {
-      window.AUTO.logs?.add("Compartilhamento não suportado.", "error");
-      return false;
-    }
-
-    try {
-      await navigator.share({
-        title: "AUTO Android",
-        text: "Minha central de automações Android."
-      });
-
-      window.AUTO.logs?.add("Compartilhamento concluído.");
-
-      return true;
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        window.AUTO.logs?.add("Falha no compartilhamento.", "error");
-      }
-
-      return false;
-    }
-  },
+    return false;
+  }
+},
 
   init() {
     window.AUTO.logs?.add("Módulo de dispositivo carregado.");
