@@ -3,7 +3,11 @@ window.AUTO = window.AUTO || {};
 window.AUTO.permissions = {
   states: {
     location: null,
-    notifications: false
+    notifications: null
+  },
+
+  isNative() {
+    return Boolean(window.Capacitor?.isNativePlatform?.());
   },
 
   async requestNotifications() {
@@ -26,10 +30,11 @@ window.AUTO.permissions = {
 
   updateDisplay() {
     const area = document.getElementById("permissions");
+    const native = this.isNative();
 
-    if ("Notification" in window) {
+    if (!native && "Notification" in window) {
       this.states.notifications = Notification.permission === "granted";
-    } else {
+    } else if (!native) {
       this.states.notifications = false;
     }
 
@@ -41,13 +46,26 @@ window.AUTO.permissions = {
         ? "🟢 Acesso concedido"
         : "🔴 Acesso negado ou indisponível";
 
-    const notificationStatus = !("Notification" in window)
-      ? "⚪ Não suportadas neste ambiente"
-      : this.states.notifications
+    let notificationStatus;
+
+    if (native) {
+      const plugin = window.Capacitor?.Plugins?.LocalNotifications;
+      notificationStatus = !plugin
+        ? "⚪ Plugin nativo ainda não instalado"
+        : this.states.notifications === true
+          ? "🟢 Permissão concedida"
+          : this.states.notifications === false
+            ? "🔴 Permissão não concedida"
+            : "🟡 Gerenciada pelo Android; ainda não verificada";
+    } else if (!("Notification" in window)) {
+      notificationStatus = "⚪ Não suportadas neste ambiente";
+    } else {
+      notificationStatus = this.states.notifications
         ? "🟢 Ativadas"
         : Notification.permission === "denied"
           ? "🔴 Permissão bloqueada"
           : "🟡 Ainda não autorizadas";
+    }
 
     area.textContent =
       `GPS: ${locationStatus}\nNotificações: ${notificationStatus}`;
