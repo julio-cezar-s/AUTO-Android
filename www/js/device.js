@@ -1,89 +1,106 @@
-
 window.AUTO = window.AUTO || {};
 
 window.AUTO.device = {
   battery: null,
 
-async getLocation() {
+  async getLocation() {
     const result = document.getElementById("locationResult");
     const button = document.getElementById("gpsButton");
-
-    if (!navigator.geolocation || !window.isSecureContext) {
-      const message = !window.isSecureContext
-        ? "GPS exige conexão segura (HTTPS) ou aplicativo nativo."
-        : "GPS não suportado neste ambiente.";
-
-      if (result) result.textContent = message;
-      window.AUTO.logs?.add(message, "error");
-      return false;
-    }
+    const native = Boolean(window.Capacitor?.isNativePlatform?.());
+    const nativeGeolocation = window.AUTO?.nativePlugins?.Geolocation;
 
     if (button) {
       button.disabled = true;
       button.textContent = "AGUARDANDO GPS...";
     }
-    if (result) result.textContent = "Solicitando localização...";
+    if (result) result.textContent = "Verificando permissão de localização...";
 
-    return new Promise(resolve => {
-      let completed = false;
-      const timeoutId = setTimeout(() => {
-        finish(false, "Tempo limite para localização excedido.");
-      }, 25000);
-
-      const finish = (success, message) => {
-        if (completed) return;
-        completed = true;
-        clearTimeout(timeoutId);
-
-        if (button) button.disabled = false;
-        if (message && result) result.textContent = message;
-        resolve(success);
-      };
-
-      try {
-        navigator.geolocation.getCurrentPosition(
-          position => {
-            const coords = position.coords;
-            const message =
-              `Latitude: ${coords.latitude.toFixed(5)} | ` +
-              `Longitude: ${coords.longitude.toFixed(5)}`;
-
-            if (result) result.textContent = message;
-            window.AUTO.permissions?.updateLocation(true);
-            window.AUTO.status?.setButton(
-              "gpsButton", true, "ATIVO", "INATIVO"
-            );
-            window.AUTO.logs?.add("Localização obtida com sucesso.");
-            finish(true);
-          },
-          error => {
-            const messages = {
-              1: "Permissão de localização negada.",
-              2: "Localização indisponível.",
-              3: "Tempo limite para localização excedido."
-            };
-            const message = messages[error?.code] ||
-              "Não foi possível obter a localização.";
-
-            window.AUTO.permissions?.updateLocation(false);
-            window.AUTO.status?.setButton(
-              "gpsButton", false, "ATIVO", "INATIVO"
-            );
-            window.AUTO.logs?.add(message, "error");
-            finish(false, message);
-          },
-          {
-            enableHighAccuracy: true,
-            timeout: 20000,
-            maximumAge: 0
-          }
-        );
-      } catch (error) {
-        const message = "Falha ao iniciar a solicitação de GPS.";
-        window.AUTO.logs?.add(message, "error");
-        finish(false, message);
+    const finish = (success, message) => {
+      if (button) {
+        button.disabled = false;
+        button.textContent = success ? "ATIVO" : "INATIVO";
       }
-    });
+      if (message && result) result.textContent = message;
+      return success;
+    };
+
+    try {
+      let position;
+
+      if (native) {
+        if (!nativeGeolocation) {
+          return finish(false, "Plugin GPS não incluído nesta versão. Gere e instale o APK atualizado.");
+        }
+
+        let permission = await nativeGeolocation.checkPermissions();
+
+        if (permission.location !== "granted") {
+          if (result) result.textContent = "Solicitando permissão ao Android...";
+          permission = await nativeGeolocation.requestPermissions();
+        }
+
+        if (permission.location !== "granted") {
+          window.AUTO.permissions?.updateLocation(false);
+          window.AUTO.logs?.add("Permissão de localização não concedida pelo Android.", "error");
+          return finish(false, "Permissão não concedida. Verifique Configurações → Aplicativos → AUTO → Permissões → Localização.");
+        }
+
+        if (result) result.textContent = "Obtendo localização pelo Android...";
+        position = await nativeGeolocation.getCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 30000,
+          maximumAge: 0
+        });
+      } else {
+        if (!navigator.geolocation || !window.isSecureContext) {
+          const message = !window.isSecureContext
+            ? "GPS exige conexão segura (HTTPS) ou aplicativo nativo."
+            : "GPS não suportado neste ambiente.";
+          window.AUTO.logs?.add(message, "error");
+          return finish(false, message);
+        }
+
+        position = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 30000,
+            maximumAge: 0
+          });
+        });
+      }
+
+      const coords = position.coords;
+      const message =
+        `Latitude: ${coords.latitude.toFixed(5)} | ` +
+        `Longitude: ${coords.longitude.toFixed(5)}`;
+
+      window.AUTO.permissions?.updateLocation(true);
+      window.AUTO.status?.setButton("gpsButton", true, "ATIVO", "INATIVO");
+      window.AUTO.logs?.add("Localização obtida com sucesso.");
+      return finish(true, message);
+    } catch (error) {
+      const code = error?.code || error?.message || "";
+      let message = "Não foi possível obter a localização.";
+
+      if (code === 1 || String(code).includes("GLOC-0003")) {
+        message = "Permissão de localização negada. Confira as permissões do AUTO nas configurações do Android.";
+      } else if (String(code).includes("GLOC-0007") || String(code).includes("GLOC-0017")) {
+        message = "A localização do celular está desligada. Ative o serviço Localização nas configurações rápidas.";
+      } else if (String(code).includes("GLOC-0018")) {
+        message = "Permissões GPS ausentes no APK. Gere novamente o APK com a integração GPS atualizada.";
+      } else if (code === 2 || String(code).includes("GLOC-0002")) {
+        message = "Localização indisponível. Verifique o sinal GPS e tente em local aberto.";
+      } else if (code === 3 || String(code).includes("GLOC-0010")) {
+        message = "Tempo esgotado ao obter localização. Tente novamente em local aberto.";
+      } else if (String(error?.message || "").toLowerCase().includes("location")) {
+        message = "Não foi possível acessar o serviço de localização. Verifique se o GPS do celular está ativado.";
+      }
+
+      window.AUTO.permissions?.updateLocation(false);
+      window.AUTO.status?.setButton("gpsButton", false, "ATIVO", "INATIVO");
+      window.AUTO.logs?.add(message, "error");
+      return finish(false, message);
+    }
   },
 
   async getBattery() {
@@ -166,39 +183,33 @@ async getLocation() {
   },
 
   vibrate() {
-  if (!navigator.vibrate) {
-    window.AUTO.logs?.add(
-      "Vibração não suportada neste dispositivo.",
-      "error"
-    );
-
-    return false;
-  }
-
-  try {
-    const success = navigator.vibrate([200, 100, 200]);
-
-    if (!success) {
+    if (!navigator.vibrate) {
       window.AUTO.logs?.add(
-        "Não foi possível iniciar a vibração.",
+        "Vibração não suportada neste dispositivo.",
         "error"
       );
-
       return false;
     }
 
-    window.AUTO.logs?.add("Vibração executada.");
-    return true;
-
-  } catch (error) {
-    window.AUTO.logs?.add(
-      "Erro ao executar vibração.",
-      "error"
-    );
-
-    return false;
-  }
-},
+    try {
+      const success = navigator.vibrate([200, 100, 200]);
+      if (!success) {
+        window.AUTO.logs?.add(
+          "Não foi possível iniciar a vibração.",
+          "error"
+        );
+        return false;
+      }
+      window.AUTO.logs?.add("Vibração executada.");
+      return true;
+    } catch (error) {
+      window.AUTO.logs?.add(
+        "Erro ao executar vibração.",
+        "error"
+      );
+      return false;
+    }
+  },
 
   async share() {
     const data = {
@@ -229,7 +240,6 @@ async getLocation() {
         "error"
       );
       return false;
-
     } catch (error) {
       if (error.name === "AbortError") {
         window.AUTO.logs?.add("Compartilhamento cancelado.");
