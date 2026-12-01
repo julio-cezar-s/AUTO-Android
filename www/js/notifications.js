@@ -3,23 +3,36 @@ window.AUTO = window.AUTO || {};
 window.AUTO.notifications = {
   requesting: false,
 
+  isNative() {
+    return Boolean(window.Capacitor?.isNativePlatform?.());
+  },
+
+  nativePlugin() {
+    return window.Capacitor?.Plugins?.LocalNotifications || null;
+  },
+
   supported() {
-    return (
-      "Notification" in window &&
-      typeof Notification.requestPermission === "function"
-    );
+    if (this.isNative()) return Boolean(this.nativePlugin());
+    return "Notification" in window &&
+      typeof Notification.requestPermission === "function";
   },
 
   updateDisplay() {
+    const native = this.isNative();
+    const plugin = this.nativePlugin();
     const supported = this.supported();
-    const permission = supported ? Notification.permission : "unsupported";
-    const granted = permission === "granted";
+    const permission = native
+      ? (plugin ? "native" : "unsupported")
+      : supported ? Notification.permission : "unsupported";
+    const granted = native
+      ? permission === "native"
+      : permission === "granted";
 
     const button = document.getElementById("notificationButton");
     const result = document.getElementById("notificationResult");
 
     if (button) {
-      button.disabled = this.requesting;
+      button.disabled = this.requesting || (native && !plugin);
       button.textContent = this.requesting
         ? "AGUARDE..."
         : granted
@@ -27,22 +40,26 @@ window.AUTO.notifications = {
           : permission === "denied"
             ? "BLOQUEADO"
             : "ATIVAR";
-
       button.className = granted ? "btn-green" : "btn-red";
     }
 
     if (result) {
-      result.textContent = !supported
-        ? "Notificações não são suportadas neste ambiente."
-        : granted
-          ? "Permissão concedida."
-          : permission === "denied"
-            ? "Permissão bloqueada. Altere nas configurações do aplicativo ou navegador."
-            : "Permissão ainda não concedida.";
+      result.textContent = native
+        ? plugin
+          ? "Plugin nativo disponível. A permissão será verificada ao ativar."
+          : "Plugin de notificações locais ainda não instalado no APK."
+        : !supported
+          ? "Notificações não são suportadas neste navegador."
+          : permission === "granted"
+            ? "Permissão concedida no navegador."
+            : permission === "denied"
+              ? "Permissão bloqueada nas configurações do navegador."
+              : "Permissão ainda não concedida.";
     }
 
-    if (window.AUTO.permissions) {
-      window.AUTO.permissions.states.notifications = granted;
+    if (window.AUTO.permissions?.states) {
+      window.AUTO.permissions.states.notifications =
+        !native && permission === "granted";
       window.AUTO.permissions.updateDisplay();
     }
   },
@@ -50,18 +67,30 @@ window.AUTO.notifications = {
   async requestPermission() {
     if (this.requesting) return false;
 
-    if (!this.supported()) {
+    const native = this.isNative();
+    const plugin = this.nativePlugin();
+
+    if (native && !plugin) {
       this.updateDisplay();
-      window.AUTO.logs?.add("Notificações não suportadas neste ambiente.", "error");
+      window.AUTO.logs?.add(
+        "Instale o plugin Local Notifications do Capacitor para habilitar notificações no APK.",
+        "error"
+      );
       return false;
     }
 
-    if (Notification.permission === "granted") {
+    if (!native && !this.supported()) {
+      this.updateDisplay();
+      window.AUTO.logs?.add("Notificações não suportadas neste navegador.", "error");
+      return false;
+    }
+
+    if (!native && Notification.permission === "granted") {
       this.updateDisplay();
       return true;
     }
 
-    if (Notification.permission === "denied") {
+    if (!native && Notification.permission === "denied") {
       this.updateDisplay();
       window.AUTO.logs?.add(
         "Permissão de notificações bloqueada nas configurações.",
@@ -71,24 +100,35 @@ window.AUTO.notifications = {
     }
 
     this.requesting = true;
-    const button = document.getElementById("notificationButton");
-
-    if (button) {
-      button.disabled = true;
-      button.textContent = "SOLICITANDO...";
-    }
+    this.updateDisplay();
 
     try {
-      const permission = await Notification.requestPermission();
+      if (native) {
+        let status = await plugin.checkPermissions();
 
+        if (status.display !== "granted") {
+          status = await plugin.requestPermissions();
+        }
+
+        const granted = status.display === "granted";
+        window.AUTO.logs?.add(
+          granted
+            ? "Permissão nativa de notificações concedida."
+            : "Permissão nativa de notificações não concedida.",
+          granted ? "info" : "warning"
+        );
+        return granted;
+      }
+
+      const permission = await Notification.requestPermission();
       window.AUTO.logs?.add(
         permission === "granted"
           ? "Permissão de notificações concedida."
           : permission === "denied"
             ? "Permissão de notificações negada."
-            : "Solicitação de notificações não concluída."
+            : "Solicitação de notificações não concluída.",
+        permission === "denied" ? "warning" : "info"
       );
-
       return permission === "granted";
     } catch (error) {
       window.AUTO.logs?.add(
@@ -103,19 +143,51 @@ window.AUTO.notifications = {
   },
 
   async send(title, message) {
-    if (!this.supported()) {
-      window.AUTO.logs?.add("Notificações não suportadas neste ambiente.", "error");
+    const safeTitle = String(title ?? "").trim();
+    const safeMessage = String(message ?? "").trim();
+
+    if (!safeTitle || !safeMessage) {
+      window.AUTO.logs?.add("Título e mensagem são obrigatórios.", "error");
       return false;
     }
 
-    if (Notification.permission !== "granted") {
-      const authorized = await this.requestPermission();
-      if (!authorized) return false;
-    }
-
     try {
-      new Notification(title, { body: message });
-      window.AUTO.logs?.add("Notificação enviada: " + title);
+      if (this.isNative()) {
+        const plugin = this.nativePlugin();
+
+        if (!plugin) {
+          window.AUTO.logs?.add(
+            "Plugin Local Notifications não instalado no APK.",
+            "error"
+          );
+          return false;
+        }
+
+        let status = await plugin.checkPermissions();
+        if (status.display !== "granted") {
+          status = await plugin.requestPermissions();
+        }
+        if (status.display !== "granted") return false;
+
+        await plugin.schedule({
+          notifications: [{
+            id: Math.floor(Date.now() % 2147483647),
+            title: safeTitle,
+            body: safeMessage
+          }]
+        });
+
+        window.AUTO.logs?.add("Notificação nativa agendada: " + safeTitle);
+        return true;
+      }
+
+      if (!this.supported() || Notification.permission !== "granted") {
+        const authorized = await this.requestPermission();
+        if (!authorized) return false;
+      }
+
+      new Notification(safeTitle, { body: safeMessage });
+      window.AUTO.logs?.add("Notificação enviada: " + safeTitle);
       return true;
     } catch (error) {
       window.AUTO.logs?.add(
