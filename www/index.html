@@ -108,15 +108,51 @@
 <script src="js/automations.js"></script>
 <script src="js/notifications.js"></script>
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  AUTO.logs.add("Painel carregado.");
-  AUTO.status.init();
-  AUTO.device.init();
-  AUTO.automations.init();
-  AUTO.notifications.init();
-  AUTO.permissions.updateDisplay();
-  AUTO.logs.add("Todos os módulos inicializados.");
-});
+(() => {
+  function log(message, type = "info") {
+    if (window.AUTO?.logs?.add) {
+      window.AUTO.logs.add(message, type);
+    } else {
+      console[type === "error" ? "error" : "log"]("[AUTO]", message);
+    }
+  }
+
+  function initializeModule(moduleName, methodName = "init") {
+    const module = window.AUTO?.[moduleName];
+    const method = module?.[methodName];
+
+    if (typeof method !== "function") {
+      log("Módulo indisponível: " + moduleName, "error");
+      return false;
+    }
+
+    try {
+      method.call(module);
+      return true;
+    } catch (error) {
+      log("Falha ao inicializar o módulo: " + moduleName, "error");
+      return false;
+    }
+  }
+
+  function boot() {
+    log("Painel carregado.");
+
+    initializeModule("status");
+    initializeModule("device");
+    initializeModule("automations");
+    initializeModule("notifications");
+    initializeModule("permissions", "updateDisplay");
+
+    log("Inicialização do painel concluída.");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})();
 </script>
 </body>
 </html>
