@@ -58,6 +58,7 @@ jobs:
           test -n "$AUTO_KEYSTORE_PASSWORD"
           test -n "$AUTO_KEY_ALIAS"
           echo "$AUTO_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/android/app/auto-release.jks"
+          keytool -list -keystore "$GITHUB_WORKSPACE/android/app/auto-release.jks" -storetype PKCS12 -storepass "$AUTO_KEYSTORE_PASSWORD" -alias "$AUTO_KEY_ALIAS" >/dev/null
           cat > android/app/signing.gradle <<'EOF'
           android {
               defaultConfig {
