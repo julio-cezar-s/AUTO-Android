@@ -67,6 +67,7 @@ jobs:
               signingConfigs {
                   release {
                       storeFile file(System.getenv("GITHUB_WORKSPACE") + "/android/app/auto-release.jks")
+                      storeType "PKCS12"
                       storePassword System.getenv("AUTO_KEYSTORE_PASSWORD")
                       keyAlias System.getenv("AUTO_KEY_ALIAS")
                       keyPassword System.getenv("AUTO_KEYSTORE_PASSWORD")
