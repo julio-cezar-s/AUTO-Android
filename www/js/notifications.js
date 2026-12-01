@@ -8,7 +8,8 @@ window.AUTO.notifications = {
   },
 
   nativePlugin() {
-    return window.Capacitor?.Plugins?.LocalNotifications || null;
+    return window.AUTO?.nativePlugins?.LocalNotifications ||
+      window.Capacitor?.Plugins?.LocalNotifications || null;
   },
 
   supported() {
