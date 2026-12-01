@@ -5,92 +5,86 @@ window.AUTO.device = {
   battery: null,
 
 async getLocation() {
-  const result = document.getElementById("locationResult");
+    const result = document.getElementById("locationResult");
+    const button = document.getElementById("gpsButton");
 
-  if (!navigator.geolocation) {
-    if (result) {
-      result.textContent = "GPS não suportado neste ambiente.";
+    if (!navigator.geolocation || !window.isSecureContext) {
+      const message = !window.isSecureContext
+        ? "GPS exige conexão segura (HTTPS) ou aplicativo nativo."
+        : "GPS não suportado neste ambiente.";
+
+      if (result) result.textContent = message;
+      window.AUTO.logs?.add(message, "error");
+      return false;
     }
 
-    window.AUTO.logs?.add("GPS não suportado.", "error");
-    return false;
-  }
+    if (button) {
+      button.disabled = true;
+      button.textContent = "AGUARDANDO GPS...";
+    }
+    if (result) result.textContent = "Solicitando localização...";
 
-  if (result) {
-    result.textContent = "Solicitando localização...";
-  }
+    return new Promise(resolve => {
+      let completed = false;
+      const timeoutId = setTimeout(() => {
+        finish(false, "Tempo limite para localização excedido.");
+      }, 25000);
 
-  const button = document.getElementById("gpsButton");
+      const finish = (success, message) => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeoutId);
 
-  if (button) {
-    button.disabled = true;
-    button.textContent = "AGUARDANDO GPS...";
-  }
+        if (button) button.disabled = false;
+        if (message && result) result.textContent = message;
+        resolve(success);
+      };
 
-  return new Promise(resolve => {
-    let completed = false;
+      try {
+        navigator.geolocation.getCurrentPosition(
+          position => {
+            const coords = position.coords;
+            const message =
+              `Latitude: ${coords.latitude.toFixed(5)} | ` +
+              `Longitude: ${coords.longitude.toFixed(5)}`;
 
-    const finish = value => {
-      if (completed) return;
-      completed = true;
+            if (result) result.textContent = message;
+            window.AUTO.permissions?.updateLocation(true);
+            window.AUTO.status?.setButton(
+              "gpsButton", true, "ATIVO", "INATIVO"
+            );
+            window.AUTO.logs?.add("Localização obtida com sucesso.");
+            finish(true);
+          },
+          error => {
+            const messages = {
+              1: "Permissão de localização negada.",
+              2: "Localização indisponível.",
+              3: "Tempo limite para localização excedido."
+            };
+            const message = messages[error?.code] ||
+              "Não foi possível obter a localização.";
 
-      if (button) button.disabled = false;
-
-      resolve(value);
-    };
-
-    navigator.geolocation.getCurrentPosition(
-      position => {
-        const coords = position.coords;
-
-        if (result) {
-          result.textContent =
-            `Latitude: ${coords.latitude.toFixed(5)} | ` +
-            `Longitude: ${coords.longitude.toFixed(5)}`;
-        }
-
-        window.AUTO.permissions?.updateLocation(true);
-
-        window.AUTO.status?.setButton(
-          "gpsButton", true, "ATIVO", "INATIVO"
+            window.AUTO.permissions?.updateLocation(false);
+            window.AUTO.status?.setButton(
+              "gpsButton", false, "ATIVO", "INATIVO"
+            );
+            window.AUTO.logs?.add(message, "error");
+            finish(false, message);
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 20000,
+            maximumAge: 0
+          }
         );
-
-        window.AUTO.logs?.add("Localização obtida com sucesso.");
-
-        finish(true);
-      },
-
-      error => {
-        const messages = {
-          1: "Permissão de localização negada.",
-          2: "Localização indisponível.",
-          3: "Tempo limite para localização excedido."
-        };
-
-        const message = messages[error.code] ||
-          "Não foi possível obter a localização.";
-
-        if (result) result.textContent = message;
-
-        window.AUTO.permissions?.updateLocation(false);
-
-        window.AUTO.status?.setButton(
-          "gpsButton", false, "ATIVO", "INATIVO"
-        );
-
+      } catch (error) {
+        const message = "Falha ao iniciar a solicitação de GPS.";
         window.AUTO.logs?.add(message, "error");
-
-        finish(false);
-      },
-
-      {
-        enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 0
+        finish(false, message);
       }
-    );
-  });
-},
+    });
+  },
 
   async getBattery() {
     const result = document.getElementById("batteryResult");
