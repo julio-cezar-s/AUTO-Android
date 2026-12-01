@@ -16,10 +16,7 @@ window.AUTO.permissions = {
     }
 
     this.updateDisplay();
-    window.AUTO.logs?.add(
-      "Módulo de notificações indisponível.",
-      "error"
-    );
+    window.AUTO.logs?.add("Módulo de notificações indisponível.", "error");
     return false;
   },
 
@@ -49,7 +46,8 @@ window.AUTO.permissions = {
     let notificationStatus;
 
     if (native) {
-      const plugin = window.Capacitor?.Plugins?.LocalNotifications;
+      const plugin = window.AUTO?.nativePlugins?.LocalNotifications ||
+        window.Capacitor?.Plugins?.LocalNotifications;
       notificationStatus = !plugin
         ? "⚪ Plugin nativo ainda não instalado"
         : this.states.notifications === true
