@@ -10,7 +10,6 @@ window.AUTO.status = {
 
     button.classList.toggle("btn-green", active);
     button.classList.toggle("btn-red", !active);
-
     button.textContent = active ? activeText : inactiveText;
   },
 
@@ -19,6 +18,7 @@ window.AUTO.status = {
 
     const text = document.getElementById("connection");
     const dot = document.getElementById("statusDot");
+    const result = document.getElementById("networkResult");
 
     if (text) {
       text.textContent = this.online
@@ -32,12 +32,20 @@ window.AUTO.status = {
         : "var(--red)";
     }
 
+    if (result) {
+      result.textContent = this.online
+        ? "Dispositivo conectado à rede."
+        : "Dispositivo sem conexão de rede.";
+    }
+
     this.setButton(
       "networkButton",
       this.online,
       "ONLINE",
       "OFFLINE"
     );
+
+    return this.online;
   },
 
   init() {
