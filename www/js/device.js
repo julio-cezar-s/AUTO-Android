@@ -34,20 +34,34 @@ window.AUTO.device = {
 
         let permission = await nativeGeolocation.checkPermissions();
 
-        if (permission.location !== "granted") {
-          if (result) result.textContent = "Solicitando permissão ao Android...";
-          permission = await nativeGeolocation.requestPermissions();
+        // Android 12+ permite conceder somente localização aproximada.
+        // "location" exige acesso preciso; "coarseLocation" aceita o aproximado.
+        let hasApproximate = permission.coarseLocation === "granted" ||
+          permission.location === "granted";
+
+        if (!hasApproximate) {
+          if (result) result.textContent = "Solicitando permissão de localização...";
+          permission = await nativeGeolocation.requestPermissions({
+            permissions: ["coarseLocation"]
+          });
+          hasApproximate = permission.coarseLocation === "granted" ||
+            permission.location === "granted";
         }
 
-        if (permission.location !== "granted") {
+        if (!hasApproximate) {
           window.AUTO.permissions?.updateLocation(false);
           window.AUTO.logs?.add("Permissão de localização não concedida pelo Android.", "error");
           return finish(false, "Permissão não concedida. Verifique Configurações → Aplicativos → AUTO → Permissões → Localização.");
         }
 
-        if (result) result.textContent = "Obtendo localização pelo Android...";
+        const hasPrecise = permission.location === "granted";
+        if (result) {
+          result.textContent = hasPrecise
+            ? "Obtendo localização precisa pelo Android..."
+            : "Obtendo localização aproximada pelo Android...";
+        }
         position = await nativeGeolocation.getCurrentPosition({
-          enableHighAccuracy: true,
+          enableHighAccuracy: hasPrecise,
           timeout: 30000,
           maximumAge: 0
         });
