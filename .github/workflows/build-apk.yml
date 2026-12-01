@@ -64,19 +64,19 @@ jobs:
 
           main = main_files[0]
           content = main.read_text(encoding="utf-8")
-          package_match = re.search(r"^package\\s+([\\w.]+)\\s*;", content, re.M)
+          package_match = re.search(r"^package\s+([\w.]+)\s*;", content, re.M)
           if not package_match:
               raise SystemExit("Não foi possível identificar o pacote da MainActivity.")
           package_name = package_match.group(1)
           plugin_content = source.read_text(encoding="utf-8")
-          plugin_content = re.sub(r"^package\\s+[\\w.]+\\s*;", f"package {package_name};", plugin_content, count=1, flags=re.M)
+          plugin_content = re.sub(r"^package\s+[\w.]+\s*;", f"package {package_name};", plugin_content, count=1, flags=re.M)
           plugin_path = main.parent / "AutoMacroBridgePlugin.java"
           plugin_path.write_text(plugin_content, encoding="utf-8")
 
           if "registerPlugin(AutoMacroBridgePlugin.class)" not in content:
               if "import android.os.Bundle;" not in content:
-                  content = content.replace(package_match.group(0), package_match.group(0) + "\\n\\nimport android.os.Bundle;", 1)
-              class_match = re.search(r"(public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{)", content)
+                  content = content.replace(package_match.group(0), package_match.group(0) + "\n\nimport android.os.Bundle;", 1)
+              class_match = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", content)
               if not class_match:
                   raise SystemExit("Formato inesperado da MainActivity; plugin não registrado.")
               method = """
@@ -91,7 +91,7 @@ jobs:
 
           manifest = root / "app/src/main/AndroidManifest.xml"
           xml = manifest.read_text(encoding="utf-8")
-          activity_pattern = re.compile(r'<activity\\b(?=[^>]*android:name="(?:' + re.escape(package_name) + r'\\.)?MainActivity")[^>]*>', re.S)
+          activity_pattern = re.compile(r'<activity\b(?=[^>]*android:name="(?:' + re.escape(package_name) + r'\.)?MainActivity")[^>]*>', re.S)
           activity_match = activity_pattern.search(xml)
           if not activity_match:
               raise SystemExit("Não foi possível localizar a Activity principal no Manifest.")
@@ -144,7 +144,7 @@ jobs:
               if marker not in content:
                   raise SystemExit("Não foi possível localizar a tag <application> no AndroidManifest.xml")
               declarations = "".join(
-                  f'    <uses-permission android:name="{permission}" />\\n'
+                  f'    <uses-permission android:name="{permission}" />\n'
                   for permission in missing
               )
               content = content.replace(marker, declarations + marker, 1)
@@ -176,7 +176,7 @@ jobs:
           ACTUAL_SHA=$(sha256sum "$KEYSTORE" | awk '{print $1}')
           echo "$ACTUAL_SHA"
 
-          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \\t\\r\\n' | tr 'A-F' 'a-f')
+          EXPECTED_SHA=$(printf '%s' "$AUTO_KEYSTORE_SHA256_ESPERADO" | tr -d ' \t\r\n' | tr 'A-F' 'a-f')
           if [ -z "$EXPECTED_SHA" ]; then
             echo "::error::A variável AUTO_KEYSTORE_SHA256 não foi encontrada."
             exit 1
@@ -217,7 +217,7 @@ jobs:
               }
           }
           EOF
-          printf "\\napply from: 'signing.gradle'\\n" >> android/app/build.gradle
+          printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
 
       - name: Compilar APK assinado
         working-directory: android
