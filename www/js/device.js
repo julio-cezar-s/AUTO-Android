@@ -110,10 +110,14 @@ window.AUTO.device = {
         message = "Não foi possível acessar o serviço de localização. Verifique se o GPS do celular está ativado.";
       }
 
+      const diagnosticCode = error?.code || error?.errorCode || "sem código";
+      const diagnosticMessage = String(error?.message || error || "sem detalhes").slice(0, 180);
+      const diagnostic = `Código: ${diagnosticCode} | ${diagnosticMessage}`;
+
       window.AUTO.permissions?.updateLocation(false);
       window.AUTO.status?.setButton("gpsButton", false, "ATIVO", "INATIVO");
-      window.AUTO.logs?.add(message, "error");
-      return finish(false, message);
+      window.AUTO.logs?.add(`Falha GPS — ${diagnostic}`, "error");
+      return finish(false, `${message} ${diagnostic}`);
     }
   },
 
