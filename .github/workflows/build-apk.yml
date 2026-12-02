@@ -203,7 +203,6 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           root = Path("android")
           source = Path("android-custom/AutoSensorsPlugin.java")
@@ -214,13 +213,19 @@ jobs:
               raise SystemExit(f"Esperava uma MainActivity.java; encontrei {len(main_files)}.")
           main = main_files[0]
           content = main.read_text(encoding="utf-8")
-          match = re.search(r"^package\s+([\w.]+)\s*;", content, re.M)
-          if not match:
+          package_line = next((line.strip() for line in content.splitlines()
+                               if line.strip().startswith("package ") and line.strip().endswith(";")), None)
+          if not package_line:
               raise SystemExit("Pacote da MainActivity não identificado.")
-          package_name = match.group(1)
-          plugin = source.read_text(encoding="utf-8")
-          plugin = re.sub(r"^package\s+[\w.]+\s*;", f"package {package_name};", plugin, count=1, flags=re.M)
-          (main.parent / "AutoSensorsPlugin.java").write_text(plugin, encoding="utf-8")
+          package_name = package_line[len("package "):-1].strip()
+
+          plugin_lines = source.read_text(encoding="utf-8").splitlines()
+          package_index = next((i for i, line in enumerate(plugin_lines)
+                                if line.strip().startswith("package ") and line.strip().endswith(";")), None)
+          if package_index is None:
+              raise SystemExit("Declaração de pacote do plugin não encontrada.")
+          plugin_lines[package_index] = "package " + package_name + ";"
+          (main.parent / "AutoSensorsPlugin.java").write_text("\n".join(plugin_lines) + "\n", encoding="utf-8")
 
           registration = "registerPlugin(AutoSensorsPlugin.class);"
           if registration not in content:
