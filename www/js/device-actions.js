@@ -139,6 +139,7 @@ async restoreStates() {
   },
 
   init() {
+    this.restoreStates();
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) this.stopSensorMonitor();
     });
