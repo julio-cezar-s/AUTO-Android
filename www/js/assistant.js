@@ -108,6 +108,23 @@ window.AUTO.assistant = {
         return;
       }
 
+      if (/(github|git hub|compilacao|compilacoes|build|workflow|publicacao|release|repositorio)/.test(text)) {
+        const result = await window.AUTO.githubMonitor?.refresh?.();
+        if (!result) {
+          this.addMessage("Não consegui consultar o GitHub. Confira a conexão, o nome usuario/repositorio e se o repositório é público.");
+          return;
+        }
+        const latest = result.runs[0];
+        this.addMessage(
+          "GitHub: " + result.repository + "\\n" +
+          "Branch principal: " + (result.details.default_branch || "não informada") + "\\n" +
+          "Última compilação: " + (latest ? window.AUTO.githubMonitor.statusLabel(latest) + " (#" + latest.run_number + ")" : "nenhuma encontrada") + "\\n" +
+          "Publicações recentes: " + result.releases.length + "\\n" +
+          "O painel mostra detalhes e links para abrir cada execução."
+        );
+        return;
+      }
+
       if (/(conexao|internet|rede|online|offline)/.test(text)) {
         const online = navigator.onLine;
         this.addMessage(online ? "O aparelho informa que está conectado à internet. Isso não garante que todos os serviços estejam acessíveis." : "O aparelho informa que está sem conexão com a internet.");
