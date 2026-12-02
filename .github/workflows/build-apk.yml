@@ -339,7 +339,7 @@ jobs:
           AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
           AUTO_KEYSTORE_SHA256_ESPERADO: ${{ vars.AUTO_KEYSTORE_SHA256 }}
           AUTO_VERSION_CODE: ${{ github.run_number }}
-          AUTO_VERSION_NAME: 1.0.${{ github.run_number }}
+          AUTO_VERSION_NAME: 1.1.0
         run: |
           set -euo pipefail
           test -n "$AUTO_KEYSTORE_BASE64"
@@ -405,14 +405,14 @@ jobs:
           AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
           AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
           AUTO_VERSION_CODE: ${{ github.run_number }}
-          AUTO_VERSION_NAME: 1.0.${{ github.run_number }}
+          AUTO_VERSION_NAME: 1.1.0
         run: bash ./gradlew assembleRelease --no-daemon
 
       - name: Publicar APK no GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: AUTO v1.0.${{ github.run_number }}
+          tag_name: v1.1.0
+          name: AUTO v1.1.0
           generate_release_notes: true
           files: android/app/build/outputs/apk/release/app-release.apk
 
