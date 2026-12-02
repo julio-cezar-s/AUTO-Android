@@ -13,6 +13,17 @@ window.AUTO.codeAudit = {
   addFinding(list, level, file, line, message) {
     list.push({ level, file, line: line || 1, message });
   },
+  resolveLocalPath(fromFile, reference) {
+    const clean = String(reference || "").split(/[?#]/)[0];
+    if (!clean || /^(?:[a-z]+:|\/\/|#)/i.test(clean) || clean.startsWith("@")) return null;
+    const parts = clean.startsWith("/") ? [] : fromFile.split("/").slice(0, -1);
+    clean.replace(/^\//, "").split("/").forEach(part => {
+      if (!part || part === ".") return;
+      if (part === "..") parts.pop();
+      else parts.push(part);
+    });
+    return parts.join("/");
+  },
   lineAt(source, index) {
     return source.slice(0, index).split("\n").length;
   },
@@ -43,9 +54,32 @@ window.AUTO.codeAudit = {
       let match;
       while ((match = check.re.exec(source)) !== null) {
         this.addFinding(findings, check.level, path, this.lineAt(source, match.index), check.text);
-        if (findings.length >= 150) return;
+        if (findings.length >= 150) break;
       }
     });
+    const imports = [
+      ...Array.from(source.matchAll(/\b(?:import|export)\s+(?:[^;]*?\s+from\s+)?["']([^"']+)["']/g), m => ({ value: m[1], index: m.index })),
+      ...Array.from(source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g), m => ({ value: m[1], index: m.index })),
+      ...Array.from(source.matchAll(/\brequire\s*\(\s*["']([^"']+)["']\s*\)/g), m => ({ value: m[1], index: m.index }))
+    ];
+    imports.forEach(ref => {
+      const resolved = this.resolveLocalPath(path, ref.value);
+      if (!resolved) return;
+      const variants = [resolved, resolved + ".js", resolved + ".mjs", resolved + ".cjs", resolved + "/index.js", resolved + "/index.mjs"];
+      if (!variants.some(candidate => treePaths.has(candidate))) {
+        this.addFinding(findings, "error", path, this.lineAt(source, ref.index), "Importação local não encontrada: " + ref.value);
+      }
+    });
+  },
+  scanCss(path, source, treePaths, findings) {
+    for (const match of source.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+      const reference = match[1].trim();
+      const resolved = this.resolveLocalPath(path, reference);
+      if (!resolved) continue;
+      if (!treePaths.has(resolved)) {
+        this.addFinding(findings, "warning", path, this.lineAt(source, match.index), "Recurso local do CSS não encontrado: " + reference);
+      }
+    }
   },
   scanHtml(path, source, treePaths, findings) {
     const refs = [
@@ -86,7 +120,15 @@ window.AUTO.codeAudit = {
       title.textContent = (finding.level === "error" ? "ERRO • " : "ATENÇÃO • ") + finding.message;
       const detail = document.createElement("span");
       detail.textContent = finding.file + " • linha " + finding.line;
-      item.append(title, detail);
+      const link = document.createElement("a");
+      const repository = this.lastRepository || "";
+      const branch = this.lastBranch || "main";
+      const encodedPath = finding.file.split("/").map(encodeURIComponent).join("/");
+      link.href = "https://github.com/" + repository + "/blob/" + encodeURIComponent(branch) + "/" + encodedPath + "#L" + finding.line;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Abrir esta linha no GitHub";
+      item.append(title, detail, link);
       list.appendChild(item);
     });
   },
@@ -106,12 +148,14 @@ window.AUTO.codeAudit = {
       const encodedRepo = repository.split("/").map(encodeURIComponent).join("/");
       const details = await monitor.request("/repos/" + encodedRepo);
       const selectedBranch = branch || details.default_branch;
+      this.lastRepository = repository;
+      this.lastBranch = selectedBranch;
       const treeData = await monitor.request("/repos/" + encodedRepo + "/git/trees/" + encodeURIComponent(selectedBranch) + "?recursive=1");
       if (treeData.truncated) this.status("A árvore é extensa; serão analisados os primeiros arquivos compatíveis.");
       const tree = Array.isArray(treeData.tree) ? treeData.tree : [];
       const treePaths = new Set(tree.filter(item => item.type === "blob").map(item => item.path));
       const candidates = tree.filter(item => item.type === "blob" && item.size <= this.maxFileBytes &&
-        /\.(?:js|mjs|cjs|html|json|yml|yaml)$/i.test(item.path) &&
+        /\.(?:js|mjs|cjs|html|json|yml|yaml|css)$/i.test(item.path) &&
         !/(?:node_modules|\.git|dist|build|android\/\.gradle)\//i.test(item.path));
       candidates.sort((a, b) => (a.path === "www/index.html" ? -1 : b.path === "www/index.html" ? 1 : 0) || a.path.localeCompare(b.path));
       const selected = [];
@@ -137,6 +181,7 @@ window.AUTO.codeAudit = {
           }
           if (/\.(?:js|mjs|cjs)$/i.test(result.file.path)) this.scanJavaScript(result.file.path, result.source, findings);
           if (/\.html$/i.test(result.file.path)) this.scanHtml(result.file.path, result.source, treePaths, findings);
+          if (/\.css$/i.test(result.file.path)) this.scanCss(result.file.path, result.source, treePaths, findings);
           if (/\.json$/i.test(result.file.path)) {
             try { JSON.parse(result.source); }
             catch (error) { this.addFinding(findings, "error", result.file.path, this.lineAt(result.source, Math.max(0, Number(String(error.message).match(/position (\d+)/i)?.[1] || 0))), "JSON inválido: " + error.message); }
