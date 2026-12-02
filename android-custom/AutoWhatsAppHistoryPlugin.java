@@ -12,6 +12,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 @CapacitorPlugin(name = "AutoWhatsAppHistory")
 public class AutoWhatsAppHistoryPlugin extends Plugin {
@@ -49,6 +50,31 @@ public class AutoWhatsAppHistoryPlugin extends Plugin {
             call.resolve(result);
         } catch (Exception error) {
             call.reject("Não foi possível carregar o histórico de notificações.", error);
+        }
+    }
+
+    @PluginMethod
+    public void markViewed(PluginCall call) {
+        String id = call.getString("id", "");
+        if (id.trim().isEmpty()) {
+            call.reject("Identificador da mensagem não informado.");
+            return;
+        }
+        try {
+            android.content.SharedPreferences prefs =
+                getContext().getSharedPreferences(PREFS, 0);
+            JSONArray current = new JSONArray(prefs.getString(KEY_ITEMS, "[]"));
+            JSONArray updated = new JSONArray();
+            for (int i = 0; i < current.length(); i++) {
+                JSONObject item = current.optJSONObject(i);
+                if (item == null) continue;
+                if (id.equals(item.optString("id"))) item.put("viewed", true);
+                updated.put(item);
+            }
+            prefs.edit().putString(KEY_ITEMS, updated.toString()).apply();
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Não foi possível atualizar a mensagem.", error);
         }
     }
 

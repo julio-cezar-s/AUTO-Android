@@ -2,11 +2,35 @@
   <h2>WhatsApp</h2>
   <div class="whatsapp-hero">
     <div class="whatsapp-mark">◉</div>
-    <div><h3>Central do WhatsApp</h3><p>Atalhos rápidos para abrir o aplicativo e iniciar conversas com segurança.</p></div>
+    <div><h3>Central do WhatsApp</h3><p>Atalhos rápidos e histórico local das notificações recebidas.</p></div>
   </div>
+
+  <div class="panel whatsapp-panel">
+    <h3>🔔 Histórico de mensagens</h3>
+    <p>O AUTO guarda o texto que aparecer nas notificações do WhatsApp. Se a mensagem for apagada depois, a cópia já capturada poderá continuar disponível aqui.</p>
+    <div id="whatsappPermissionState" class="whatsapp-permission-state">Verificando acesso às notificações...</div>
+    <div class="whatsapp-actions">
+      <button class="whatsapp-button" type="button" onclick="AUTO.whatsapp.openNotificationSettings()">ATIVAR ACESSO ÀS NOTIFICAÇÕES</button>
+      <button class="whatsapp-secondary-button" type="button" onclick="AUTO.whatsapp.refreshHistory()">ATUALIZAR HISTÓRICO</button>
+    </div>
+    <div class="result" id="whatsappHistoryStatus" aria-live="polite">Verificando integração nativa...</div>
+    <div class="whatsapp-history-toolbar">
+      <div class="whatsapp-filters" role="group" aria-label="Filtrar histórico">
+        <button type="button" data-whatsapp-filter="all" class="whatsapp-filter is-active" aria-pressed="true" onclick="AUTO.whatsapp.setHistoryFilter('all')">Todas</button>
+        <button type="button" data-whatsapp-filter="unviewed" class="whatsapp-filter" aria-pressed="false" onclick="AUTO.whatsapp.setHistoryFilter('unviewed')">Não visualizadas</button>
+      </div>
+      <span id="whatsappHistoryCount" class="whatsapp-history-count">0 registros</span>
+    </div>
+    <div id="whatsappHistoryList" class="whatsapp-history-list" aria-live="polite">
+      <div class="whatsapp-empty">Carregando histórico...</div>
+    </div>
+    <button class="whatsapp-danger-button" type="button" onclick="AUTO.whatsapp.clearHistory()">APAGAR HISTÓRICO LOCAL</button>
+    <p class="whatsapp-disclaimer">“Não visualizadas” significa que você ainda não marcou o registro como visto dentro do AUTO; não é uma confirmação do estado de leitura no WhatsApp. O Android não informa com segurança se uma notificação desapareceu porque a mensagem foi apagada, aberta ou dispensada.</p>
+  </div>
+
   <div class="panel whatsapp-panel">
     <h3>📱 Abrir WhatsApp</h3>
-    <p>Abra o WhatsApp instalado no aparelho. Se não estiver instalado, o Android poderá oferecer uma alternativa compatível.</p>
+    <p>Abra o WhatsApp instalado no aparelho.</p>
     <button class="whatsapp-button" type="button" onclick="AUTO.whatsapp.openApp()">ABRIR WHATSAPP</button>
     <div class="result" id="whatsappStatus" aria-live="polite">Aguardando ação.</div>
   </div>
@@ -27,5 +51,5 @@
     <button class="btn-blue" type="button" onclick="AUTO.whatsapp.shareText()">COMPARTILHAR CONTEÚDO</button>
     <div class="result" id="whatsappShareStatus" aria-live="polite">O Android mostrará os aplicativos disponíveis para compartilhar.</div>
   </div>
-  <div class="whatsapp-note"><strong>Privacidade:</strong> o AUTO não solicita sua senha, não lê suas conversas e não armazena mensagens ou contatos. O envio final sempre depende da sua confirmação no WhatsApp.</div>
+  <div class="whatsapp-note"><strong>Privacidade:</strong> o histórico é armazenado localmente no aparelho. O acesso às notificações é uma permissão sensível do Android e pode ser revogado nas configurações do sistema.</div>
 </div>

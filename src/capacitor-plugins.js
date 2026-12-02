@@ -8,7 +8,6 @@ import { SecureStorage } from "@aparajita/capacitor-secure-storage";
 import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
 import { Posthog } from "@capawesome/capacitor-posthog";
 
-
 window.AUTO = window.AUTO || {};
 window.AUTO.nativePlugins = window.AUTO.nativePlugins || {};
 window.AUTO.nativePlugins.LocalNotifications = LocalNotifications;
@@ -22,8 +21,7 @@ window.AUTO.nativePlugins.BiometricAuth = BiometricAuth;
 window.AUTO.nativePlugins.Posthog = Posthog;
 window.AUTO.nativePlugins.AutoMacroBridge = registerPlugin("AutoMacroBridge");
 window.AUTO.nativePlugins.AutoDiagnostics = registerPlugin("AutoDiagnostics");
-
 window.AUTO.nativePlugins.AutoGitHub = registerPlugin("AutoGitHub");
-
 window.AUTO.nativePlugins.AutoFlashlight = registerPlugin("AutoFlashlight");
 window.AUTO.nativePlugins.AutoSensors = registerPlugin("AutoSensors");
+window.AUTO.nativePlugins.AutoWhatsAppHistory = registerPlugin("AutoWhatsAppHistory");
