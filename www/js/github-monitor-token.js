@@ -6,51 +6,90 @@ Object.assign(window.AUTO.githubMonitor, {
       try { return localStorage.getItem(this.tokenStorageKey) || ""; }
       catch (_) { return ""; }
     })();
+
     try {
       if (this.isNative()) {
         const secure = window.AUTO.nativePlugins?.SecureStorage;
         if (!secure) throw new Error("Armazenamento seguro indisponível.");
         await secure.setKeyPrefix("auto-github-monitor-v1");
+
         let saved = await secure.getItem(this.secureTokenKey);
         if (!saved && legacyToken) {
+          // Migra o token antigo e só apaga a cópia antiga após confirmar a gravação.
           await secure.setItem(this.secureTokenKey, legacyToken);
-          saved = legacyToken;
+          saved = await secure.getItem(this.secureTokenKey);
+          if (saved !== legacyToken) {
+            throw new Error("Não foi possível confirmar a migração do token.");
+          }
         }
-        if (legacyToken) localStorage.removeItem(this.tokenStorageKey);
+
+        if (saved && legacyToken) {
+          // A cópia local só é removida quando a cópia protegida foi confirmada.
+          localStorage.removeItem(this.tokenStorageKey);
+        }
+
         this.hasSavedToken = Boolean(saved);
         this.savedTokenSuffix = saved ? String(saved).slice(-4) : "";
       } else {
-        this.hasSavedToken = Boolean(legacyToken);
-        this.savedTokenSuffix = legacyToken ? legacyToken.slice(-4) : "";
+        const saved = localStorage.getItem(this.tokenStorageKey) || "";
+        this.hasSavedToken = Boolean(saved);
+        this.savedTokenSuffix = saved ? saved.slice(-4) : "";
       }
+
+      this.tokenStorageError = false;
       this.tokenStorageReady = true;
       this.updateTokenControls();
     } catch (_) {
+      // Não marca como ausente quando o armazenamento está apenas indisponível.
       this.tokenStorageError = true;
-      this.setText("githubTokenStatus", "Não foi possível acessar o armazenamento seguro. O token foi preservado.");
+      this.tokenStorageReady = false;
+      this.setText("githubTokenStatus", "Não foi possível confirmar o token no armazenamento seguro. Nenhuma credencial foi apagada.");
       this.updateTokenControls();
     }
   },
+
   async getToken() {
-    if (!this.tokenStorageReady) return "";
-    try {
-      if (this.isNative()) {
-        const secure = window.AUTO.nativePlugins?.SecureStorage;
-        return secure ? (await secure.getItem(this.secureTokenKey)) || "" : "";
-      }
-      return localStorage.getItem(this.tokenStorageKey) || "";
-    } catch (_) { return ""; }
+    if (!this.tokenStorageReady) {
+      throw new Error("Armazenamento do token ainda não foi confirmado. Reabra a área GitHub e tente novamente.");
+    }
+
+    if (this.isNative()) {
+      const secure = window.AUTO.nativePlugins?.SecureStorage;
+      if (!secure) throw new Error("Armazenamento seguro indisponível; o token foi preservado.");
+      await secure.setKeyPrefix("auto-github-monitor-v1");
+      const token = await secure.getItem(this.secureTokenKey);
+      return token || "";
+    }
+
+    return localStorage.getItem(this.tokenStorageKey) || "";
   },
+
   async saveToken(token) {
     if (!token) return false;
+
     if (this.isNative()) {
       const secure = window.AUTO.nativePlugins?.SecureStorage;
       if (!secure) throw new Error("Armazenamento seguro indisponível.");
+
       await secure.setKeyPrefix("auto-github-monitor-v1");
+      const previous = await secure.getItem(this.secureTokenKey);
       await secure.setItem(this.secureTokenKey, token);
+      const verified = await secure.getItem(this.secureTokenKey);
+
+      if (verified !== token) {
+        // Em caso de falha de verificação, tenta preservar a credencial anterior.
+        if (previous) await secure.setItem(this.secureTokenKey, previous);
+        throw new Error("A gravação do token não pôde ser confirmada. A credencial anterior foi preservada.");
+      }
     } else {
       localStorage.setItem(this.tokenStorageKey, token);
+      if (localStorage.getItem(this.tokenStorageKey) !== token) {
+        throw new Error("A gravação do token não pôde ser confirmada.");
+      }
     }
+
+    this.tokenStorageReady = true;
+    this.tokenStorageError = false;
     this.hasSavedToken = true;
     this.savedTokenSuffix = token.slice(-4);
     this.updateTokenControls();
