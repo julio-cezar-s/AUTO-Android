@@ -87,13 +87,21 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
                     getSharedPreferences(PREFS, Context.MODE_PRIVATE);
                 JSONArray oldItems = new JSONArray(prefs.getString(KEY_ITEMS, "[]"));
                 JSONArray nextItems = new JSONArray();
+                boolean wasViewed = false;
+                for (int i = 0; i < oldItems.length(); i++) {
+                    JSONObject previous = oldItems.optJSONObject(i);
+                    if (previous != null && id.equals(previous.optString("id"))) {
+                        wasViewed = previous.optBoolean("viewed", false);
+                        break;
+                    }
+                }
                 nextItems.put(new JSONObject()
                     .put("id", id)
                     .put("title", title)
                     .put("text", content)
                     .put("timestamp", timestamp)
                     .put("packageName", packageName)
-                    .put("viewed", false));
+                    .put("viewed", wasViewed));
 
                 for (int i = 0; i < oldItems.length() && nextItems.length() < MAX_ITEMS; i++) {
                     JSONObject item = oldItems.optJSONObject(i);
