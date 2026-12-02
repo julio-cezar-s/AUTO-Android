@@ -6,6 +6,7 @@ window.AUTO.githubMonitor = {
   branchStorageKey: "auto.githubMonitor.branch.v1",
   owner: "julio-cezar-s",
   defaultRepository: "julio-cezar-s/AUTO-Android",
+  branchesRepository: null,
 
   element(id) { return document.getElementById(id); },
   setText(id, value) {
@@ -78,6 +79,7 @@ window.AUTO.githubMonitor = {
     select.appendChild(loading);
     try {
       const branches = await this.request("/repos/" + repository.split("/").map(encodeURIComponent).join("/") + "/branches?per_page=100");
+      this.branchesRepository = repository;
       select.replaceChildren();
       branches.forEach(branch => {
         const option = document.createElement("option");
@@ -173,39 +175,77 @@ window.AUTO.githubMonitor = {
       list.appendChild(item);
     });
   },
+  async loadCommits() {
+    const repository = this.element("githubRepository")?.value;
+    const branch = this.element("githubBranch")?.value;
+    const list = this.element("githubCommits");
+    const status = this.element("githubCommitsStatus");
+    if (!repository || !branch || !list) return;
+    list.textContent = "Carregando commits...";
+    if (status) status.textContent = "Consultando somente a branch selecionada.";
+    try {
+      const encoded = repository.split("/").map(encodeURIComponent).join("/");
+      const commits = await this.request("/repos/" + encoded + "/commits?sha=" + encodeURIComponent(branch) + "&per_page=10");
+      this.renderCommits(Array.isArray(commits) ? commits : []);
+      if (status) status.textContent = commits.length + " commits recentes • " + branch;
+    } catch (error) {
+      list.textContent = "Não foi possível carregar os commits: " + (error.message || error);
+      if (status) status.textContent = "Falha na consulta.";
+    }
+  },
+  async openCommits() {
+    const modal = this.element("githubCommitsModal");
+    const repository = this.element("githubRepository")?.value;
+    if (!modal || !repository) return;
+    modal.hidden = false;
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("github-modal-open");
+    const list = this.element("githubCommits");
+    if (list) list.textContent = "Carregando branches...";
+    try {
+      if (this.branchesRepository !== repository) await this.loadBranches(repository, null);
+      await this.loadCommits();
+    } catch (_) {
+      if (list) list.textContent = "Não foi possível carregar as branches. Verifique a conexão e tente novamente.";
+    }
+  },
+  closeCommits() {
+    const modal = this.element("githubCommitsModal");
+    if (!modal) return;
+    modal.hidden = true;
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("github-modal-open");
+  },
   async refresh() {
     const select = this.element("githubRepository");
-    const branchSelect = this.element("githubBranch");
+    const branch = localStorage.getItem(this.branchStorageKey) || "";
     const button = this.element("githubRefresh");
     const status = this.element("githubMonitorStatus");
     const repository = select?.value;
-    const branch = branchSelect?.value;
     if (!repository) { if (status) status.textContent = "Escolha um repositório."; return null; }
     if (button) { button.disabled = true; button.textContent = "CONSULTANDO..."; }
-    if (status) status.textContent = "Consultando repositório, branch, commits e compilações...";
+    if (status) status.textContent = "Consultando resumo, compilações e publicações...";
     try {
       const encoded = repository.split("/").map(encodeURIComponent).join("/");
-      const branchQuery = branch ? "&branch=" + encodeURIComponent(branch) : "";
-      const [details, runs, releases, commits] = await Promise.all([
+      const branchQuery = "";
+      const [details, runs, releases] = await Promise.all([
         this.request("/repos/" + encoded),
         this.request("/repos/" + encoded + "/actions/runs?per_page=5" + branchQuery),
-        this.request("/repos/" + encoded + "/releases?per_page=3"),
-        this.request("/repos/" + encoded + "/commits?sha=" + encodeURIComponent(branch || "HEAD") + "&per_page=10")
+        this.request("/repos/" + encoded + "/releases?per_page=3")
       ]);
       localStorage.setItem(this.storageKey, repository);
       if (branch) localStorage.setItem(this.branchStorageKey, branch);
       this.setText("githubRepoName", details.full_name || repository);
       this.setText("githubRepoDescription", details.description || "Sem descrição cadastrada.");
-      this.setText("githubRepoBranch", "Branch principal: " + (details.default_branch || "não informada") + " • Selecionada: " + (branch || "—"));
+      this.setText("githubRepoBranch", "Branch principal: " + (details.default_branch || "não informada"));
       this.setText("githubRepoVisibility", details.private ? "Privado" : "Público");
       this.setText("githubRepoStars", String(details.stargazers_count ?? "—") + " estrelas");
       this.setText("githubRepoUpdated", "Atualizado: " + this.formatDate(details.updated_at));
       this.renderRuns(Array.isArray(runs.workflow_runs) ? runs.workflow_runs : []);
       this.renderReleases(Array.isArray(releases) ? releases : []);
-      this.renderCommits(Array.isArray(commits) ? commits : []);
-      if (status) status.textContent = "Consulta concluída • " + repository + " • branch " + (branch || "padrão");
-      window.AUTO.logs?.add("Monitoramento GitHub atualizado: " + repository + " (" + branch + ")");
-      return { repository, branch, details, runs: runs.workflow_runs || [], releases, commits };
+      if (status) status.textContent = "Consulta concluída • " + repository;
+      window.AUTO.logs?.add("Monitoramento GitHub atualizado: " + repository);
+      return { repository, details, runs: runs.workflow_runs || [], releases };
     } catch (error) {
       const message = String(error?.message || "Não foi possível consultar o GitHub.");
       if (status) status.textContent = message;
@@ -218,25 +258,44 @@ window.AUTO.githubMonitor = {
   async selectRepository() {
     const repository = this.element("githubRepository")?.value;
     if (!repository) return;
-    try {
-      await this.loadBranches(repository, null);
-      await this.refresh();
-    } catch (_) {}
+    this.branchesRepository = null;
+    localStorage.removeItem(this.branchStorageKey);
+    const branchSelect = this.element("githubBranch");
+    if (branchSelect) {
+      branchSelect.replaceChildren();
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "Abra a janela para carregar";
+      branchSelect.appendChild(option);
+    }
+    await this.refresh();
   },
-  async selectBranch() { await this.refresh(); },
+  async selectBranch() {
+    const branch = this.element("githubBranch")?.value;
+    if (branch) localStorage.setItem(this.branchStorageKey, branch);
+    await this.loadCommits();
+  },
   async init() {
     if (this.initialized) return;
     this.initialized = true;
     const select = this.element("githubRepository");
     const branch = this.element("githubBranch");
     const button = this.element("githubRefresh");
+    const openButton = this.element("githubOpenCommits");
+    const closeButton = this.element("githubCloseCommits");
+    const modal = this.element("githubCommitsModal");
     if (select) select.addEventListener("change", () => this.selectRepository());
     if (branch) branch.addEventListener("change", () => this.selectBranch());
     if (button) button.addEventListener("click", () => this.refresh());
+    if (openButton) openButton.addEventListener("click", () => this.openCommits());
+    if (closeButton) closeButton.addEventListener("click", () => this.closeCommits());
+    if (modal) {
+      modal.querySelectorAll("[data-close-github-commits]").forEach(node => node.addEventListener("click", () => this.closeCommits()));
+      document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) this.closeCommits(); });
+    }
     try {
       await this.loadRepositories();
       const repository = select?.value || this.defaultRepository;
-      const selectedBranch = await this.loadBranches(repository);
       await this.refresh();
     } catch (_) {}
   }
