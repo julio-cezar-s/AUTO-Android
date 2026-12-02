@@ -112,6 +112,19 @@ window.AUTO.codeAudit = {
         this.addFinding(findings, "error", path, this.lineAt(source, source.indexOf(ref.value)), "Arquivo " + ref.kind + " referenciado não encontrado: " + value);
       }
     });
+    for (const match of source.matchAll(/<a\b[^>]*>/gi)) {
+      const tag = match[0];
+      if (/\btarget\s*=\s*["']_blank["']/i.test(tag) &&
+          !/\brel\s*=\s*["'][^"']*\b(?:noopener|noreferrer)\b/i.test(tag)) {
+        this.addFinding(findings, "warning", path, this.lineAt(source, match.index),
+          'Link com target="_blank" sem rel="noopener" ou "noreferrer"; revise a proteção da nova aba.');
+      }
+      const href = tag.match(/\bhref\s*=\s*["'](http:\/\/[^"']+)["']/i);
+      if (href) {
+        this.addFinding(findings, "warning", path, this.lineAt(source, match.index),
+          "Link externo usa HTTP sem criptografia: " + href[1].slice(0, 180));
+      }
+    }
     const ids = new Map();
     for (const match of source.matchAll(/\bid=["']([^"']+)["']/gi)) {
       const id = match[1];
