@@ -2,18 +2,16 @@
   <h2>WhatsApp</h2>
   <div class="whatsapp-hero">
     <div class="whatsapp-mark">◉</div>
-    <div><h3>Central do WhatsApp</h3><p>Atalhos rápidos e histórico local das notificações recebidas.</p></div>
+    <div><h3>Central do WhatsApp</h3><p>Importe conversas exportadas e consulte seu histórico localmente, sem acesso às notificações.</p></div>
   </div>
 
   <div class="panel whatsapp-panel">
-    <h3>🔔 Histórico de mensagens</h3>
-    <p>O AUTO guarda o texto que aparecer nas notificações do WhatsApp. Se a mensagem for apagada depois, a cópia já capturada poderá continuar disponível aqui.</p>
-    <div id="whatsappPermissionState" class="whatsapp-permission-state">Verificando acesso às notificações...</div>
-    <div class="whatsapp-actions">
-      <button class="whatsapp-button" type="button" onclick="AUTO.whatsapp.openNotificationSettings()">ATIVAR ACESSO ÀS NOTIFICAÇÕES</button>
-      <button class="whatsapp-secondary-button" type="button" onclick="AUTO.whatsapp.refreshHistory()">ATUALIZAR HISTÓRICO</button>
-    </div>
-    <div class="result" id="whatsappHistoryStatus" aria-live="polite">Verificando integração nativa...</div>
+    <h3>📥 Importar conversas</h3>
+    <p>No WhatsApp, abra uma conversa, toque no menu, escolha <strong>Mais → Exportar conversa → Sem mídia</strong>. Depois selecione o arquivo .txt aqui.</p>
+    <label for="whatsappImportFile">Arquivo de conversa exportado (.txt)</label>
+    <input id="whatsappImportFile" class="whatsapp-input" type="file" accept=".txt,text/plain">
+    <div class="result" id="whatsappImportStatus" aria-live="polite">Os arquivos são processados no aparelho e não são enviados para servidores.</div>
+    <div class="result" id="whatsappHistoryStatus" aria-live="polite">O histórico importado fica salvo localmente neste aparelho.</div>
     <div class="whatsapp-history-toolbar">
       <div class="whatsapp-filters" role="group" aria-label="Filtrar histórico">
         <button type="button" data-whatsapp-filter="all" class="whatsapp-filter is-active" aria-pressed="true" onclick="AUTO.whatsapp.setHistoryFilter('all')">Todas</button>
@@ -22,10 +20,10 @@
       <span id="whatsappHistoryCount" class="whatsapp-history-count">0 registros</span>
     </div>
     <div id="whatsappHistoryList" class="whatsapp-history-list" aria-live="polite">
-      <div class="whatsapp-empty">Carregando histórico...</div>
+      <div class="whatsapp-empty">Nenhuma conversa importada.</div>
     </div>
     <button class="whatsapp-danger-button" type="button" onclick="AUTO.whatsapp.clearHistory()">APAGAR HISTÓRICO LOCAL</button>
-    <p class="whatsapp-disclaimer">“Não visualizadas” significa que você ainda não marcou o registro como visto dentro do AUTO; não é uma confirmação do estado de leitura no WhatsApp. O Android não informa com segurança se uma notificação desapareceu porque a mensagem foi apagada, aberta ou dispensada.</p>
+    <p class="whatsapp-disclaimer">A importação não é automática nem recebe mensagens novas. Ela importa apenas o conteúdo presente no arquivo escolhido. O histórico permanece neste aparelho até você apagá-lo ou limpar os dados do AUTO.</p>
   </div>
 
   <div class="panel whatsapp-panel">
