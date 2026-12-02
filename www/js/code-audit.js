@@ -127,6 +127,22 @@ window.AUTO.codeAudit = {
           "Link externo usa HTTP sem criptografia: " + href[1].slice(0, 180));
       }
     }
+    for (const formMatch of source.matchAll(/<form\b[^>]*>[\s\S]*?<\/form\s*>/gi)) {
+      const formTag = formMatch[0].match(/^<form\b[^>]*>/i)?.[0] || "";
+      const hasPassword = /<input\b[^>]*\btype=["']?password\b/i.test(formMatch[0]);
+      if (!hasPassword) continue;
+      const formLine = this.lineAt(source, formMatch.index);
+      if (/\bmethod\s*=\s*["']?get\b/i.test(formTag)) {
+        this.addFinding(findings, "error", path, formLine,
+          "Formulário com campo de senha usa GET; dados sensíveis podem aparecer na URL. Prefira POST.");
+      }
+      for (const inputMatch of formMatch[0].matchAll(/<input\b[^>]*\btype=["']?password\b[^>]*>/gi)) {
+        if (!/\bautocomplete\s*=/i.test(inputMatch[0])) {
+          this.addFinding(findings, "warning", path, formLine + this.lineAt(formMatch[0], inputMatch.index) - 1,
+            "Campo de senha sem autocomplete explícito; revise o uso de current-password ou new-password.");
+        }
+      }
+    }
     const ids = new Map();
     for (const match of source.matchAll(/\bid=["']([^"']+)["']/gi)) {
       const id = match[1];
