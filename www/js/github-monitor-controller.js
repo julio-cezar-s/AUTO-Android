@@ -1,0 +1,126 @@
+window.AUTO = window.AUTO || {};
+
+Object.assign(window.AUTO.githubMonitor, {
+  async refresh() {
+    const select = this.element("githubRepository");
+    const branch = localStorage.getItem(this.branchStorageKey) || "";
+    const button = this.element("githubRefresh");
+    const status = this.element("githubMonitorStatus");
+    if (!select?.value) { if (status) status.textContent = "Escolha um repositório."; return null; }
+    if (button) { button.disabled = true; button.textContent = "CONSULTANDO..."; }
+    this.cacheWarnings = [];
+    if (status) status.textContent = "Consultando resumo, compilações e publicações...";
+    try {
+      try { await this.loadRepositories(); } catch (_) {}
+      const repository = select.value || this.defaultRepository;
+      const encoded = repository.split("/").map(encodeURIComponent).join("/");
+      const [details, runs, releases] = await Promise.all([
+        this.request("/repos/" + encoded),
+        this.request("/repos/" + encoded + "/actions/runs?per_page=5"),
+        this.request("/repos/" + encoded + "/releases?per_page=3")
+      ]);
+      localStorage.setItem(this.storageKey, repository);
+      if (branch) localStorage.setItem(this.branchStorageKey, branch);
+      this.setText("githubRepoName", details.full_name || repository);
+      this.setText("githubRepoDescription", details.description || "Sem descrição cadastrada.");
+      this.setText("githubRepoBranch", "Branch principal: " + (details.default_branch || "não informada"));
+      this.setText("githubRepoVisibility", details.private ? "Privado" : "Público");
+      this.setText("githubRepoStars", String(details.stargazers_count ?? "—") + " estrelas");
+      this.setText("githubRepoUpdated", "Atualizado: " + this.formatDate(details.updated_at));
+      this.renderRuns(Array.isArray(runs.workflow_runs) ? runs.workflow_runs : []);
+      this.renderReleases(Array.isArray(releases) ? releases : []);
+      if (status) status.textContent = this.cacheWarnings.length
+        ? this.cacheWarnings[0]
+        : "Consulta concluída • " + repository;
+      window.AUTO.logs?.add("Monitoramento GitHub atualizado: " + repository);
+      return { repository, details, runs: runs.workflow_runs || [], releases };
+    } catch (error) {
+      const message = String(error?.message || "Não foi possível consultar o GitHub.");
+      if (status) status.textContent = message;
+      window.AUTO.logs?.add("Falha no monitoramento GitHub: " + message, "error");
+      return null;
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "ATUALIZAR GITHUB"; }
+    }
+  },
+  async selectRepository() {
+    const repository = this.element("githubRepository")?.value;
+    if (!repository) return;
+    localStorage.setItem(this.storageKey, repository);
+    this.branchesRepository = null;
+    localStorage.removeItem(this.branchStorageKey);
+    const branchSelect = this.element("githubBranch");
+    if (branchSelect) {
+      branchSelect.replaceChildren();
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "Abra a janela para carregar";
+      branchSelect.appendChild(option);
+    }
+    this.renderCachedData(repository);
+    this.setText("githubMonitorStatus", "Repositório selecionado. Toque em ATUALIZAR GITHUB para consultar.");
+  },
+  async selectBranch() {
+    const branch = this.element("githubBranch")?.value;
+    if (branch) localStorage.setItem(this.branchStorageKey, branch);
+    await this.loadCommits();
+  },
+  async init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    const select = this.element("githubRepository");
+    const branch = this.element("githubBranch");
+    const button = this.element("githubRefresh");
+    const openButton = this.element("githubOpenCommits");
+    const closeButton = this.element("githubCloseCommits");
+    const commitsModal = this.element("githubCommitsModal");
+    const openRunsButton = this.element("githubOpenRuns");
+    const closeRunsButton = this.element("githubCloseRuns");
+    const runsModal = this.element("githubRunsModal");
+    const tokenInput = this.element("githubToken");
+    const tokenButton = this.element("githubSaveToken");
+    const tokenRemoveButton = this.element("githubRemoveToken");
+    if (select) select.addEventListener("change", () => this.selectRepository());
+    if (tokenButton) tokenButton.addEventListener("click", async () => {
+      const token = tokenInput?.value.trim() || "";
+      if (!token) {
+        this.setText("githubTokenStatus", "Campo vazio: nenhum token foi alterado.");
+        return;
+      }
+      tokenButton.disabled = true;
+      try {
+        await this.saveToken(token);
+        if (tokenInput) tokenInput.value = "";
+      } catch (_) {
+        this.setText("githubTokenStatus", "Não foi possível salvar o token. O token anterior foi preservado.");
+      } finally {
+        tokenButton.disabled = false;
+      }
+    });
+    if (tokenRemoveButton) tokenRemoveButton.addEventListener("click", () => this.removeToken());
+    if (branch) branch.addEventListener("change", () => this.selectBranch());
+    if (button) button.addEventListener("click", () => this.refresh());
+    if (openButton) openButton.addEventListener("click", () => this.openCommits());
+    if (closeButton) closeButton.addEventListener("click", () => this.closeModal("githubCommitsModal"));
+    if (openRunsButton) openRunsButton.addEventListener("click", () => this.openRuns());
+    if (closeRunsButton) closeRunsButton.addEventListener("click", () => this.closeModal("githubRunsModal"));
+    if (commitsModal) {
+      commitsModal.querySelectorAll("[data-close-github-commits]").forEach(node => node.addEventListener("click", () => this.closeModal("githubCommitsModal")));
+    }
+    if (runsModal) {
+      runsModal.querySelectorAll("[data-close-github-modal]").forEach(node => node.addEventListener("click", () => this.closeModal("githubRunsModal")));
+    }
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      ["githubCommitsModal", "githubRunsModal"].forEach(id => {
+        const modal = this.element(id);
+        if (modal && !modal.hidden) this.closeModal(id);
+      });
+    });
+    await this.initTokenStorage();
+    this.restoreCachedRepositories();
+    const repository = select?.value || localStorage.getItem(this.storageKey) || this.defaultRepository;
+    this.renderCachedData(repository);
+  }
+};
+});
