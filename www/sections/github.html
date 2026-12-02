@@ -1,0 +1,109 @@
+<div class="section" id="githubMonitor">
+  <h2>GitHub • Projetos e compilações</h2>
+  <div class="panel github-monitor">
+    <h3>🐙 Monitoramento de repositório</h3>
+    <label class="github-monitor-label" for="githubRepository">Escolha um repositório</label>
+    <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
+      <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
+    </select>
+    <p id="githubLastBuild" class="result">Última compilação: —</p>
+    <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
+    <button type="button" id="githubOpenCommits" class="btn-blue">VER COMMITS</button>
+    <button type="button" id="githubOpenRuns" class="btn-blue">VER COMPILAÇÕES E PUBLICAÇÕES</button>
+    <details class="github-collapsible">
+      <summary>🔑 Token do GitHub</summary>
+      <label class="github-monitor-label" for="githubToken">Token opcional do GitHub</label>
+      <input id="githubToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token fine-grained">
+      <div class="github-token-actions">
+        <button type="button" id="githubSaveToken" class="btn-blue">SALVAR TOKEN</button>
+        <button type="button" id="githubRemoveToken" class="btn-red" hidden>REMOVER TOKEN</button>
+      </div>
+      <p id="githubTokenStatus" class="result">Campo vazio não altera o token salvo. No Android, ele fica protegido pelo Android Keystore.</p>
+    </details>
+    <details class="github-collapsible" id="githubFileManager">
+      <summary>📁 Explorar arquivos do repositório</summary>
+      <p class="github-monitor-note">Navegue pelas pastas da branch selecionada. Esta primeira etapa é somente leitura; o envio de arquivos e criação de commits será adicionado depois da camada segura de escrita.</p>
+      <button type="button" id="githubFilesOpen" class="btn-blue">ABRIR EXPLORADOR</button>
+      <label class="github-monitor-label" for="githubFilesPath">Caminho da pasta</label>
+      <input id="githubFilesPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Raiz do repositório">
+      <div class="github-token-actions">
+        <button type="button" id="githubFilesGo" class="btn-blue">IR PARA PASTA</button>
+        <button type="button" id="githubFilesUp" class="btn-blue" disabled>VOLTAR</button>
+      </div>
+      <p id="githubFilesStatus" class="result" aria-live="polite">O explorador consulta os arquivos somente quando você abrir.</p>
+      <div id="githubFilesList" class="github-monitor-list">Nenhuma pasta carregada.</div>
+    </details>
+    <details class="github-collapsible" id="githubUploadManager">
+      <summary>⬆️ Preparar envio de arquivos do celular</summary>
+      <p class="github-monitor-note">Selecione vários arquivos, defina a pasta de destino e revise o commit. Nesta etapa, o AUTO apenas prepara e valida a seleção; ainda não envia alterações ao GitHub.</p>
+      <label class="github-monitor-label" for="githubUploadFiles">Arquivos do celular</label>
+      <input id="githubUploadFiles" class="github-monitor-input" type="file" multiple>
+      <label class="github-monitor-label" for="githubUploadPath">Pasta de destino no repositório</label>
+      <input id="githubUploadPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Ex.: www/js">
+      <label class="github-monitor-label" for="githubUploadMessage">Mensagem do commit</label>
+      <input id="githubUploadMessage" class="github-monitor-input" type="text" maxlength="120" placeholder="Ex.: Atualizar arquivos do aplicativo">
+      <div class="github-token-actions">
+        <button type="button" id="githubUploadReview" class="btn-blue">VALIDAR E REVISAR</button>
+        <button type="button" id="githubUploadClear" class="btn-red">LIMPAR SELEÇÃO</button>
+      </div>
+      <p id="githubUploadStatus" class="result" aria-live="polite">Nenhum arquivo selecionado.</p>
+      <div id="githubUploadPreview" class="github-monitor-list">A revisão dos arquivos aparecerá aqui.</div>
+    </details>
+
+    <details class="github-collapsible" id="githubSecureManager">
+      <summary>🔐 Credencial GitHub protegida por biometria</summary>
+      <div id="githubSecureContent" hidden>
+      <p class="github-monitor-note">Use um token fine-grained limitado somente ao repositório necessário, com Contents: Read and write e Metadata: Read-only. O token é criptografado pelo Android Keystore; o AUTO não oferece uma função para ler ou exibir o token salvo.</p>
+      <label class="github-monitor-label" for="githubSecureToken">Token fine-grained</label>
+      <input id="githubSecureToken" class="github-monitor-input" type="password" autocomplete="new-password" placeholder="Cole o token para protegê-lo">
+      <div class="github-token-actions">
+        <button type="button" id="githubSecureSave" class="btn-blue">PROTEGER COM BIOMETRIA</button>
+        <button type="button" id="githubSecureRemove" class="btn-red">REMOVER CREDENCIAL</button>
+      </div>
+      <p id="githubSecureStatus" class="result" aria-live="polite">Verificando armazenamento seguro...</p>
+
+      </div>
+    </details>
+    <div id="githubCommitsModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-commits></div>
+      <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubCommitsTitle">
+        <div class="github-commits-header">
+          <h3 id="githubCommitsTitle">Branches e commits</h3>
+          <button type="button" id="githubCloseCommits" class="github-commits-close" aria-label="Fechar">×</button>
+        </div>
+        <label class="github-monitor-label" for="githubBranch">Escolha uma branch</label>
+        <select id="githubBranch" class="github-monitor-input" aria-label="Selecionar branch">
+          <option value="">Abra para carregar as branches</option>
+        </select>
+        <p id="githubCommitsStatus" class="result">As branches serão consultadas somente quando você abrir esta janela.</p>
+        <div id="githubCommits" class="github-monitor-list">Selecione uma branch para ver os commits.</div>
+      </section>
+    </div>
+    <p id="githubMonitorStatus" class="result" aria-live="polite">Aguardando consulta.</p>
+    <details class="github-collapsible">
+      <summary>ℹ️ Detalhes do repositório</summary>
+      <div class="github-repo-summary">
+        <strong id="githubRepoName">AUTO-Android</strong>
+        <span id="githubRepoDescription">Informações do repositório aparecerão aqui.</span>
+        <span id="githubRepoBranch">Branch principal: —</span>
+        <span id="githubRepoVisibility">—</span>
+        <span id="githubRepoStars">—</span>
+        <span id="githubRepoUpdated">—</span>
+      </div>
+      <p class="github-monitor-note">A lista mostra os repositórios públicos desta conta. Repositórios privados exigem uma conexão autenticada e segura, que será uma etapa separada; não coloque tokens pessoais dentro do APK. As consultas são manuais para respeitar o limite gratuito da API do GitHub.</p>
+    </details>
+    <div id="githubRunsModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-modal></div>
+      <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubRunsTitle">
+        <div class="github-commits-header">
+          <h3 id="githubRunsTitle">Compilações e publicações</h3>
+          <button type="button" id="githubCloseRuns" class="github-commits-close" aria-label="Fechar">×</button>
+        </div>
+        <h3 class="github-monitor-subtitle">Últimas compilações</h3>
+        <div id="githubRuns" class="github-monitor-list">Toque em atualizar para consultar.</div>
+        <h3 class="github-monitor-subtitle">Últimas publicações</h3>
+        <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
+      </section>
+    </div>
+  </div>
+</div>
