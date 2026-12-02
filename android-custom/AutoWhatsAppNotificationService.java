@@ -23,25 +23,42 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
 
         Notification notification = sbn.getNotification();
         if (notification == null || notification.extras == null) return;
-        Bundle extras = notification.extras;
         if ((notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
 
+        Bundle extras = notification.extras;
         String title = clean(extras.getCharSequence(Notification.EXTRA_TITLE));
-        CharSequence contentValue = extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
-        if (TextUtils.isEmpty(contentValue)) contentValue = extras.getCharSequence(Notification.EXTRA_TEXT);
-        String content = clean(contentValue);
+        CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
 
-        if (TextUtils.isEmpty(content)) {
-            CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
-            if (lines != null && lines.length > 0) content = clean(lines[lines.length - 1]);
+        if (lines != null && lines.length > 0) {
+            int lineIndex = 0;
+            for (CharSequence line : lines) {
+                String content = clean(line);
+                if (!TextUtils.isEmpty(content)) {
+                    saveMessage(packageName, sbn.getKey(), sbn.getPostTime(),
+                        lineIndex, title, content);
+                }
+                lineIndex++;
+            }
+            return;
         }
-        if (TextUtils.isEmpty(content)) return;
 
-        long postedAt = sbn.getPostTime();
-        String id = packageName + ":" + sbn.getKey() + ":" + postedAt;
+        CharSequence contentValue = extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
+        if (TextUtils.isEmpty(contentValue)) {
+            contentValue = extras.getCharSequence(Notification.EXTRA_TEXT);
+        }
+        String content = clean(contentValue);
+        if (!TextUtils.isEmpty(content)) {
+            saveMessage(packageName, sbn.getKey(), sbn.getPostTime(), 0, title, content);
+        }
+    }
+
+    private void saveMessage(String packageName, String notificationKey, long postedAt,
+                             int lineIndex, String title, String content) {
+        String id = packageName + ":" + notificationKey + ":" + postedAt + ":" + lineIndex;
         try {
             synchronized (AutoWhatsAppNotificationService.class) {
-                android.content.SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                android.content.SharedPreferences prefs =
+                    getSharedPreferences(PREFS, Context.MODE_PRIVATE);
                 JSONArray oldItems = new JSONArray(prefs.getString(KEY_ITEMS, "[]"));
                 JSONArray nextItems = new JSONArray();
                 nextItems.put(new JSONObject()
@@ -51,9 +68,12 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
                     .put("timestamp", postedAt)
                     .put("packageName", packageName)
                     .put("viewed", false));
+
                 for (int i = 0; i < oldItems.length() && nextItems.length() < MAX_ITEMS; i++) {
                     JSONObject item = oldItems.optJSONObject(i);
-                    if (item != null && !id.equals(item.optString("id"))) nextItems.put(item);
+                    if (item != null && !id.equals(item.optString("id"))) {
+                        nextItems.put(item);
+                    }
                 }
                 prefs.edit().putString(KEY_ITEMS, nextItems.toString()).apply();
             }
