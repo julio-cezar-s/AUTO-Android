@@ -97,12 +97,12 @@ window.AUTO.assistant = {
           return;
         }
         this.addMessage(
-          "Diagnóstico atualizado:\\n" +
-          "RAM: " + window.AUTO.diagnostics.formatBytes(data.usedRamBytes) + " usados de " + window.AUTO.diagnostics.formatBytes(data.totalRamBytes) + "\\n" +
-          "RAM disponível: " + window.AUTO.diagnostics.formatBytes(data.availableRamBytes) + "\\n" +
-          "Armazenamento livre: " + window.AUTO.diagnostics.formatBytes(data.freeStorageBytes) + "\\n" +
-          "Memória usada pelo AUTO: " + window.AUTO.diagnostics.formatBytes(Number(data.appPssKb) * 1024) + "\\n" +
-          "Temperatura da bateria: " + (data.batteryTemperatureC == null ? "não informada" : data.batteryTemperatureC + " °C") + "\\n" +
+          "Diagnóstico atualizado:\n" +
+          "RAM: " + window.AUTO.diagnostics.formatBytes(data.usedRamBytes) + " usados de " + window.AUTO.diagnostics.formatBytes(data.totalRamBytes) + "\n" +
+          "RAM disponível: " + window.AUTO.diagnostics.formatBytes(data.availableRamBytes) + "\n" +
+          "Armazenamento livre: " + window.AUTO.diagnostics.formatBytes(data.freeStorageBytes) + "\n" +
+          "Memória usada pelo AUTO: " + window.AUTO.diagnostics.formatBytes(Number(data.appPssKb) * 1024) + "\n" +
+          "Temperatura da bateria: " + (data.batteryTemperatureC == null ? "não informada" : data.batteryTemperatureC + " °C") + "\n" +
           "Análise: " + (document.getElementById("diagnosticsAnalysis")?.textContent || "sem alertas")
         );
         return;
