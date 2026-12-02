@@ -60,5 +60,39 @@
     }
   }
 
-  window.AUTO.analytics = { init, capture };
+  // Captura automática mínima: registra somente categorias fixas, nunca mensagens,
+  // URLs, pilhas de execução, dados do usuário ou conteúdo de arquivos.
+  let automaticErrorCount = 0;
+  const MAX_AUTOMATIC_ERRORS = 10;
+  let automaticListenersInstalled = false;
+
+  function captureAutomaticError(category) {
+    if (automaticErrorCount >= MAX_AUTOMATIC_ERRORS) return;
+    automaticErrorCount += 1;
+    capture("auto_js_error", {
+      category,
+      source: "javascript_runtime"
+    });
+  }
+
+  function installAutomaticErrorCapture() {
+    if (automaticListenersInstalled || typeof window.addEventListener !== "function") return;
+    automaticListenersInstalled = true;
+
+    window.addEventListener("error", (event) => {
+      // Erros de carregamento de recursos também chegam aqui. Não ler target.src/href.
+      captureAutomaticError(event && event.target && event.target !== window
+        ? "resource_load_error"
+        : "script_runtime_error");
+    }, true);
+
+    window.addEventListener("unhandledrejection", () => {
+      // Não inspecionar reason: pode conter tokens, URLs ou dados privados.
+      captureAutomaticError("unhandled_promise_rejection");
+    });
+  }
+
+  installAutomaticErrorCapture();
+
+  window.AUTO.analytics = { init, capture, installAutomaticErrorCapture };
 })();
