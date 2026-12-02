@@ -16,11 +16,11 @@ window.AUTO.codeAudit = {
   resolveLocalPath(fromFile, reference) {
     const raw = String(reference || "").trim();
     const clean = raw.split(/[?#]/)[0];
-    if (!clean || /^(?:[a-z]+:|\\/\\/|#)/i.test(clean) || clean.startsWith("@")) return null;
+    if (!clean || /^(?:[a-z]+:|\/\/|#)/i.test(clean) || clean.startsWith("@")) return null;
     // Bare package names (for example "react") are not repository-relative files.
     if (!clean.startsWith("./") && !clean.startsWith("../") && !clean.startsWith("/")) return null;
     const parts = clean.startsWith("/") ? [] : fromFile.split("/").slice(0, -1);
-    clean.replace(/^\\//, "").split("/").forEach(part => {
+    clean.replace(/^\//, "").split("/").forEach(part => {
       if (!part || part === ".") return;
       if (part === "..") parts.pop();
       else parts.push(part);
@@ -29,8 +29,8 @@ window.AUTO.codeAudit = {
   },
   resolveHtmlAssetPath(htmlFile, reference, treePaths) {
     const clean = String(reference || "").split(/[?#]/)[0];
-    if (!clean || /^(?:[a-z]+:|\\/\\/|#)/i.test(clean)) return null;
-    const normalized = clean.replace(/^\\.\\//, "").replace(/^\\//, "");
+    if (!clean || /^(?:[a-z]+:|\/\/|#)/i.test(clean)) return null;
+    const normalized = clean.replace(/^\.\//, "").replace(/^\//, "");
     const candidates = [];
     if (clean.startsWith("/")) {
       candidates.push(normalized, "www/" + normalized);
