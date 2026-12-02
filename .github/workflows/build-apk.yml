@@ -198,7 +198,7 @@ jobs:
           gradle = root / "app/build.gradle"
           build = gradle.read_text(encoding="utf-8")
           if "androidx.biometric:biometric:" not in build:
-              match = re.search(r"dependencies\s*\\{", build)
+              match = re.search(r"dependencies\s*\{", build)
               if not match:
                   raise SystemExit("Bloco dependencies não encontrado em app/build.gradle.")
               build = build[:match.end()] + '\n    implementation "androidx.biometric:biometric:1.1.0"' + build[match.end():]
