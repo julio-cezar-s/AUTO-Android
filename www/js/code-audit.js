@@ -40,7 +40,7 @@ window.AUTO.codeAudit = {
     if (data.encoding !== "base64" || !data.content) throw new Error("Conteúdo indisponível");
     return this.decodeBase64(data.content);
   },
-  scanJavaScript(path, source, findings) {
+  scanJavaScript(path, source, treePaths, findings) {
     const checks = [
       { re: /\bdebugger\s*;?/g, level: "warning", text: "Instrução debugger deixada no código." },
       { re: /\beval\s*\(/g, level: "error", text: "Uso de eval(): pode executar código dinâmico inseguro." },
@@ -179,7 +179,7 @@ window.AUTO.codeAudit = {
             this.addFinding(findings, "warning", result.file.path, 1, "Não foi possível ler este arquivo: " + (result.error.message || "erro de consulta"));
             return;
           }
-          if (/\.(?:js|mjs|cjs)$/i.test(result.file.path)) this.scanJavaScript(result.file.path, result.source, findings);
+          if (/\.(?:js|mjs|cjs)$/i.test(result.file.path)) this.scanJavaScript(result.file.path, result.source, treePaths, findings);
           if (/\.html$/i.test(result.file.path)) this.scanHtml(result.file.path, result.source, treePaths, findings);
           if (/\.css$/i.test(result.file.path)) this.scanCss(result.file.path, result.source, treePaths, findings);
           if (/\.json$/i.test(result.file.path)) {
