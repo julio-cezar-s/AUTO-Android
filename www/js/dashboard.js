@@ -109,13 +109,20 @@
       card.className = "dashboard-card";
       card.setAttribute("aria-label", "Abrir " + category.title);
 
-      const icon = document.createElement("img");
+      let icon;
+      if (["github", "supabase", "cloudflare", "whatsapp"].includes(category.icon)) {
+        icon = document.createElement("img");
+        icon.src = "img/brands/" + category.icon + ".svg";
+        icon.alt = category.title;
+        icon.width = 36;
+        icon.height = 36;
+        icon.loading = "lazy";
+      } else {
+        icon = document.createElement("span");
+        icon.textContent = category.icon;
+        icon.setAttribute("aria-hidden", "true");
+      }
       icon.className = "dashboard-card-icon";
-      icon.src = "img/brands/" + category.icon + ".svg";
-      icon.alt = category.title;
-      icon.width = 36;
-      icon.height = 36;
-      icon.loading = "lazy";
 
       const name = document.createElement("span");
       name.className = "dashboard-card-title";
