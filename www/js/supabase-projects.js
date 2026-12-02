@@ -46,7 +46,13 @@ window.AUTO.supabaseProjects = {
         this.settingsUnlocked = true;
       }
       const secure = await this.secureStorage();
+      const previous = await secure.getItem(this.storageKey);
       await secure.setItem(this.storageKey, token);
+      const verified = await secure.getItem(this.storageKey);
+      if (verified !== token) {
+        if (previous) await secure.setItem(this.storageKey, previous);
+        throw new Error("A gravação não pôde ser confirmada. A credencial anterior foi preservada.");
+      }
       input.value = "";
       this.status("Token protegido no armazenamento seguro do Android.");
       await this.refreshProjects();
