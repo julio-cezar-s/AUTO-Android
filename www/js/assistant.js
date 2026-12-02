@@ -116,10 +116,10 @@ window.AUTO.assistant = {
         }
         const latest = result.runs[0];
         this.addMessage(
-          "GitHub: " + result.repository + "\\n" +
-          "Branch principal: " + (result.details.default_branch || "não informada") + "\\n" +
-          "Última compilação: " + (latest ? window.AUTO.githubMonitor.statusLabel(latest) + " (#" + latest.run_number + ")" : "nenhuma encontrada") + "\\n" +
-          "Publicações recentes: " + result.releases.length + "\\n" +
+          "GitHub: " + result.repository + "\n" +
+          "Branch principal: " + (result.details.default_branch || "não informada") + "\n" +
+          "Última compilação: " + (latest ? window.AUTO.githubMonitor.statusLabel(latest) + " (#" + latest.run_number + ")" : "nenhuma encontrada") + "\n" +
+          "Publicações recentes: " + result.releases.length + "\n" +
           "O painel mostra detalhes e links para abrir cada execução."
         );
         return;
