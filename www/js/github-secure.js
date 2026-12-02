@@ -22,15 +22,21 @@ window.AUTO.githubSecure = {
     }
   },
   async unlock() {
-    const plugin = this.plugin();
-    if (!plugin) {
-      this.status("O desbloqueio exige o APK Android atualizado.");
+    const biometric = window.AUTO.nativePlugins?.BiometricAuth;
+    if (!biometric?.authenticate) {
+      this.status("Autenticação Android indisponível. Atualize o AUTO.");
       return false;
     }
     const summary = document.querySelector("#githubSecureManager > summary");
     if (summary) summary.textContent = "🔐 Autenticando...";
     try {
-      await plugin.unlockArea();
+      await biometric.authenticate({
+        reason: "Confirme sua identidade para acessar a área GitHub.",
+        allowDeviceCredential: true,
+        androidTitle: "Desbloquear área GitHub",
+        androidSubtitle: "Use digital, reconhecimento facial ou senha do aparelho",
+        androidConfirmationRequired: false
+      });
       this.unlocked = true;
       const content = document.getElementById("githubSecureContent");
       if (content) content.hidden = false;
