@@ -124,13 +124,69 @@ window.AUTO.codeAudit = {
       const repository = this.lastRepository || "";
       const branch = this.lastBranch || "main";
       const encodedPath = finding.file.split("/").map(encodeURIComponent).join("/");
-      link.href = "https://github.com/" + repository + "/blob/" + encodeURIComponent(branch) + "/" + encodedPath + "#L" + finding.line;
+      link.href = finding.url || ("https://github.com/" + repository + "/blob/" + branch.split("/").map(encodeURIComponent).join("/") + "/" + encodedPath + "#L" + finding.line);
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = "Abrir esta linha no GitHub";
+      link.textContent = finding.url ? "Abrir compilação no GitHub" : "Abrir esta linha no GitHub";
       item.append(title, detail, link);
       list.appendChild(item);
     });
+  },
+  async inspectLatestBuildFailure(repository, encodedRepo) {
+    const monitor = window.AUTO.githubMonitor;
+    const runs = await monitor.request("/repos/" + encodedRepo + "/actions/runs?per_page=8");
+    const failedRun = (runs.workflow_runs || []).find(run => run.status === "completed" && run.conclusion === "failure");
+    if (!failedRun) return 0;
+
+    const runUrl = failedRun.html_url || ("https://github.com/" + repository + "/actions/runs/" + failedRun.id);
+    let jobsData;
+    try {
+      jobsData = await monitor.request("/repos/" + encodedRepo + "/actions/runs/" + failedRun.id + "/jobs?per_page=20");
+    } catch (error) {
+      this.addFinding(this._activeFindings, "error", ".github/workflows", 1,
+        "A compilação #" + failedRun.run_number + " falhou, mas não foi possível consultar os detalhes: " + (error.message || "erro do GitHub") + ".");
+      this._activeFindings[this._activeFindings.length - 1].url = runUrl;
+      return 1;
+    }
+
+    const failedJobs = (jobsData.jobs || []).filter(job => job.conclusion === "failure");
+    let added = 0;
+    for (const job of failedJobs) {
+      const failedSteps = (job.steps || []).filter(step => step.conclusion === "failure");
+      let annotations = [];
+      if (job.check_run_url && job.check_run_url.includes("/check-runs/")) {
+        const checkRunId = job.check_run_url.split("/check-runs/").pop().split(/[/?#]/)[0];
+        if (/^\d+$/.test(checkRunId)) {
+          try {
+            annotations = await monitor.request("/repos/" + encodedRepo + "/check-runs/" + checkRunId + "/annotations?per_page=50");
+          } catch (_) {}
+        }
+      }
+      const usefulAnnotations = Array.isArray(annotations) ? annotations.filter(item => item.message || item.title) : [];
+      if (usefulAnnotations.length) {
+        usefulAnnotations.slice(0, 12).forEach(annotation => {
+          this.addFinding(this._activeFindings, "error", annotation.path || ".github/workflows", annotation.start_line || 1,
+            "Build #" + failedRun.run_number + " • " + (job.name || "Job") + ": " + (annotation.title ? annotation.title + " — " : "") + (annotation.message || "Falha indicada pelo GitHub") +
+            (annotation.end_line && annotation.end_line !== annotation.start_line ? " (linhas " + annotation.start_line + "–" + annotation.end_line + ")" : ""));
+          this._activeFindings[this._activeFindings.length - 1].url = runUrl;
+          added++;
+        });
+      } else {
+        const stepNames = failedSteps.map(step => step.name).filter(Boolean);
+        const detail = stepNames.length ? "Etapa com falha: " + stepNames.join(", ") + "." : "O GitHub marcou este job como falho, mas não forneceu anotação detalhada.";
+        this.addFinding(this._activeFindings, "error", ".github/workflows", 1,
+          "Build #" + failedRun.run_number + " • " + (job.name || "Job") + ": " + detail);
+        this._activeFindings[this._activeFindings.length - 1].url = runUrl;
+        added++;
+      }
+    }
+    if (!failedJobs.length) {
+      this.addFinding(this._activeFindings, "error", ".github/workflows", 1,
+        "A compilação #" + failedRun.run_number + " (" + (failedRun.name || "GitHub Actions") + ") falhou; o GitHub não retornou jobs com falha.");
+      this._activeFindings[this._activeFindings.length - 1].url = runUrl;
+      added++;
+    }
+    return added;
   },
   async run() {
     const button = this.element("codeAuditRun");
@@ -190,10 +246,14 @@ window.AUTO.codeAudit = {
         this.status("Analisando arquivos... " + completed + "/" + selected.length);
       }
       try {
-        const runs = await monitor.request("/repos/" + encodedRepo + "/actions/runs?per_page=5");
-        const failed = (runs.workflow_runs || []).find(run => run.status === "completed" && run.conclusion === "failure");
-        if (failed) this.addFinding(findings, "error", ".github/workflows", 1, "A compilação mais recente com falha foi: " + (failed.name || "GitHub Actions") + " • " + new Date(failed.updated_at).toLocaleString("pt-BR") + ". Consulte os logs no monitor GitHub.");
-      } catch (_) {}
+        this._activeFindings = findings;
+        const buildDetails = await this.inspectLatestBuildFailure(repository, encodedRepo);
+        if (buildDetails) this.status("Análise de código concluída; também encontrei detalhes de uma compilação com falha.");
+      } catch (_) {
+        // A análise estática continua útil mesmo quando a API de Actions não está disponível.
+      } finally {
+        this._activeFindings = null;
+      }
       const errors = findings.filter(item => item.level === "error").length;
       const warnings = findings.length - errors;
       const title = this.element("codeAuditTitle");
