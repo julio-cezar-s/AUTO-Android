@@ -149,9 +149,15 @@
     console.info("[AUTO] Navegação por categorias ativada.");
   }
 
+  const startDashboard = () => {
+    window.AUTO?.sections?.load?.()
+      .then(initializeDashboard)
+      .catch(error => console.error("[AUTO] Falha ao carregar a interface.", error));
+  };
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initializeDashboard, { once: true });
+    document.addEventListener("DOMContentLoaded", startDashboard, { once: true });
   } else {
-    initializeDashboard();
+    startDashboard();
   }
 })();
