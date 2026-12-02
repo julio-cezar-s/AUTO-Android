@@ -72,6 +72,41 @@
   </div>
 </div>
 
+
+<div class="section" id="autoIntelligence">
+  <h2>AUTO Intelligence • Diagnóstico</h2>
+  <div class="panel auto-diagnostics">
+    <div class="auto-ai-heading">
+      <div>
+        <h3>📊 Saúde do dispositivo</h3>
+        <p>Leitura local das métricas disponibilizadas pelo Android. Sem API e sem mensalidade.</p>
+      </div>
+      <span class="auto-ai-free">LOCAL</span>
+    </div>
+    <div class="diagnostic-metric">
+      <div class="diagnostic-label"><strong>Memória RAM do sistema</strong><span id="diagnosticsRamFree">Aguardando consulta</span></div>
+      <div id="diagnosticsRam" class="diagnostic-value">—</div>
+      <div class="diagnostic-track"><span id="diagnosticsRamBar"></span></div>
+    </div>
+    <div class="diagnostic-metric">
+      <div class="diagnostic-label"><strong>Armazenamento interno</strong><span id="diagnosticsStorageFree">Aguardando consulta</span></div>
+      <div id="diagnosticsStorage" class="diagnostic-value">—</div>
+      <div class="diagnostic-track"><span id="diagnosticsStorageBar"></span></div>
+    </div>
+    <div class="diagnostic-details">
+      <div><span>Memória usada pelo AUTO</span><strong id="diagnosticsAppMemory">—</strong></div>
+      <div><span>Temperatura da bateria</span><strong id="diagnosticsTemperature">—</strong></div>
+    </div>
+    <div class="diagnostic-analysis">
+      <strong>Análise inicial</strong>
+      <p id="diagnosticsAnalysis">Toque em atualizar para consultar os dados reais do aparelho.</p>
+    </div>
+    <button type="button" id="diagnosticsRefresh" class="btn-blue">ATUALIZAR DIAGNÓSTICO</button>
+    <p id="diagnosticsStatus" class="result">Aguardando consulta.</p>
+    <p class="diagnostic-note">O Android não permite que aplicativos comuns leiam livremente a RAM de todos os outros aplicativos. O AUTO mostra o uso geral do sistema e o consumo do próprio AUTO; não identifica sozinho qual outro app está travando o celular.</p>
+  </div>
+</div>
+
 <div class="section">
   <h2>Integração com MacroDroid</h2>
   <div class="panel">
@@ -130,7 +165,8 @@
 <script src="js/logs.js"></script>
 <script src="js/status.js"></script>
 <script src="js/permissions.js"></script>
-<script src="js/device.js"></script>\n<script src="js/diagnostics.js"></script>
+<script src="js/device.js"></script>
+<script src="js/diagnostics.js"></script>
 <script src="js/automations.js"></script>
 <script src="js/capacitor-plugins.js"></script>
 <script src="js/notifications.js"></script>
@@ -168,7 +204,8 @@
     log("Painel carregado.");
 
     initializeModule("status");
-    initializeModule("device");\n    initializeModule("diagnostics");
+    initializeModule("device");
+    initializeModule("diagnostics");
     initializeModule("automations");
     initializeModule("notifications");
     initializeModule("permissions", "updateDisplay");
