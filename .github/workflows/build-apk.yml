@@ -37,6 +37,28 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      - name: Instalar SDK do PostHog para Capacitor
+        run: npm install @capawesome/capacitor-posthog posthog-js@1 --no-save
+
+      - name: Gerar configuração segura do PostHog
+        env:
+          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const apiKey = process.env.POSTHOG_API_KEY || "";
+          if (!apiKey) console.warn("POSTHOG_API_KEY ausente; o APK será compilado sem envio de analytics.");
+          const config = {
+            apiKey,
+            apiHost: "https://eu.i.posthog.com"
+          };
+          fs.writeFileSync(
+            "www/js/posthog-config.js",
+            "window.AUTO_POSTHOG_CONFIG = " + JSON.stringify(config) + ";\\n",
+            { mode: 0o600 }
+          );
+          NODE
+
       - name: Registrar plugins nativos no JavaScript
         run: npm run build:plugins
 
