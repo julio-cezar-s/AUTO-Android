@@ -110,6 +110,85 @@ window.AUTO.device = {
     }
   },
 
+  _sensorMonitorActive: false,
+  _sensorMonitorListener: null,
+
+  async toggleSensorMonitor() {
+    const plugin = this.plugin("AutoSensors");
+    const button = document.getElementById("sensorMonitorButton");
+    const result = document.getElementById("sensorMonitorResult");
+
+    if (!this.isNative() || !plugin) {
+      if (result) result.textContent = "Monitor em tempo real disponível no APK atualizado.";
+      return false;
+    }
+
+    if (button) button.disabled = true;
+    try {
+      if (this._sensorMonitorActive) {
+        await plugin.stopMonitoring();
+        this._sensorMonitorActive = false;
+        if (this._sensorMonitorListener) {
+          this._sensorMonitorListener.remove();
+          this._sensorMonitorListener = null;
+        }
+        if (button) button.textContent = "INICIAR MONITOR";
+        if (result) result.textContent += "\\n\\nMonitor interrompido.";
+        window.AUTO.logs?.add("Monitor de sensores interrompido.");
+        return true;
+      }
+
+      this._sensorMonitorListener = await plugin.addListener("sensorData", data => {
+        const values = Array.isArray(data.values) ? data.values.map(v => Number(v).toFixed(2)).join(" | ") : "—";
+        const unit = data.unit || "";
+        const label = data.label || data.type || "Sensor";
+        const line = label + ": " + values + (unit ? " " + unit : "");
+        const current = result?.dataset?.sensorLines ? JSON.parse(result.dataset.sensorLines) : {};
+        current[data.type] = line;
+        if (result) {
+          result.dataset.sensorLines = JSON.stringify(current);
+          result.textContent = Object.values(current).join("\\n") + "\\n\\nAtualizando em tempo real. ";
+        }
+      });
+
+      const response = await plugin.startMonitoring();
+      this._sensorMonitorActive = true;
+      if (button) button.textContent = "PARAR MONITOR";
+      if (result) {
+        result.dataset.sensorLines = "{}";
+        result.textContent = "Monitor ativo: " + (response.count || "sensores") + " sensores. Movimente o aparelho ou aproxime a mão do sensor de proximidade.";
+      }
+      window.AUTO.logs?.add("Monitor de sensores iniciado.");
+      return true;
+    } catch (error) {
+      if (this._sensorMonitorListener) {
+        try { await this._sensorMonitorListener.remove(); } catch (_) {}
+        this._sensorMonitorListener = null;
+      }
+      this._sensorMonitorActive = false;
+      if (button) button.textContent = "INICIAR MONITOR";
+      if (result) result.textContent = "Não foi possível iniciar o monitor de sensores. " + String(error?.message || "").slice(0, 100);
+      window.AUTO.logs?.add("Falha no monitor de sensores.", "error");
+      return false;
+    } finally {
+      if (button) button.disabled = false;
+    }
+  },
+
+  async stopSensorMonitor() {
+    if (!this._sensorMonitorActive) return;
+    try { await this.plugin("AutoSensors")?.stopMonitoring(); } catch (_) {}
+    if (this._sensorMonitorListener) {
+      try { await this._sensorMonitorListener.remove(); } catch (_) {}
+      this._sensorMonitorListener = null;
+    }
+    this._sensorMonitorActive = false;
+    const button = document.getElementById("sensorMonitorButton");
+    if (button) button.textContent = "INICIAR MONITOR";
+    const result = document.getElementById("sensorMonitorResult");
+    if (result) result.textContent += "\\n\\nMonitor pausado ao sair do aplicativo.";
+  },
+
   async getLocation() {
     const result = document.getElementById("locationResult");
     const button = document.getElementById("gpsButton");
@@ -379,6 +458,9 @@ window.AUTO.device = {
   },
 
   init() {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.stopSensorMonitor();
+    });
     window.AUTO.logs?.add("Módulo de dispositivo carregado.");
   }
 };

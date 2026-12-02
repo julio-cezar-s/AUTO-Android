@@ -63,6 +63,8 @@
     <p>Verificar sensores físicos disponíveis no aparelho.</p>
     <button id="sensorsButton" class="btn-blue" type="button" onclick="AUTO.device.checkSensors()">VERIFICAR SENSORES</button>
     <div class="result device-sensors-result" id="sensorsResult" aria-live="polite">Aguardando verificação.</div>
+    <button id="sensorMonitorButton" class="btn-blue" type="button" onclick="AUTO.device.toggleSensorMonitor()">INICIAR MONITOR</button>
+    <div class="result device-sensor-monitor" id="sensorMonitorResult" aria-live="polite">Inicie para acompanhar as leituras dos sensores.</div>
   </div>
 
   <div class="card">
