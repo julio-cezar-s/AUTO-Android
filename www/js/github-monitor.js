@@ -159,6 +159,7 @@ window.AUTO.githubMonitor = {
     select.appendChild(loading);
     try {
       const branches = await this.request("/repos/" + repository.split("/").map(encodeURIComponent).join("/") + "/branches?per_page=100");
+      if (this.cacheWarnings.length) this.setText("githubMonitorStatus", this.cacheWarnings[0]);
       this.branchesRepository = repository;
       select.replaceChildren();
       branches.forEach(branch => {
@@ -264,10 +265,11 @@ window.AUTO.githubMonitor = {
     list.textContent = "Carregando commits...";
     if (status) status.textContent = "Consultando somente a branch selecionada.";
     try {
+      this.cacheWarnings = [];
       const encoded = repository.split("/").map(encodeURIComponent).join("/");
       const commits = await this.request("/repos/" + encoded + "/commits?sha=" + encodeURIComponent(branch) + "&per_page=10");
       this.renderCommits(Array.isArray(commits) ? commits : []);
-      if (status) status.textContent = commits.length + " commits recentes • " + branch;
+      if (status) status.textContent = this.cacheWarnings[0] || (commits.length + " commits recentes • " + branch);
     } catch (error) {
       list.textContent = "Não foi possível carregar os commits: " + (error.message || error);
       if (status) status.textContent = "Falha na consulta.";
@@ -283,6 +285,7 @@ window.AUTO.githubMonitor = {
     const list = this.element("githubCommits");
     if (list) list.textContent = "Carregando branches...";
     try {
+      this.cacheWarnings = [];
       if (this.branchesRepository !== repository) await this.loadBranches(repository, null);
       await this.loadCommits();
     } catch (_) {
