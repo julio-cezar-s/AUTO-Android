@@ -225,6 +225,10 @@ window.AUTO.codeAudit = {
       if (treeData.truncated) this.status("A árvore é extensa; serão analisados os primeiros arquivos compatíveis.");
       const tree = Array.isArray(treeData.tree) ? treeData.tree : [];
       const treePaths = new Set(tree.filter(item => item.type === "blob").map(item => item.path));
+      if (treeData.truncated) {
+        this.addFinding(findings, "warning", ".",
+          1, "A árvore do repositório foi truncada pelo GitHub; alguns caminhos podem não ter sido verificados.");
+      }
       const candidates = tree.filter(item => item.type === "blob" && item.size <= this.maxFileBytes &&
         /\.(?:js|mjs|cjs|html|json|yml|yaml|css)$/i.test(item.path) &&
         !/(?:node_modules|\.git|dist|build|android\/\.gradle)\//i.test(item.path));
@@ -235,6 +239,13 @@ window.AUTO.codeAudit = {
         if (selected.length >= this.maxFiles || totalBytes + file.size > this.maxTotalBytes) continue;
         selected.push(file);
         totalBytes += file.size || 0;
+      }
+      const skippedFiles = candidates.length - selected.length;
+      if (skippedFiles > 0) {
+        this.addFinding(findings, "warning", ".", 1,
+          "Análise parcial: " + selected.length + " de " + candidates.length +
+          " arquivos compatíveis foram selecionados pelos limites de segurança; " +
+          skippedFiles + " ficaram fora desta execução. Faça outra análise após restringir a branch ou os diretórios.");
       }
       if (!selected.length) throw new Error("Nenhum arquivo compatível encontrado nesta branch.");
       let completed = 0;
