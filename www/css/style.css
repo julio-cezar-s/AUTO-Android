@@ -268,3 +268,8 @@ footer {
 .github-monitor-item span{font-size:10px;color:var(--muted)}
 .github-monitor-item a{font-size:10px;color:#8fc8ff;text-decoration:none;font-weight:700}
 .github-monitor-note{font-size:10px!important;color:#e2b86b!important}
+
+/* Seletores de repositório e branch do GitHub */
+.github-monitor-input{display:block;width:100%;min-height:48px;margin-top:7px;padding:11px 38px 11px 12px;border-radius:8px;border:1px solid var(--border);background-color:#050d18;color:#fff;font-size:14px}
+select.github-monitor-input{appearance:auto;color-scheme:dark}
+.github-monitor select:disabled{opacity:.65}
