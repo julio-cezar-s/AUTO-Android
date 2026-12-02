@@ -7,15 +7,18 @@ async getLocation() {
 
     if (button) {
       button.disabled = true;
-      button.textContent = "AGUARDANDO GPS...";
+      button.textContent = "CONSULTANDO...";
     }
     if (result) result.textContent = "Verificando permissão de localização...";
 
     const finish = (success, message) => {
-      if (button) {
-        button.disabled = false;
-        button.textContent = success ? "ATIVO" : "INATIVO";
-      }
+      if (button) button.disabled = false;
+      window.AUTO.status?.setButton(
+        "gpsButton",
+        success,
+        "CONSULTADO",
+        "CONSULTAR"
+      );
       if (message && result) result.textContent = message;
       return success;
     };
@@ -84,8 +87,7 @@ async getLocation() {
         `Longitude: ${coords.longitude.toFixed(5)}`;
 
       window.AUTO.permissions?.updateLocation(true);
-      window.AUTO.status?.setButton("gpsButton", true, "ATIVO", "INATIVO");
-      window.AUTO.logs?.add("Localização obtida com sucesso.");
+            window.AUTO.logs?.add("Localização obtida com sucesso.");
       return finish(true, message);
     } catch (error) {
       const code = error?.code || error?.message || "";
@@ -110,8 +112,7 @@ async getLocation() {
       const diagnostic = `Código: ${diagnosticCode} | ${diagnosticMessage}`;
 
       window.AUTO.permissions?.updateLocation(false);
-      window.AUTO.status?.setButton("gpsButton", false, "ATIVO", "INATIVO");
-      window.AUTO.logs?.add(`Falha GPS — ${diagnostic}`, "error");
+            window.AUTO.logs?.add(`Falha GPS — ${diagnostic}`, "error");
       return finish(false, `${message} ${diagnostic}`);
     }
   }
