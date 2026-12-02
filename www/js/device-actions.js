@@ -93,12 +93,11 @@ async restoreStates() {
           const granted = permission.coarseLocation === "granted" ||
             permission.location === "granted";
           window.AUTO.permissions?.updateLocation(granted);
-          window.AUTO.status?.setButton("gpsButton", granted, "ATIVO", "INATIVO");
+          // Permissão concedida não significa que a localização já foi consultada.
+          window.AUTO.status?.setButton("gpsButton", false, "CONSULTADO", "CONSULTAR");
           const result = document.getElementById("locationResult");
           if (result) {
-            result.textContent = granted
-              ? "Permissão de localização concedida pelo Android. Toque para consultar a posição atual."
-              : "Permissão de localização ainda não concedida.";
+            result.textContent = "Toque em CONSULTAR para obter a localização atual.";
           }
         } catch (_) {
           window.AUTO.status?.setButton("gpsButton", false, "ATIVO", "INATIVO");
