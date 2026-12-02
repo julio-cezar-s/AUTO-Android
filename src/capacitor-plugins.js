@@ -22,3 +22,5 @@ window.AUTO.nativePlugins.AutoMacroBridge = registerPlugin("AutoMacroBridge");
 window.AUTO.nativePlugins.AutoDiagnostics = registerPlugin("AutoDiagnostics");
 
 window.AUTO.nativePlugins.AutoGitHub = registerPlugin("AutoGitHub");
+
+window.AUTO.nativePlugins.AutoFlashlight = registerPlugin("AutoFlashlight");
