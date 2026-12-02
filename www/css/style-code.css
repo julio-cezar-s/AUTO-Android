@@ -10,3 +10,4 @@
 .code-audit-finding span{overflow-wrap:anywhere}
 #codeAuditRun:disabled{opacity:.65;cursor:wait}
 .code-audit-finding a{display:inline-block;margin-top:7px;font-size:12px;color:var(--gold,#d6b45c);text-decoration:underline;overflow-wrap:anywhere}
+.code-audit-filter-row{display:grid;gap:6px;margin:12px 0}.code-audit-filter-row label{font-size:12px;color:var(--muted)}.code-audit-filter-row select{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#050d18;color:#e6eff8;font:inherit}
