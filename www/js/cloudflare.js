@@ -38,7 +38,13 @@ window.AUTO.cloudflare = {
     try {
       await this.authenticate("Confirme sua identidade para proteger o API Token da Cloudflare.");
       const secure = await this.secureStorage();
+      const previous = await secure.getItem(this.storageKey);
       await secure.setItem(this.storageKey, token);
+      const verified = await secure.getItem(this.storageKey);
+      if (verified !== token) {
+        if (previous) await secure.setItem(this.storageKey, previous);
+        throw new Error("A gravação não pôde ser confirmada. A credencial anterior foi preservada.");
+      }
       input.value = "";
       this.status("API Token protegido no armazenamento seguro do Android.");
       await this.checkSavedToken();
