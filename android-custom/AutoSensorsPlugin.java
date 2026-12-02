@@ -30,7 +30,6 @@ public class AutoSensorsPlugin extends Plugin implements SensorEventListener {
                 call.reject("O serviço de sensores não está disponível neste aparelho.");
                 return;
             }
-
             JSObject result = new JSObject();
             addSensor(result, manager, "accelerometer", Sensor.TYPE_ACCELEROMETER);
             addSensor(result, manager, "gyroscope", Sensor.TYPE_GYROSCOPE);
@@ -53,25 +52,21 @@ public class AutoSensorsPlugin extends Plugin implements SensorEventListener {
                 call.resolve(response);
                 return;
             }
-
             sensorManager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
             if (sensorManager == null) {
                 call.reject("O serviço de sensores não está disponível.");
                 return;
             }
-
             monitoredSensors.clear();
             registerSensor(Sensor.TYPE_ACCELEROMETER, "accelerometer");
             registerSensor(Sensor.TYPE_GYROSCOPE, "gyroscope");
             registerSensor(Sensor.TYPE_PROXIMITY, "proximity");
             registerSensor(Sensor.TYPE_LIGHT, "light");
             registerSensor(Sensor.TYPE_MAGNETIC_FIELD, "magneticField");
-
             if (monitoredSensors.isEmpty()) {
                 call.reject("Nenhum dos sensores compatíveis está disponível.");
                 return;
             }
-
             monitoring = true;
             JSObject response = new JSObject();
             response.put("started", true);
@@ -112,9 +107,7 @@ public class AutoSensorsPlugin extends Plugin implements SensorEventListener {
     }
 
     private void stopSensorListeners() {
-        if (sensorManager != null) {
-            sensorManager.unregisterListener(this);
-        }
+        if (sensorManager != null) sensorManager.unregisterListener(this);
         monitoredSensors.clear();
         monitoring = false;
     }
@@ -124,10 +117,8 @@ public class AutoSensorsPlugin extends Plugin implements SensorEventListener {
         if (!monitoring || event == null) return;
         String key = monitoredSensors.get(event.sensor.getType());
         if (key == null) return;
-
         JSArray values = new JSArray();
-        for (float value : event.values) values.put(value);
-
+        for (float value : event.values) values.put(Float.valueOf(value));
         JSObject data = new JSObject();
         data.put("type", key);
         data.put("label", getLabel(key));
