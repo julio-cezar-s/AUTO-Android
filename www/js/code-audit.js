@@ -123,15 +123,17 @@ window.AUTO.codeAudit = {
     const list = this.element("codeAuditResults");
     if (!list) return;
     list.replaceChildren();
-    if (!findings.length) {
+    const filter = this.element("codeAuditFilter")?.value || "all";
+    const visibleFindings = findings.filter(item => filter === "all" || item.level === filter);
+    if (!visibleFindings.length) {
       const item = document.createElement("div");
       item.className = "github-monitor-item";
-      item.textContent = "Nenhum padrão problemático foi encontrado nas verificações realizadas.";
+      item.textContent = findings.length ? "Nenhum resultado corresponde a este filtro." : "Nenhum padrão problemático foi encontrado nas verificações realizadas.";
       list.appendChild(item);
       return;
     }
     findings.sort((a, b) => (a.level === "error" ? 0 : 1) - (b.level === "error" ? 0 : 1) || a.file.localeCompare(b.file) || a.line - b.line);
-    findings.slice(0, 150).forEach(finding => {
+    visibleFindings.slice(0, 150).forEach(finding => {
       const item = document.createElement("div");
       item.className = "github-monitor-item code-audit-finding";
       const title = document.createElement("strong");
@@ -294,6 +296,7 @@ window.AUTO.codeAudit = {
       this.element("codeAuditErrors").textContent = String(errors);
       this.element("codeAuditWarnings").textContent = String(warnings);
       this.element("codeAuditFiles").textContent = String(completed);
+      this.lastFindings = findings;
       this.render(findings);
       this.status("Concluído. Foram analisados " + completed + " arquivos, respeitando os limites leves desta versão.");
       window.AUTO.logs?.add("AUTO Code analisou " + repository + ": " + errors + " problema(s), " + warnings + " alerta(s).");
@@ -307,5 +310,6 @@ window.AUTO.codeAudit = {
     if (this.initialized) return;
     this.initialized = true;
     this.element("codeAuditRun")?.addEventListener("click", () => this.run());
+    this.element("codeAuditFilter")?.addEventListener("change", () => this.render(this.lastFindings || []));
   }
 };
