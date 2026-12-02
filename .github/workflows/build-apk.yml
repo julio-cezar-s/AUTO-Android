@@ -314,7 +314,7 @@ jobs:
               raise SystemExit(f"Esperava uma MainActivity.java; encontrei {len(main_files)}.")
           main = main_files[0]
           content = main.read_text(encoding="utf-8")
-          match = re.search(r"^package\\s+([\\w.]+)\\s*;", content, re.M)
+          match = re.search(r"^package\s+([\w.]+)\s*;", content, re.M)
           if not match:
               raise SystemExit("Pacote da MainActivity não identificado.")
           package_name = match.group(1)
@@ -324,7 +324,7 @@ jobs:
               if not source.is_file():
                   raise SystemExit(f"Arquivo nativo ausente: {source}")
               code = source.read_text(encoding="utf-8")
-              code = re.sub(r"^package\\s+[\\w.]+\\s*;", f"package {package_name};", code, count=1, flags=re.M)
+              code = re.sub(r"^package\s+[\w.]+\s*;", f"package {package_name};", code, count=1, flags=re.M)
               (main.parent / (class_name + ".java")).write_text(code, encoding="utf-8")
 
           registration = "registerPlugin(AutoWhatsAppHistoryPlugin.class);"
@@ -332,7 +332,7 @@ jobs:
               anchor = "registerPlugin(AutoGitHubPlugin.class);"
               if anchor not in content:
                   raise SystemExit("Ponto de registro do plugin AUTO não encontrado.")
-              content = content.replace(anchor, anchor + "\\n        " + registration, 1)
+              content = content.replace(anchor, anchor + "\n        " + registration, 1)
               main.write_text(content, encoding="utf-8")
 
           manifest = root / "app/src/main/AndroidManifest.xml"
@@ -352,7 +352,7 @@ jobs:
               """
               if "</application>" not in xml:
                   raise SystemExit("Tag de fechamento da aplicação não encontrada no Manifest.")
-              xml = xml.replace("</application>", service + "\\n    </application>", 1)
+              xml = xml.replace("</application>", service + "\n    </application>", 1)
               manifest.write_text(xml, encoding="utf-8")
           print("Captura de notificações do WhatsApp instalada e registrada.")
           PY
