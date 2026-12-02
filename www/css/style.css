@@ -252,3 +252,19 @@ footer {
 .diagnostic-analysis strong{font-size:12px}
 .diagnostic-analysis p{margin-top:6px}
 .diagnostic-note{font-size:10px!important;color:#e2b86b!important}
+
+
+/* Monitoramento GitHub */
+.github-monitor{margin-top:12px}
+.github-monitor-label{display:block;font-size:11px;color:var(--muted);margin-top:14px}
+.github-monitor-input{width:100%;min-height:44px;margin-top:7px;padding:11px;border-radius:8px;border:1px solid var(--border);background:#050d18;color:#fff;font-size:14px}
+.github-repo-summary{display:grid;gap:7px;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:9px;background:#050d18}
+.github-repo-summary strong{font-size:14px}
+.github-repo-summary span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.github-monitor-subtitle{margin-top:19px!important}
+.github-monitor-list{display:grid;gap:9px;margin-top:10px}
+.github-monitor-item{display:grid;gap:6px;padding:11px;border:1px solid var(--border);border-radius:9px;background:#050d18}
+.github-monitor-item strong{font-size:12px;overflow-wrap:anywhere}
+.github-monitor-item span{font-size:10px;color:var(--muted)}
+.github-monitor-item a{font-size:10px;color:#8fc8ff;text-decoration:none;font-weight:700}
+.github-monitor-note{font-size:10px!important;color:#e2b86b!important}
