@@ -6,8 +6,8 @@ window.AUTO.githubMonitor = {
   defaultRepository: "julio-cezar-s/AUTO-Android",
 
   normalizeRepository(value) {
-    const text = String(value || "").trim().replace(/^https?:\\/\\/github\\.com\\//i, "").replace(/\\.git$/i, "").replace(/^\\/+|\\/+$/g, "");
-    if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(text)) return null;
+    const text = String(value || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(text)) return null;
     return text;
   },
 
@@ -145,7 +145,7 @@ window.AUTO.githubMonitor = {
       this.setText("githubRepoUpdated", "Atualizado: " + this.formatDate(details.updated_at));
       const latestCommit = commits[0];
       this.setText("githubRepoCommit", latestCommit
-        ? "Último commit: " + String(latestCommit.commit?.message || "").split("\\n")[0] + " • " + this.formatDate(latestCommit.commit?.author?.date)
+        ? "Último commit: " + String(latestCommit.commit?.message || "").split("\n")[0] + " • " + this.formatDate(latestCommit.commit?.author?.date)
         : "Último commit indisponível");
 
       this.renderRuns(Array.isArray(runs.workflow_runs) ? runs.workflow_runs : []);
