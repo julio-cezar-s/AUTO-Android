@@ -1,0 +1,6 @@
+/* Resultado da verificação de sensores */
+.device-sensors-result{white-space:pre-line}
+
+
+/* Monitor de sensores em tempo real */
+.device-sensor-monitor{white-space:pre-line;overflow-wrap:anywhere;min-height:42px;line-height:1.55}
