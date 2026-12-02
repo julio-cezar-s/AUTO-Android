@@ -139,13 +139,13 @@ jobs:
 
           main = main_files[0]
           content = main.read_text(encoding="utf-8")
-          match = re.search(r"^package\\s+([\\w.]+)\\s*;", content, re.M)
+          match = re.search(r"^package\s+([\w.]+)\s*;", content, re.M)
           if not match:
               raise SystemExit("Não foi possível identificar o pacote Android.")
           package_name = match.group(1)
 
           plugin = source.read_text(encoding="utf-8")
-          plugin = re.sub(r"^package\\s+[\\w.]+\\s*;", f"package {package_name};", plugin, count=1, flags=re.M)
+          plugin = re.sub(r"^package\s+[\w.]+\s*;", f"package {package_name};", plugin, count=1, flags=re.M)
           (main.parent / "AutoDiagnosticsPlugin.java").write_text(plugin, encoding="utf-8")
 
           registration = "registerPlugin(AutoDiagnosticsPlugin.class);"
@@ -153,7 +153,7 @@ jobs:
               anchor = "registerPlugin(AutoMacroBridgePlugin.class);"
               if anchor not in content:
                   raise SystemExit("Registro da ponte MacroDroid não encontrado.")
-              content = content.replace(anchor, anchor + "\\n        " + registration, 1)
+              content = content.replace(anchor, anchor + "\n        " + registration, 1)
               main.write_text(content, encoding="utf-8")
           print("Plugin AutoDiagnostics instalado e registrado.")
           PY
