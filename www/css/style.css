@@ -271,5 +271,24 @@ footer {
 
 /* Seletores de repositório e branch do GitHub */
 .github-monitor-input{display:block;width:100%;min-height:48px;margin-top:7px;padding:11px 38px 11px 12px;border-radius:8px;border:1px solid var(--border);background-color:#050d18;color:#fff;font-size:14px}
-select.github-monitor-input{appearance:auto;color-scheme:dark}
+select.github-monitor-input{
+  -webkit-appearance:none!important;
+  -moz-appearance:none!important;
+  appearance:none!important;
+  color-scheme:dark;
+  cursor:pointer;
+  padding-right:46px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23e2b86b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:right 14px center!important;
+  background-size:18px 18px!important;
+}
+select.github-monitor-input:focus{
+  outline:2px solid #237bd1;
+  outline-offset:2px;
+}
+select.github-monitor-input option{
+  background:#0d1e33;
+  color:#fff;
+}
 .github-monitor select:disabled{opacity:.65}
