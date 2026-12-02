@@ -342,3 +342,7 @@ body.dashboard-section-open .status{margin-bottom:14px}
 .diagnostic-details{grid-template-columns:repeat(2,minmax(0,1fr))}
 .diagnostic-details div{min-height:66px}
 .diagnostic-details strong{line-height:1.4}
+
+
+/* Resultado da verificação de sensores */
+.device-sensors-result{white-space:pre-line}

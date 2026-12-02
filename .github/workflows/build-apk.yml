@@ -198,6 +198,40 @@ jobs:
           print("Plugin AutoFlashlight instalado e registrado.")
           PY
 
+      - name: Instalar plugin nativo de sensores
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("android")
+          source = Path("android-custom/AutoSensorsPlugin.java")
+          if not source.is_file():
+              raise SystemExit("Plugin de sensores não encontrado.")
+          main_files = list((root / "app/src/main/java").rglob("MainActivity.java"))
+          if len(main_files) != 1:
+              raise SystemExit(f"Esperava uma MainActivity.java; encontrei {len(main_files)}.")
+          main = main_files[0]
+          content = main.read_text(encoding="utf-8")
+          match = re.search(r"^package\\s+([\\w.]+)\\s*;", content, re.M)
+          if not match:
+              raise SystemExit("Pacote da MainActivity não identificado.")
+          package_name = match.group(1)
+          plugin = source.read_text(encoding="utf-8")
+          plugin = re.sub(r"^package\\s+[\\w.]+\\s*;", f"package {package_name};", plugin, count=1, flags=re.M)
+          (main.parent / "AutoSensorsPlugin.java").write_text(plugin, encoding="utf-8")
+
+          registration = "registerPlugin(AutoSensorsPlugin.class);"
+          if registration not in content:
+              anchor = "registerPlugin(AutoFlashlightPlugin.class);"
+              if anchor not in content:
+                  raise SystemExit("Registro do AutoFlashlight não encontrado.")
+              content = content.replace(anchor, anchor + "\\n        " + registration, 1)
+              main.write_text(content, encoding="utf-8")
+          print("Plugin AutoSensors instalado e registrado.")
+          PY
+
       - name: Instalar armazenamento seguro do GitHub com biometria
         run: |
           set -euo pipefail

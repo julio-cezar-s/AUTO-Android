@@ -64,6 +64,52 @@ window.AUTO.device = {
     }
   },
 
+  async checkSensors() {
+    const button = document.getElementById("sensorsButton");
+    const result = document.getElementById("sensorsResult");
+    const sensorsPlugin = this.plugin("AutoSensors");
+
+    if (!this.isNative() || !sensorsPlugin) {
+      if (result) result.textContent = "Verificação de sensores disponível no APK atualizado.";
+      window.AUTO.logs?.add("Plugin nativo de sensores indisponível.", "error");
+      return false;
+    }
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "CONSULTANDO...";
+    }
+
+    try {
+      const response = await sensorsPlugin.getSensors();
+      const labels = [
+        ["accelerometer", "Acelerômetro"],
+        ["gyroscope", "Giroscópio"],
+        ["proximity", "Proximidade"],
+        ["light", "Luminosidade"],
+        ["magneticField", "Campo magnético"]
+      ];
+      const lines = labels.map(([key, label]) => {
+        const sensor = response[key];
+        if (!sensor || !sensor.available) return label + ": não disponível";
+        return label + ": disponível" + (sensor.name ? " (" + sensor.name + ")" : "");
+      });
+      const count = labels.filter(([key]) => response[key]?.available).length;
+      if (result) result.textContent = lines.join("\n") + "\n\n" + count + " de " + labels.length + " sensores encontrados.";
+      window.AUTO.logs?.add("Verificação de sensores concluída: " + count + " disponíveis.");
+      return true;
+    } catch (error) {
+      if (result) result.textContent = "Não foi possível consultar os sensores. Tente novamente.";
+      window.AUTO.logs?.add("Falha ao consultar sensores: " + String(error?.message || error).slice(0, 120), "error");
+      return false;
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "VERIFICAR SENSORES";
+      }
+    }
+  },
+
   async getLocation() {
     const result = document.getElementById("locationResult");
     const button = document.getElementById("gpsButton");

@@ -58,6 +58,14 @@
   </div>
 
   <div class="card">
+    <div class="ico">🧭</div>
+    <h3>Sensores</h3>
+    <p>Verificar sensores físicos disponíveis no aparelho.</p>
+    <button id="sensorsButton" class="btn-blue" type="button" onclick="AUTO.device.checkSensors()">VERIFICAR SENSORES</button>
+    <div class="result device-sensors-result" id="sensorsResult" aria-live="polite">Aguardando verificação.</div>
+  </div>
+
+  <div class="card">
     <div class="ico">📳</div>
     <h3>Vibração</h3>
     <p>Testar vibração do aparelho.</p>

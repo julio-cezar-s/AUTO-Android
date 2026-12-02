@@ -24,3 +24,4 @@ window.AUTO.nativePlugins.AutoDiagnostics = registerPlugin("AutoDiagnostics");
 window.AUTO.nativePlugins.AutoGitHub = registerPlugin("AutoGitHub");
 
 window.AUTO.nativePlugins.AutoFlashlight = registerPlugin("AutoFlashlight");
+window.AUTO.nativePlugins.AutoSensors = registerPlugin("AutoSensors");
