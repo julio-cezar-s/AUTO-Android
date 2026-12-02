@@ -1,0 +1,12 @@
+.whatsapp-hero{display:flex;align-items:center;gap:14px;padding:17px;margin-bottom:12px;border:1px solid rgba(37,211,102,.45);border-radius:14px;background:linear-gradient(135deg,#0b3328,#0d1e33 72%)}
+.whatsapp-mark{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:50%;color:#fff;background:#128c4a;font-size:31px;font-weight:bold}
+.whatsapp-hero h3{font-size:16px;margin-bottom:6px}
+.whatsapp-hero p,.whatsapp-panel p{color:var(--muted);font-size:12px;line-height:1.55}
+.whatsapp-panel{margin-top:12px}
+.whatsapp-button{background:#087b50;border:1px solid #25d366}
+.whatsapp-input{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:9px;outline:none;background:#071525;color:#fff;font:inherit;font-size:13px}
+.whatsapp-input:focus{border-color:#25d366}
+.whatsapp-message{resize:vertical;min-height:76px}
+.whatsapp-panel label{display:block;margin-top:14px;color:#dce8f5;font-size:12px;font-weight:bold}
+.whatsapp-note{margin-top:12px;padding:13px;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:11px;line-height:1.6}
+.whatsapp-note strong{color:#fff}
