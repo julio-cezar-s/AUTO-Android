@@ -2,6 +2,9 @@ window.AUTO = window.AUTO || {};
 
 window.AUTO.diagnostics = {
   latest: null,
+  batteryTemperatureAlertActive: false,
+  batteryTemperatureMonitorStarted: false,
+  batteryTemperatureThreshold: 35,
 
   formatBytes(bytes) {
     const value = Number(bytes);
@@ -64,6 +67,51 @@ window.AUTO.diagnostics = {
       6: "Desligamento"
     };
     return Number(value) >= 0 ? (labels[Number(value)] || "Não informado") : "Não disponível nesta versão";
+  },
+
+  async checkBatteryTemperature() {
+    const plugin = window.AUTO.nativePlugins?.AutoDiagnostics;
+    if (!window.Capacitor?.isNativePlatform?.() || !plugin) return null;
+    try {
+      const data = await plugin.getSystemInfo();
+      const temperature = Number(data.batteryTemperatureC);
+      this.checkBatteryTemperatureFromReading(temperature);
+      if (!Number.isFinite(temperature)) return null;
+      this.checkBatteryTemperatureFromReading(temperature);
+      return temperature;
+    } catch (error) {
+      console.warn("[AUTO] Não foi possível verificar a temperatura da bateria.", error);
+      return null;
+    }
+  },
+
+  startBatteryTemperatureMonitor() {
+    if (this.batteryTemperatureMonitorStarted) return;
+    this.batteryTemperatureMonitorStarted = true;
+    this.checkBatteryTemperature();
+    window.setInterval(() => {
+      if (document.visibilityState !== "hidden") this.checkBatteryTemperature();
+    }, 120000);
+  },
+
+  checkBatteryTemperatureFromReading(value) {
+    const temperature = Number(value);
+    if (!Number.isFinite(temperature)) return;
+    if (temperature > this.batteryTemperatureThreshold && !this.batteryTemperatureAlertActive) {
+      this.batteryTemperatureAlertActive = true;
+      window.AUTO.notifications?.send(
+        "AUTO • Temperatura alta",
+        "A bateria está a " + temperature.toFixed(1).replace(".", ",") +
+        " °C, acima do limite de 35 °C. Evite uso intenso e deixe o aparelho esfriar."
+      );
+      window.AUTO.logs?.add(
+        "Alerta: temperatura da bateria acima de 35 °C (" +
+        temperature.toFixed(1).replace(".", ",") + " °C).",
+        "warning"
+      );
+    } else if (temperature <= this.batteryTemperatureThreshold) {
+      this.batteryTemperatureAlertActive = false;
+    }
   },
 
   async refresh() {
@@ -170,5 +218,6 @@ window.AUTO.diagnostics = {
       button.addEventListener("click", () => this.refresh());
     }
     this.setText("diagnosticsStatus", "Pronto para consultar o aparelho.");
+    this.startBatteryTemperatureMonitor();
   }
 };
