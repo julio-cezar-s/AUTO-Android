@@ -89,10 +89,26 @@
     <p>Central para configurar e executar automações.</p>
     <button class="btn-red" disabled>NÃO CONFIGURADO</button>
   </div>
-  <div class="panel">
-    <h3>🤖 Inteligência artificial</h3>
-    <p>Integração futura com assistentes de IA.</p>
-    <button class="btn-red" disabled>NÃO CONECTADO</button>
+  <div class="panel auto-ai-panel">
+    <div class="auto-ai-heading">
+      <div>
+        <h3>🤖 Assistente inteligente local</h3>
+        <p>Comandos no próprio aparelho • sem API • sem mensalidade</p>
+      </div>
+      <span class="auto-ai-free">GRATUITO</span>
+    </div>
+    <div id="autoAiMessages" class="auto-ai-messages" aria-live="polite"></div>
+    <div class="auto-ai-prompts">
+      <button type="button" data-auto-ai-prompt="Consulte a bateria">BATERIA</button>
+      <button type="button" data-auto-ai-prompt="Verifique a conexão">CONEXÃO</button>
+      <button type="button" data-auto-ai-prompt="Teste a conexão com o MacroDroid">MACRODROID</button>
+      <button type="button" data-auto-ai-prompt="Ajuda">AJUDA</button>
+    </div>
+    <form id="autoAiForm" class="auto-ai-form">
+      <input id="autoAiInput" type="text" maxlength="300" autocomplete="off" placeholder="Digite o que deseja fazer..." aria-label="Mensagem para o assistente" required>
+      <button id="autoAiSend" type="submit" class="btn-blue">ENVIAR</button>
+    </form>
+    <p class="auto-ai-disclaimer">Assistente local baseado em comandos e regras. Ainda não é um modelo generativo. Ações sensíveis pedem confirmação; automações criadas ficam salvas, mas desativadas até a próxima etapa.</p>
   </div>
   <div class="panel">
     <h3>🔐 Permissões do dispositivo</h3>
@@ -119,6 +135,7 @@
 <script src="js/capacitor-plugins.js"></script>
 <script src="js/notifications.js"></script>
 <script src="js/macrodroid.js"></script>
+<script src="js/assistant.js"></script>
 <script>
 (() => {
   function log(message, type = "info") {
@@ -156,6 +173,7 @@
     initializeModule("notifications");
     initializeModule("permissions", "updateDisplay");
     initializeModule("macroDroid");
+    initializeModule("assistant");
 
     log("Inicialização do painel concluída.");
   }
