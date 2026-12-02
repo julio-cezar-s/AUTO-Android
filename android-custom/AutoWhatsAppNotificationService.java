@@ -43,7 +43,8 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
                 String content = clean(message.getCharSequence("text"));
                 if (!TextUtils.isEmpty(content)) {
                     String sender = cleanSender(message);
-                    String messageTitle = TextUtils.isEmpty(sender) ? title : sender;
+                    String messageTitle = TextUtils.isEmpty(sender) ? title
+                        : (TextUtils.isEmpty(title) || title.equals(sender) ? sender : title + " · " + sender);
                     long messageTime = message.getLong("time", sbn.getPostTime());
                     saveMessage(packageName, sbn.getKey(), messageTime,
                         messageIndex, messageTitle, content);
