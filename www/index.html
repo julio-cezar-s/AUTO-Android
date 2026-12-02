@@ -349,6 +349,9 @@
   function boot() {
     log("Painel carregado.");
 
+    window.AUTO?.analytics?.init();
+    window.AUTO?.analytics?.capture("auto_app_opened");
+
     initializeModule("status");
     initializeModule("device");
     initializeModule("diagnostics");
