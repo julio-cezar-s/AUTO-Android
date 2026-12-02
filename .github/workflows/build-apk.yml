@@ -190,7 +190,7 @@ jobs:
 
           registration = "registerPlugin(AutoFlashlightPlugin.class);"
           if registration not in content:
-              anchor = "registerPlugin(AutoGitHubPlugin.class);"
+              anchor = "registerPlugin(AutoDiagnosticsPlugin.class);"
               if anchor not in content:
                   raise SystemExit("Registro do AutoGitHub não encontrado.")
               content = content.replace(anchor, anchor + "\n        " + registration, 1)
