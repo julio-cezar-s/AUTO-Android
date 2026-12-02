@@ -88,8 +88,14 @@
         return false;
       }
       this.loadImportedHistory();
-      const existing = new Set(this.importedHistory.map(item => item.id));
-      const unique = parsed.filter(item => !existing.has(item.id));
+      const fingerprint = item => [item.timestamp, item.title, item.text].join("|");
+      const existing = new Set(this.importedHistory.map(fingerprint));
+      const unique = parsed.filter(item => {
+        const key = fingerprint(item);
+        if (existing.has(key)) return false;
+        existing.add(key);
+        return true;
+      });
       this.importedHistory = [...this.importedHistory, ...unique].slice(-5000);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.importedHistory));
       this.renderHistory();
@@ -105,14 +111,26 @@
   whatsapp.renderHistory = function () {
     originalRender.call(this);
     const container = document.getElementById("whatsappHistoryList");
-    if (!container || !this.importedHistory?.length) return;
+    if (!container) return;
+    const visibleImported = this.historyFilter === "unviewed"
+      ? (this.importedHistory || []).filter(item => item.viewed !== true)
+      : (this.importedHistory || []);
+    const count = document.getElementById("whatsappHistoryCount");
+    if (count) {
+      const total = (this.history || []).length + visibleImported.length;
+      count.textContent = total + (total === 1 ? " registro" : " registros");
+    }
+    if (!this.importedHistory?.length) {
+      if (!(this.history || []).length && container.firstElementChild) {
+        container.firstElementChild.textContent = "Nenhuma conversa importada ainda.";
+      }
+      return;
+    }
     const heading = document.createElement("div");
     heading.className = "whatsapp-empty";
     heading.textContent = "Conversas importadas (" + this.importedHistory.length + ")";
     container.appendChild(heading);
-    const imported = this.historyFilter === "unviewed"
-      ? this.importedHistory.filter(item => item.viewed !== true)
-      : this.importedHistory;
+    const imported = visibleImported;
     imported.slice().sort((a, b) => b.timestamp - a.timestamp).forEach(item => {
       const card = document.createElement("article");
       card.className = "whatsapp-message-card";
