@@ -88,8 +88,12 @@ public class AutoGitHubPlugin extends Plugin {
 
     @PluginMethod
     public void deleteToken(PluginCall call) {
-        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().remove(TOKEN_KEY).apply();
+        boolean removed = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(TOKEN_KEY).commit();
+        if (!removed) {
+            call.reject("O Android não confirmou a remoção da credencial.");
+            return;
+        }
         try {
             KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
             keyStore.load(null);
@@ -138,8 +142,11 @@ public class AutoGitHubPlugin extends Plugin {
                         System.arraycopy(iv, 0, payload, 1, iv.length);
                         System.arraycopy(encrypted, 0, payload, 1 + iv.length, encrypted.length);
                         String encoded = Base64.encodeToString(payload, Base64.NO_WRAP);
-                        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                            .edit().putString(TOKEN_KEY, encoded).apply();
+                        boolean persisted = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                            .edit().putString(TOKEN_KEY, encoded).commit();
+                        if (!persisted) {
+                            throw new IllegalStateException("O Android não confirmou a gravação permanente da credencial.");
+                        }
                         call.resolve();
                     } catch (Exception error) {
                         call.reject("Falha ao criptografar e guardar o token.", error);
