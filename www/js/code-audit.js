@@ -1,0 +1,177 @@
+window.AUTO = window.AUTO || {};
+
+window.AUTO.codeAudit = {
+  initialized: false,
+  maxFiles: 35,
+  maxFileBytes: 60000,
+  maxTotalBytes: 220000,
+  element(id) { return document.getElementById(id); },
+  status(message) {
+    const node = this.element("codeAuditStatus");
+    if (node) node.textContent = message;
+  },
+  addFinding(list, level, file, line, message) {
+    list.push({ level, file, line: line || 1, message });
+  },
+  lineAt(source, index) {
+    return source.slice(0, index).split("\n").length;
+  },
+  decodeBase64(value) {
+    const binary = atob(String(value || "").replace(/\s/g, ""));
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    return new TextDecoder("utf-8").decode(bytes);
+  },
+  async readFile(repository, branch, path) {
+    const monitor = window.AUTO.githubMonitor;
+    const encodedRepo = repository.split("/").map(encodeURIComponent).join("/");
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    const data = await monitor.request("/repos/" + encodedRepo + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(branch));
+    if (data.encoding !== "base64" || !data.content) throw new Error("Conteúdo indisponível");
+    return this.decodeBase64(data.content);
+  },
+  scanJavaScript(path, source, findings) {
+    const checks = [
+      { re: /\bdebugger\s*;?/g, level: "warning", text: "Instrução debugger deixada no código." },
+      { re: /\beval\s*\(/g, level: "error", text: "Uso de eval(): pode executar código dinâmico inseguro." },
+      { re: /\bnew\s+Function\s*\(/g, level: "warning", text: "Construção dinâmica de função; revise a necessidade e a origem do conteúdo." },
+      { re: /\b(TODO|FIXME)\b/gi, level: "warning", text: "Comentário TODO/FIXME: tarefa ou correção pendente." },
+      { re: /catch\s*\([^)]*\)\s*\{\s*\}/g, level: "warning", text: "Bloco catch vazio: uma falha pode estar sendo ignorada." },
+      { re: /(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, level: "error", text: "Possível token de acesso escrito diretamente no arquivo. Revogue-o se for real." },
+      { re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g, level: "error", text: "Possível chave privada incluída no código." }
+    ];
+    checks.forEach(check => {
+      let match;
+      while ((match = check.re.exec(source)) !== null) {
+        this.addFinding(findings, check.level, path, this.lineAt(source, match.index), check.text);
+        if (findings.length >= 150) return;
+      }
+    });
+  },
+  scanHtml(path, source, treePaths, findings) {
+    const refs = [
+      ...Array.from(source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi), m => ({ value: m[1], kind: "script" })),
+      ...Array.from(source.matchAll(/<link\b[^>]*\bhref=["']([^"']+\.css(?:\?[^"']*)?)["']/gi), m => ({ value: m[1], kind: "estilo" }))
+    ];
+    refs.forEach(ref => {
+      const value = ref.value.split("?")[0].split("#")[0];
+      if (/^(https?:|data:|\/\/|#)/i.test(value)) return;
+      const normalized = value.replace(/^\.\//, "").replace(/^\//, "");
+      if (!treePaths.has(normalized)) {
+        this.addFinding(findings, "error", path, this.lineAt(source, source.indexOf(ref.value)), "Arquivo " + ref.kind + " referenciado não encontrado: " + value);
+      }
+    });
+    const ids = new Map();
+    for (const match of source.matchAll(/\bid=["']([^"']+)["']/gi)) {
+      const id = match[1];
+      if (ids.has(id)) this.addFinding(findings, "warning", path, this.lineAt(source, match.index), "ID HTML duplicado: " + id);
+      else ids.set(id, true);
+    }
+  },
+  render(findings) {
+    const list = this.element("codeAuditResults");
+    if (!list) return;
+    list.replaceChildren();
+    if (!findings.length) {
+      const item = document.createElement("div");
+      item.className = "github-monitor-item";
+      item.textContent = "Nenhum padrão problemático foi encontrado nas verificações realizadas.";
+      list.appendChild(item);
+      return;
+    }
+    findings.sort((a, b) => (a.level === "error" ? 0 : 1) - (b.level === "error" ? 0 : 1) || a.file.localeCompare(b.file) || a.line - b.line);
+    findings.slice(0, 150).forEach(finding => {
+      const item = document.createElement("div");
+      item.className = "github-monitor-item code-audit-finding";
+      const title = document.createElement("strong");
+      title.textContent = (finding.level === "error" ? "ERRO • " : "ATENÇÃO • ") + finding.message;
+      const detail = document.createElement("span");
+      detail.textContent = finding.file + " • linha " + finding.line;
+      item.append(title, detail);
+      list.appendChild(item);
+    });
+  },
+  async run() {
+    const button = this.element("codeAuditRun");
+    const monitor = window.AUTO.githubMonitor;
+    const repository = this.element("githubRepository")?.value || monitor?.defaultRepository;
+    const branch = this.element("githubBranch")?.value || localStorage.getItem(monitor?.branchStorageKey || "") || "";
+    if (!monitor || !repository) {
+      this.status("Monitor GitHub indisponível. Abra a área GitHub primeiro.");
+      return;
+    }
+    if (button) { button.disabled = true; button.textContent = "ANALISANDO..."; }
+    const findings = [];
+    try {
+      this.status("Consultando a estrutura do repositório...");
+      const encodedRepo = repository.split("/").map(encodeURIComponent).join("/");
+      const details = await monitor.request("/repos/" + encodedRepo);
+      const selectedBranch = branch || details.default_branch;
+      const treeData = await monitor.request("/repos/" + encodedRepo + "/git/trees/" + encodeURIComponent(selectedBranch) + "?recursive=1");
+      if (treeData.truncated) this.status("A árvore é extensa; serão analisados os primeiros arquivos compatíveis.");
+      const tree = Array.isArray(treeData.tree) ? treeData.tree : [];
+      const treePaths = new Set(tree.filter(item => item.type === "blob").map(item => item.path));
+      const candidates = tree.filter(item => item.type === "blob" && item.size <= this.maxFileBytes &&
+        /\.(?:js|mjs|cjs|html|json|yml|yaml)$/i.test(item.path) &&
+        !/(?:node_modules|\.git|dist|build|android\/\.gradle)\//i.test(item.path));
+      candidates.sort((a, b) => (a.path === "www/index.html" ? -1 : b.path === "www/index.html" ? 1 : 0) || a.path.localeCompare(b.path));
+      const selected = [];
+      let totalBytes = 0;
+      for (const file of candidates) {
+        if (selected.length >= this.maxFiles || totalBytes + file.size > this.maxTotalBytes) continue;
+        selected.push(file);
+        totalBytes += file.size || 0;
+      }
+      if (!selected.length) throw new Error("Nenhum arquivo compatível encontrado nesta branch.");
+      let completed = 0;
+      for (let offset = 0; offset < selected.length; offset += 4) {
+        const batch = selected.slice(offset, offset + 4);
+        const results = await Promise.all(batch.map(async file => {
+          try { return { file, source: await this.readFile(repository, selectedBranch, file.path) }; }
+          catch (error) { return { file, error }; }
+        }));
+        results.forEach(result => {
+          completed++;
+          if (result.error) {
+            this.addFinding(findings, "warning", result.file.path, 1, "Não foi possível ler este arquivo: " + (result.error.message || "erro de consulta"));
+            return;
+          }
+          if (/\.(?:js|mjs|cjs)$/i.test(result.file.path)) this.scanJavaScript(result.file.path, result.source, findings);
+          if (/\.html$/i.test(result.file.path)) this.scanHtml(result.file.path, result.source, treePaths, findings);
+          if (/\.json$/i.test(result.file.path)) {
+            try { JSON.parse(result.source); }
+            catch (error) { this.addFinding(findings, "error", result.file.path, this.lineAt(result.source, Math.max(0, Number(String(error.message).match(/position (\d+)/i)?.[1] || 0))), "JSON inválido: " + error.message); }
+          }
+        });
+        this.status("Analisando arquivos... " + completed + "/" + selected.length);
+      }
+      try {
+        const runs = await monitor.request("/repos/" + encodedRepo + "/actions/runs?per_page=5");
+        const failed = (runs.workflow_runs || []).find(run => run.status === "completed" && run.conclusion === "failure");
+        if (failed) this.addFinding(findings, "error", ".github/workflows", 1, "A compilação mais recente com falha foi: " + (failed.name || "GitHub Actions") + " • " + new Date(failed.updated_at).toLocaleString("pt-BR") + ". Consulte os logs no monitor GitHub.");
+      } catch (_) {}
+      const errors = findings.filter(item => item.level === "error").length;
+      const warnings = findings.length - errors;
+      const title = this.element("codeAuditTitle");
+      const meta = this.element("codeAuditMeta");
+      const counts = this.element("codeAuditCounts");
+      if (title) title.textContent = errors ? "Análise concluída • requer atenção" : "Análise concluída";
+      if (meta) meta.textContent = repository + " • branch " + selectedBranch;
+      if (counts) counts.hidden = false;
+      this.element("codeAuditErrors").textContent = String(errors);
+      this.element("codeAuditWarnings").textContent = String(warnings);
+      this.element("codeAuditFiles").textContent = String(completed);
+      this.render(findings);
+      this.status("Concluído. Foram analisados " + completed + " arquivos, respeitando os limites leves desta versão.");
+      window.AUTO.logs?.add("AUTO Code analisou " + repository + ": " + errors + " problema(s), " + warnings + " alerta(s).");
+    } catch (error) {
+      this.status("Não foi possível concluir a análise: " + (error.message || error));
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "ANALISAR CÓDIGOS DO REPOSITÓRIO"; }
+    }
+  },
+  init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    this.element("codeAuditRun")?.addEventListener("click", () => this.run());
+  }
+};
