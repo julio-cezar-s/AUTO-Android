@@ -2,6 +2,7 @@ window.AUTO = window.AUTO || {};
 
 window.AUTO.githubSecure = {
   initialized: false,
+  unlocked: false,
   plugin() { return window.AUTO.nativePlugins?.AutoGitHub; },
   status(message) {
     const node = document.getElementById("githubSecureStatus");
@@ -19,6 +20,40 @@ window.AUTO.githubSecure = {
     } catch (error) {
       this.status("Não foi possível consultar o armazenamento seguro.");
     }
+  },
+  async unlock() {
+    const plugin = this.plugin();
+    if (!plugin) {
+      this.status("O desbloqueio exige o APK Android atualizado.");
+      return false;
+    }
+    const summary = document.querySelector("#githubSecureManager > summary");
+    if (summary) summary.textContent = "🔐 Autenticando...";
+    try {
+      await plugin.unlockArea();
+      this.unlocked = true;
+      const content = document.getElementById("githubSecureContent");
+      if (content) content.hidden = false;
+      const manager = document.getElementById("githubSecureManager");
+      if (manager) manager.open = true;
+      if (summary) summary.textContent = "🔓 Área GitHub desbloqueada — toque para bloquear";
+      this.status("Acesso autorizado pelo Android.");
+      await this.refresh();
+      return true;
+    } catch (error) {
+      this.lock();
+      this.status(error?.message || "Autenticação cancelada. A área continua bloqueada.");
+      return false;
+    }
+  },
+  lock() {
+    this.unlocked = false;
+    const manager = document.getElementById("githubSecureManager");
+    const content = document.getElementById("githubSecureContent");
+    if (manager) manager.open = false;
+    if (content) content.hidden = true;
+    const summary = document.querySelector("#githubSecureManager > summary");
+    if (summary) summary.textContent = "🔐 Credencial GitHub protegida por biometria";
   },
   async save() {
     const input = document.getElementById("githubSecureToken");
@@ -58,8 +93,19 @@ window.AUTO.githubSecure = {
   initialize() {
     if (this.initialized) return;
     this.initialized = true;
+    const manager = document.getElementById("githubSecureManager");
+    manager?.addEventListener("click", async (event) => {
+      if (event.target.closest("summary")) {
+        event.preventDefault();
+        if (this.unlocked) this.lock();
+        else await this.unlock();
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.lock();
+    });
     document.getElementById("githubSecureSave")?.addEventListener("click", () => this.save());
     document.getElementById("githubSecureRemove")?.addEventListener("click", () => this.remove());
-    this.refresh();
+    this.lock();
   }
 };

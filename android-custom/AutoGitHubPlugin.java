@@ -37,6 +37,39 @@ public class AutoGitHubPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void unlockArea(PluginCall call) {
+        BiometricPrompt prompt = new BiometricPrompt(getActivity(),
+            ContextCompat.getMainExecutor(getContext()),
+            new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                    call.resolve();
+                }
+
+                @Override
+                public void onAuthenticationError(int code, CharSequence message) {
+                    call.reject("Acesso não autorizado: " + message);
+                }
+
+                @Override
+                public void onAuthenticationFailed() {
+                    // O Android permite nova tentativa sem liberar a área.
+                }
+            });
+
+        BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Desbloquear área GitHub")
+            .setSubtitle("Confirme sua identidade para acessar esta área")
+            .setDescription("Use biometria ou a credencial de bloqueio do aparelho.")
+            .setAllowedAuthenticators(
+                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG |
+                androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+            .build();
+        prompt.authenticate(info);
+    }
+
+    @PluginMethod
     public void saveToken(PluginCall call) {
         String token = call.getString("token");
         if (token == null || token.trim().isEmpty() || token.length() > 500) {
