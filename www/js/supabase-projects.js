@@ -27,14 +27,15 @@ window.AUTO.supabaseProjects = {
       reason,
       allowDeviceCredential: true,
       androidTitle: "Proteção do Supabase",
-      androidSubtitle: "Use biometria ou a credencial do aparelho"
+      androidSubtitle: "Use biometria ou a credencial do aparelho",
+      androidConfirmationRequired: false
     });
   },
   async saveToken() {
     const input = this.el("supabaseToken");
     const token = input?.value?.trim() || "";
     if (!token) return this.status("Informe o token de acesso antes de salvar. Campo vazio não apaga o token existente.");
-    if (!/^sbp_[A-Za-z0-9_\-]+$/.test(token) && token.length < 20) {
+    if (token.length < 20 || !/^sbp_[A-Za-z0-9_-]+$/.test(token)) {
       return this.status("O token parece inválido. Confira o token de acesso pessoal do Supabase.");
     }
     const button = this.el("supabaseSaveToken");
@@ -150,21 +151,30 @@ window.AUTO.supabaseProjects = {
     this.el("supabaseSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("supabaseRemoveToken")?.addEventListener("click", () => this.removeToken());
     this.el("supabaseProjectSelect")?.addEventListener("change", () => this.updateSelected());
-    this.el("supabaseSettings")?.addEventListener("toggle", async () => {
-      const settings = this.el("supabaseSettings");
-      if (!settings?.open) {
+    const settings = this.el("supabaseSettings");
+    settings?.addEventListener("click", async (event) => {
+      if (!event.target.closest("summary")) return;
+      event.preventDefault();
+      if (this.settingsUnlocked) {
+        settings.open = false;
         this.settingsUnlocked = false;
         return;
       }
-      if (this.settingsUnlocked) return;
       try {
         await this.authenticate("Confirme sua identidade para abrir as configurações protegidas do Supabase.");
         this.settingsUnlocked = true;
+        settings.open = true;
         await this.checkSavedToken();
       } catch (_) {
         settings.open = false;
         this.settingsUnlocked = false;
         this.status("Acesso não autorizado. As configurações protegidas permaneceram fechadas.");
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (settings) settings.open = false;
+        this.settingsUnlocked = false;
       }
     });
     this.checkSavedToken();
