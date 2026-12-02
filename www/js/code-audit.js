@@ -106,6 +106,7 @@ window.AUTO.codeAudit = {
       const value = ref.value.split("?")[0].split("#")[0];
       if (/^(https?:|data:|\/\/|#)/i.test(value)) return;
       if (!this.resolveHtmlAssetPath(path, value, treePaths)) {
+        this.addFinding(findings, "error", path, this.lineAt(source, source.indexOf(ref.value)), "Arquivo " + ref.kind + " referenciado não encontrado: " + value);
       }
     });
     const ids = new Map();
