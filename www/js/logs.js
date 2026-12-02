@@ -32,7 +32,19 @@ window.AUTO.logs = {
     if (area) {
       const line = document.createElement("div");
       line.className = "log-entry log-" + safeType;
-      line.textContent = "[" + time + "] " + safeMessage;
+
+      const messageLine = document.createElement("div");
+      messageLine.className = "log-message";
+      messageLine.textContent = "[" + time + "] " + safeMessage;
+      line.appendChild(messageLine);
+
+      if (safeType === "error") {
+        const causeLine = document.createElement("div");
+        causeLine.className = "log-cause";
+        causeLine.textContent = "Possível causa: " + this.getPossibleCause(safeMessage);
+        line.appendChild(causeLine);
+      }
+
       area.appendChild(line);
 
       while (area.childElementCount > limit) {
@@ -49,6 +61,37 @@ window.AUTO.logs = {
     logger.call(console, "[AUTO][" + safeType + "] " + safeMessage);
 
     return { ...entry };
+  },
+
+  getPossibleCause(message) {
+    const text = String(message || "").toLowerCase();
+
+    if (/biometr|autentica|desbloque|credencial|senha/.test(text)) {
+      return "a autenticação pode ter sido cancelada, não reconhecida ou o bloqueio do aparelho pode não estar configurado.";
+    }
+    if (/token|credencial|github|api key|chave de acesso/.test(text)) {
+      return "o token pode estar ausente, inválido, expirado ou sem as permissões necessárias.";
+    }
+    if (/internet|conexão|conexao|rede|offline|fetch|timeout|servidor/.test(text)) {
+      return "a conexão pode estar instável, o servidor pode estar indisponível ou a solicitação pode ter expirado.";
+    }
+    if (/permiss|gps|localiza|câmera|camera|lanterna|sensor|notifica/.test(text)) {
+      return "a permissão necessária pode estar negada ou o recurso pode estar indisponível neste aparelho.";
+    }
+    if (/arquivo|upload|download|leitura|grava|salvar|armazen/.test(text)) {
+      return "o arquivo ou armazenamento pode estar inacessível, sem espaço ou sem permissão.";
+    }
+    if (/inicializ|carregar|módulo|modulo|plugin/.test(text)) {
+      return "o módulo ou plugin pode não ter carregado corretamente, ou pode haver uma dependência ausente.";
+    }
+    if (/supabase|banco|database|consulta|sql/.test(text)) {
+      return "o serviço pode estar inacessível, a configuração pode estar incorreta ou a operação pode não ter permissão.";
+    }
+    if (/cloudflare|zone|dns|worker|pages/.test(text)) {
+      return "o token pode não ter acesso de leitura ao recurso ou a API pode estar temporariamente indisponível.";
+    }
+
+    return "verifique a conexão, as permissões e as configurações relacionadas à operação; consulte os detalhes da função que apresentou a falha.";
   },
 
   clear() {
