@@ -43,6 +43,11 @@
         nodes: [body.querySelector("#supabaseIntegration")]
       },
       {
+        id: "cloudflare", icon: "☁️", title: "Cloudflare",
+        description: "Contas, zonas e serviços Cloudflare em modo somente leitura.",
+        nodes: [body.querySelector("#cloudflareIntegration")]
+      },
+      {
         id: "device", icon: "📱", title: "Dispositivo",
         description: "GPS, bateria, notificações, vibração e conexão.",
         nodes: [deviceHeading, deviceGrid]
