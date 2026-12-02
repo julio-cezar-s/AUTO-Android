@@ -1,0 +1,92 @@
+Object.assign(window.AUTO.device, {
+async vibrate() {
+    const result = document.getElementById("vibrationResult");
+    const haptics = this.plugin("Haptics");
+
+    try {
+      if (this.isNative() && haptics) {
+        await haptics.vibrate({ duration: 200 });
+        await new Promise(resolve => setTimeout(resolve, 100));
+        await haptics.vibrate({ duration: 200 });
+        if (result) result.textContent = "Vibração executada.";
+        window.AUTO.logs?.add("Vibração executada.");
+        return true;
+      }
+
+      if (!navigator.vibrate) {
+        if (result) result.textContent = "Vibração não suportada.";
+        window.AUTO.logs?.add("Vibração não suportada neste dispositivo.", "error");
+        return false;
+      }
+
+      const success = navigator.vibrate([200, 100, 200]);
+      if (!success) {
+        if (result) result.textContent = "Não foi possível vibrar.";
+        window.AUTO.logs?.add("Não foi possível iniciar a vibração.", "error");
+        return false;
+      }
+
+      if (result) result.textContent = "Vibração executada.";
+      window.AUTO.logs?.add("Vibração executada.");
+      return true;
+    } catch (error) {
+      if (result) result.textContent = "Erro ao vibrar.";
+      window.AUTO.logs?.add("Erro ao executar vibração.", "error");
+      return false;
+    }
+  },
+
+async share() {
+    const nativeShare = this.plugin("Share");
+    const text = "Estou utilizando o aplicativo AUTO para automação Android.";
+
+    try {
+      if (this.isNative() && nativeShare) {
+        await nativeShare.share({
+          title: "AUTO - Automação Android",
+          text,
+          dialogTitle: "Compartilhar"
+        });
+        window.AUTO.logs?.add("Compartilhamento realizado.");
+        return true;
+      }
+
+      const data = {
+        title: "AUTO - Automação Android",
+        text,
+        url: window.location.href
+      };
+
+      if (navigator.share) {
+        await navigator.share(data);
+        window.AUTO.logs?.add("Compartilhamento realizado.");
+        return true;
+      }
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${data.text} ${data.url}`);
+        window.AUTO.logs?.add("Informações copiadas para compartilhar.");
+        return true;
+      }
+
+      window.AUTO.logs?.add("Compartilhamento não suportado neste ambiente.", "error");
+      return false;
+    } catch (error) {
+      const message = String(error?.message || "").toLowerCase();
+      if (error?.name === "AbortError" || message.includes("cancel")) {
+        window.AUTO.logs?.add("Compartilhamento cancelado.");
+        return false;
+      }
+
+      window.AUTO.logs?.add("Erro ao compartilhar informações.", "error");
+      return false;
+    }
+  },
+
+init() {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.stopSensorMonitor();
+    });
+    window.AUTO.logs?.add("Módulo de dispositivo carregado.");
+  }
+});
