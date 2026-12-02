@@ -2,5 +2,12 @@
   "appId": "com.juliocezar.auto",
   "appName": "AUTO",
   "webDir": "www",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": true,
+      "backgroundColor": "#06101f"
+    }
+  }
 }

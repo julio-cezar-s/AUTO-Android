@@ -43,6 +43,11 @@ jobs:
       - name: Gerar projeto Android do Capacitor
         run: npx cap add android
 
+      - name: Gerar ícone e tela de abertura
+        run: |
+          node scripts/generate-brand.mjs
+          npx @capacitor/assets generate --android --assetPath assets
+
       - name: Sincronizar aplicativo
         run: npx cap sync android
 
@@ -91,7 +96,7 @@ jobs:
 
           manifest = root / "app/src/main/AndroidManifest.xml"
           xml = manifest.read_text(encoding="utf-8")
-          activity_pattern = re.compile(r'<activity\b(?=[^>]*android:name="(?:' + re.escape(package_name) + r'\.)?\.?MainActivity")[^>]*>', re.S)
+          activity_pattern = re.compile(r'<activity\\b(?=[^>]*android:name="(?:' + re.escape(package_name) + r'\\.)?\\.?MainActivity")[^>]*>', re.S)
           activity_match = activity_pattern.search(xml)
           if not activity_match:
               raise SystemExit("Não foi possível localizar a Activity principal no Manifest.")
