@@ -54,7 +54,7 @@ jobs:
           };
           fs.writeFileSync(
             "www/js/posthog-config.js",
-            "window.AUTO_POSTHOG_CONFIG = " + JSON.stringify(config) + ";\\n",
+            "window.AUTO_POSTHOG_CONFIG = " + JSON.stringify(config) + ";\n",
             { mode: 0o600 }
           );
           NODE
