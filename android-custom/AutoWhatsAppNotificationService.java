@@ -28,6 +28,8 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
 
         Bundle extras = notification.extras;
         String title = clean(extras.getCharSequence(Notification.EXTRA_TITLE));
+        String conversationTitle = clean(extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE));
+        if (!TextUtils.isEmpty(conversationTitle)) title = conversationTitle;
 
         // Algumas notificações usam o formato MessagingStyle do Android.
         Parcelable[] messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES);
