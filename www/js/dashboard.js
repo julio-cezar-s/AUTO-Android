@@ -38,6 +38,11 @@
         nodes: [body.querySelector("#autoIntelligence")]
       },
       {
+        id: "supabase", icon: "🗄️", title: "Supabase",
+        description: "Projetos, acesso protegido e integração com seus bancos de dados.",
+        nodes: [body.querySelector("#supabaseIntegration")]
+      },
+      {
         id: "device", icon: "📱", title: "Dispositivo",
         description: "GPS, bateria, notificações, vibração e conexão.",
         nodes: [deviceHeading, deviceGrid]
