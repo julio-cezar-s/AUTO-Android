@@ -48,6 +48,7 @@
 <footer>AUTO ANDROID • VERSÃO 1.2</footer>
 
 <script src="js/app.js"></script>
+<script src="js/persistence.js"></script>
 <script src="js/logs.js"></script>
 <script src="js/status.js"></script>
 <script src="js/permissions.js"></script>
@@ -122,6 +123,7 @@
       return;
     }
 
+    window.AUTO?.persistence?.init();
     log("Painel carregado.");
 
     window.AUTO?.analytics?.init();
@@ -141,6 +143,7 @@
     initializeModule("permissions", "updateDisplay");
     initializeModule("macroDroid");
     initializeModule("assistant");
+    window.AUTO?.persistence?.restore();
 
     log("Inicialização do painel concluída.");
   }
