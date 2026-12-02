@@ -69,3 +69,60 @@ Object.assign(window.AUTO.notifications, {
   }
   }
 });
+
+
+Object.assign(window.AUTO.notifications, {
+  errorNotificationTimes: new Map(),
+
+  async notifyError(message) {
+    const text = String(message ?? "").trim().slice(0, 220);
+    if (!text) return false;
+
+    const now = Date.now();
+    const previous = this.errorNotificationTimes.get(text) || 0;
+    if (now - previous < 60000) return false;
+    this.errorNotificationTimes.set(text, now);
+
+    // Do not request permission automatically and do not log failures here:
+    // that would create recursive error notifications.
+    try {
+      if (this.isNative()) {
+        const plugin = this.nativePlugin();
+        if (!plugin) return false;
+        const permission = await plugin.checkPermissions();
+        if (permission.display !== "granted") return false;
+
+        await plugin.createChannel({
+          id: "auto_error_alerts",
+          name: "Erros do AUTO",
+          description: "Alertas quando o AUTO detectar uma falha",
+          importance: 4
+        });
+        await plugin.schedule({
+          notifications: [{
+            id: Math.floor(now % 2147483647),
+            title: "AUTO • Erro detectado",
+            body: text,
+            channelId: "auto_error_alerts"
+          }]
+        });
+        return true;
+      }
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("AUTO • Erro detectado", { body: text });
+        return true;
+      }
+    } catch (error) {
+      console.warn("[AUTO] Não foi possível notificar o erro:", error);
+    }
+    return false;
+  },
+
+  flushPendingErrors() {
+    const logs = window.AUTO.logs;
+    if (!logs?.pendingErrorNotifications?.length) return;
+    const pending = logs.pendingErrorNotifications.splice(0);
+    pending.forEach(message => this.notifyError(message));
+  }
+});

@@ -74,12 +74,9 @@ window.AUTO.notifications = {
     }
   },
 
-,
-
-,
-
   init() {
     this.updateDisplay();
+    this.flushPendingErrors?.();
     window.AUTO.logs?.add("Módulo de notificações carregado.");
   }
 };

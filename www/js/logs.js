@@ -3,6 +3,7 @@ window.AUTO = window.AUTO || {};
 window.AUTO.logs = {
   history: [],
   maxEntries: 300,
+  pendingErrorNotifications: [],
 
   add(message, type = "info") {
     const safeMessage = String(message ?? "");
@@ -59,6 +60,18 @@ window.AUTO.logs = {
       : console.log;
 
     logger.call(console, "[AUTO][" + safeType + "] " + safeMessage);
+
+    if (safeType === "error") {
+      const notifications = window.AUTO.notifications;
+      if (typeof notifications?.notifyError === "function") {
+        notifications.notifyError(safeMessage);
+      } else {
+        this.pendingErrorNotifications.push(safeMessage);
+        if (this.pendingErrorNotifications.length > 20) {
+          this.pendingErrorNotifications.shift();
+        }
+      }
+    }
 
     return { ...entry };
   },
