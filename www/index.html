@@ -97,6 +97,19 @@
       </div>
       <p id="githubTokenStatus" class="result">Campo vazio não altera o token salvo. No Android, ele fica protegido pelo Android Keystore.</p>
     </details>
+    <details class="github-collapsible" id="githubFileManager">
+      <summary>📁 Explorar arquivos do repositório</summary>
+      <p class="github-monitor-note">Navegue pelas pastas da branch selecionada. Esta primeira etapa é somente leitura; o envio de arquivos e criação de commits será adicionado depois da camada segura de escrita.</p>
+      <button type="button" id="githubFilesOpen" class="btn-blue">ABRIR EXPLORADOR</button>
+      <label class="github-monitor-label" for="githubFilesPath">Caminho da pasta</label>
+      <input id="githubFilesPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Raiz do repositório">
+      <div class="github-token-actions">
+        <button type="button" id="githubFilesGo" class="btn-blue">IR PARA PASTA</button>
+        <button type="button" id="githubFilesUp" class="btn-blue" disabled>VOLTAR</button>
+      </div>
+      <p id="githubFilesStatus" class="result" aria-live="polite">O explorador consulta os arquivos somente quando você abrir.</p>
+      <div id="githubFilesList" class="github-monitor-list">Nenhuma pasta carregada.</div>
+    </details>
     <div id="githubCommitsModal" class="github-commits-modal" hidden aria-hidden="true">
       <div class="github-commits-backdrop" data-close-github-commits></div>
       <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubCommitsTitle">
@@ -237,6 +250,7 @@
 <script src="js/device.js"></script>
 <script src="js/diagnostics.js"></script>
 <script src="js/github-monitor.js"></script>
+<script src="js/github-files.js"></script>
 <script src="js/automations.js"></script>
 <script src="js/capacitor-plugins.js"></script>
 <script src="js/notifications.js"></script>
@@ -277,6 +291,7 @@
     initializeModule("device");
     initializeModule("diagnostics");
     initializeModule("githubMonitor");
+    initializeModule("githubFiles");
     initializeModule("automations");
     initializeModule("notifications");
     initializeModule("permissions", "updateDisplay");
