@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/style-github.css">
 <link rel="stylesheet" href="css/style-dashboard.css">
 <link rel="stylesheet" href="css/style-device.css">
+<link rel="stylesheet" href="css/style-cloudflare.css">
   <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
@@ -35,6 +36,8 @@
 <div data-auto-section="diagnostics"></div>
 
 <div data-auto-section="supabase"></div>
+
+<div data-auto-section="cloudflare"></div>
 
 <div data-auto-section="macrodroid"></div>
 
@@ -63,6 +66,7 @@
 <script src="js/github-monitor-commits.js"></script>
 <script src="js/github-monitor-controller.js"></script>
 <script src="js/supabase-projects.js"></script>
+<script src="js/cloudflare.js"></script>
 <script src="js/github-files.js"></script>
 <script src="js/github-upload.js"></script>
 <script src="js/github-secure.js"></script>
@@ -128,6 +132,7 @@
     initializeModule("diagnostics");
     initializeModule("githubMonitor");
     initializeModule("supabaseProjects");
+    initializeModule("cloudflare");
     initializeModule("githubFiles");
     initializeModule("githubUpload");
     initializeModule("githubSecure", "initialize");
