@@ -1,0 +1,156 @@
+window.AUTO = window.AUTO || {};
+
+window.AUTO.supabaseProjects = {
+  initialized: false,
+  storageKey: "supabase-management-token",
+  selectedKey: "auto.supabase.selectedProject.v1",
+  cacheKey: "auto.supabase.projects.cache.v1",
+  projects: [],
+  plugin() { return window.AUTO.nativePlugins?.SecureStorage; },
+  biometric() { return window.AUTO.nativePlugins?.BiometricAuth; },
+  el(id) { return document.getElementById(id); },
+  status(message) {
+    const node = this.el("supabaseStatus");
+    if (node) node.textContent = message;
+  },
+  async secureStorage() {
+    const plugin = this.plugin();
+    if (!plugin) throw new Error("Armazenamento protegido disponível somente no APK Android atualizado.");
+    await plugin.setKeyPrefix("auto-supabase-management-v1");
+    return plugin;
+  },
+  async authenticate(reason) {
+    const biometric = this.biometric();
+    if (!biometric?.authenticate) throw new Error("Autenticação do Android indisponível. Atualize o APK.");
+    await biometric.authenticate({
+      reason,
+      allowDeviceCredential: true,
+      androidTitle: "Proteção do Supabase",
+      androidSubtitle: "Use biometria ou a senha do aparelho",
+      androidConfirmationRequired: false
+    });
+  },
+  async saveToken() {
+    const input = this.el("supabaseToken");
+    const token = input?.value?.trim() || "";
+    if (!token) return this.status("Informe o token de acesso antes de salvar. Campo vazio não apaga o token existente.");
+    if (!/^sbp_[A-Za-z0-9_\-]+$/.test(token) && token.length < 20) {
+      return this.status("O token parece inválido. Confira o token de acesso pessoal do Supabase.");
+    }
+    const button = this.el("supabaseSaveToken");
+    if (button) button.disabled = true;
+    try {
+      await this.authenticate("Confirme sua identidade para proteger o token de acesso do Supabase.");
+      const secure = await this.secureStorage();
+      await secure.setItem(this.storageKey, token);
+      input.value = "";
+      this.status("Token protegido no armazenamento seguro do Android.");
+      await this.refreshProjects();
+    } catch (error) {
+      this.status(error?.message || "Não foi possível salvar o token protegido.");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  },
+  async getToken() {
+    const secure = await this.secureStorage();
+    return (await secure.getItem(this.storageKey)) || "";
+  },
+  async refreshProjects() {
+    const select = this.el("supabaseProjectSelect");
+    const refresh = this.el("supabaseRefresh");
+    if (refresh) refresh.disabled = true;
+    if (select) select.disabled = true;
+    this.status("Confirme sua identidade para consultar os projetos...");
+    try {
+      await this.authenticate("Confirme sua identidade para acessar sua lista de projetos Supabase.");
+      const token = await this.getToken();
+      if (!token) throw new Error("Nenhum token protegido foi salvo. Abra Configurar acesso para adicionar.");
+      this.status("Carregando projetos da sua conta Supabase...");
+      const response = await fetch("https://api.supabase.com/v1/projects", {
+        method: "GET",
+        headers: { "Authorization": "Bearer " + token, "Accept": "application/json" },
+        cache: "no-store"
+      });
+      if (response.status === 401 || response.status === 403) throw new Error("Token inválido ou sem permissão para listar projetos.");
+      if (!response.ok) throw new Error("Supabase respondeu com HTTP " + response.status + ".");
+      const projects = await response.json();
+      if (!Array.isArray(projects)) throw new Error("Resposta inesperada da API do Supabase.");
+      this.projects = projects.filter(p => p && p.id && p.name);
+      this.renderProjects();
+      this.status(this.projects.length + " projeto(s) encontrado(s). Escolha um projeto.");
+    } catch (error) {
+      this.status(error?.message || "Falha ao carregar projetos. Verifique a conexão e o token.");
+    } finally {
+      if (refresh) refresh.disabled = false;
+      if (select) select.disabled = false;
+    }
+  },
+  renderProjects() {
+    const select = this.el("supabaseProjectSelect");
+    if (!select) return;
+    const saved = localStorage.getItem(this.selectedKey) || "";
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = this.projects.length ? "Selecione um projeto..." : "Nenhum projeto carregado";
+    select.appendChild(placeholder);
+    this.projects.forEach(project => {
+      const option = document.createElement("option");
+      option.value = project.id;
+      option.textContent = project.name + (project.status ? " • " + project.status : "");
+      select.appendChild(option);
+    });
+    if (this.projects.some(p => p.id === saved)) select.value = saved;
+    this.updateSelected();
+  },
+  updateSelected() {
+    const select = this.el("supabaseProjectSelect");
+    const chosen = this.projects.find(p => p.id === select?.value);
+    const details = this.el("supabaseSelectedProject");
+    if (chosen) {
+      localStorage.setItem(this.selectedKey, chosen.id);
+      if (details) details.textContent = "Selecionado: " + chosen.name + " • " + chosen.region;
+    } else if (details) {
+      details.textContent = "Nenhum projeto selecionado.";
+    }
+  },
+  async checkSavedToken() {
+    try {
+      const secure = await this.secureStorage();
+      const token = await secure.getItem(this.storageKey);
+      const node = this.el("supabaseCredentialStatus");
+      if (node) node.textContent = token ? "Token de acesso protegido salvo neste aparelho." : "Nenhum token de acesso salvo.";
+    } catch (_) {
+      const node = this.el("supabaseCredentialStatus");
+      if (node) node.textContent = "A credencial protegida estará disponível no APK Android.";
+    }
+  },
+  async removeToken() {
+    if (!window.confirm("Remover o token de acesso Supabase protegido deste aparelho?")) return;
+    try {
+      await this.authenticate("Confirme sua identidade para remover o token Supabase.");
+      const secure = await this.secureStorage();
+      await secure.remove(this.storageKey);
+      this.status("Token removido do armazenamento seguro.");
+      await this.checkSavedToken();
+      this.projects = [];
+      this.renderProjects();
+    } catch (error) {
+      this.status(error?.message || "Não foi possível remover o token.");
+    }
+  },
+  init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    this.el("supabaseRefresh")?.addEventListener("click", () => this.refreshProjects());
+    this.el("supabaseSaveToken")?.addEventListener("click", () => this.saveToken());
+    this.el("supabaseRemoveToken")?.addEventListener("click", () => this.removeToken());
+    this.el("supabaseProjectSelect")?.addEventListener("change", () => this.updateSelected());
+    this.el("supabaseSettings")?.addEventListener("toggle", () => {
+      if (this.el("supabaseSettings")?.open) this.checkSavedToken();
+    });
+    this.checkSavedToken();
+  }
+};
+
