@@ -12,6 +12,7 @@ window.AUTO.sections = {
       "diagnostics",
       "supabase",
       "cloudflare",
+      "whatsapp",
       "macrodroid",
       "automation",
       "activity"
