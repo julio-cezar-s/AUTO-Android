@@ -86,8 +86,11 @@
     </select>
     <label class="github-monitor-label" for="githubToken">Token opcional do GitHub</label>
     <input id="githubToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token fine-grained">
-    <button type="button" id="githubSaveToken" class="btn-blue">SALVAR TOKEN</button>
-    <p id="githubTokenStatus" class="result">Use um token fine-grained com permissão somente leitura. O token fica salvo apenas neste dispositivo.</p>
+    <div class="github-token-actions">
+      <button type="button" id="githubSaveToken" class="btn-blue">SALVAR TOKEN</button>
+      <button type="button" id="githubRemoveToken" class="btn-red" hidden>REMOVER TOKEN</button>
+    </div>
+    <p id="githubTokenStatus" class="result">Campo vazio não altera o token salvo. No Android, ele fica protegido pelo Android Keystore.</p>
     <button type="button" id="githubOpenCommits" class="btn-blue">VER BRANCHES E COMMITS</button>
     <div id="githubCommitsModal" class="github-commits-modal" hidden aria-hidden="true">
       <div class="github-commits-backdrop" data-close-github-commits></div>

@@ -6,6 +6,11 @@ window.AUTO.githubMonitor = {
   branchStorageKey: "auto.githubMonitor.branch.v1",
   cachePrefix: "auto.githubMonitor.cache.v1:",
   tokenStorageKey: "auto.githubMonitor.token.v1",
+  secureTokenKey: "github-token",
+  tokenStorageReady: false,
+  hasSavedToken: false,
+  savedTokenSuffix: "",
+  tokenStorageError: false,
   cacheTtl: 5 * 60 * 1000,
   cacheWarnings: [],
   owner: "julio-cezar-s",
@@ -31,9 +36,102 @@ window.AUTO.githubMonitor = {
       localStorage.setItem(this.getCacheKey(path), JSON.stringify({ data, etag: etag || null, savedAt }));
     } catch (_) {}
   },
-  getToken() {
-    try { return localStorage.getItem(this.tokenStorageKey) || ""; }
-    catch (_) { return ""; }
+  isNative() {
+    return Boolean(window.AUTO.nativePlugins?.Capacitor?.isNativePlatform?.() || window.Capacitor?.isNativePlatform?.());
+  },
+  async initTokenStorage() {
+    const legacyToken = (() => {
+      try { return localStorage.getItem(this.tokenStorageKey) || ""; }
+      catch (_) { return ""; }
+    })();
+    try {
+      if (this.isNative()) {
+        const secure = window.AUTO.nativePlugins?.SecureStorage;
+        if (!secure) throw new Error("Armazenamento seguro indisponível.");
+        await secure.setKeyPrefix("auto-github-monitor-v1");
+        let saved = await secure.getItem(this.secureTokenKey);
+        if (!saved && legacyToken) {
+          await secure.setItem(this.secureTokenKey, legacyToken);
+          saved = legacyToken;
+        }
+        if (legacyToken) localStorage.removeItem(this.tokenStorageKey);
+        this.hasSavedToken = Boolean(saved);
+        this.savedTokenSuffix = saved ? String(saved).slice(-4) : "";
+      } else {
+        this.hasSavedToken = Boolean(legacyToken);
+        this.savedTokenSuffix = legacyToken ? legacyToken.slice(-4) : "";
+      }
+      this.tokenStorageReady = true;
+      this.updateTokenControls();
+    } catch (_) {
+      this.tokenStorageError = true;
+      this.setText("githubTokenStatus", "Não foi possível acessar o armazenamento seguro. O token foi preservado.");
+      this.updateTokenControls();
+    }
+  },
+  async getToken() {
+    if (!this.tokenStorageReady) return "";
+    try {
+      if (this.isNative()) {
+        const secure = window.AUTO.nativePlugins?.SecureStorage;
+        return secure ? (await secure.getItem(this.secureTokenKey)) || "" : "";
+      }
+      return localStorage.getItem(this.tokenStorageKey) || "";
+    } catch (_) { return ""; }
+  },
+  async saveToken(token) {
+    if (!token) return false;
+    if (this.isNative()) {
+      const secure = window.AUTO.nativePlugins?.SecureStorage;
+      if (!secure) throw new Error("Armazenamento seguro indisponível.");
+      await secure.setKeyPrefix("auto-github-monitor-v1");
+      await secure.setItem(this.secureTokenKey, token);
+    } else {
+      localStorage.setItem(this.tokenStorageKey, token);
+    }
+    this.hasSavedToken = true;
+    this.savedTokenSuffix = token.slice(-4);
+    this.updateTokenControls();
+    return true;
+  },
+  updateTokenControls() {
+    const saveButton = this.element("githubSaveToken");
+    const removeButton = this.element("githubRemoveToken");
+    if (saveButton) saveButton.textContent = this.hasSavedToken ? "TROCAR TOKEN" : "SALVAR TOKEN";
+    if (removeButton) removeButton.hidden = !this.hasSavedToken;
+    if (this.hasSavedToken) {
+      this.setText("githubTokenStatus", "Token salvo ••••" + this.savedTokenSuffix);
+    } else if (!this.tokenStorageError) {
+      this.setText("githubTokenStatus", "Nenhum token salvo. Campo vazio não altera o token.");
+    }
+  },
+  async removeToken() {
+    if (!this.hasSavedToken) return;
+    if (!window.confirm("Remover o token salvo?")) return;
+    try {
+      if (this.isNative()) {
+        const auth = window.AUTO.nativePlugins?.BiometricAuth;
+        if (!auth) throw new Error("Autenticação do aparelho indisponível.");
+        await auth.authenticate({
+          reason: "Confirme sua identidade para remover o token do GitHub.",
+          allowDeviceCredential: true,
+          androidTitle: "Confirmar remoção",
+          androidSubtitle: "Use biometria ou a credencial do aparelho"
+        });
+        const secure = window.AUTO.nativePlugins?.SecureStorage;
+        if (!secure) throw new Error("Armazenamento seguro indisponível.");
+        await secure.setKeyPrefix("auto-github-monitor-v1");
+        await secure.remove(this.secureTokenKey);
+      } else {
+        localStorage.removeItem(this.tokenStorageKey);
+      }
+      this.hasSavedToken = false;
+      this.savedTokenSuffix = "";
+      this.updateTokenControls();
+      this.setText("githubTokenStatus", "Token removido com confirmação.");
+    } catch (_) {
+      this.setText("githubTokenStatus", "Remoção cancelada ou autenticação não concluída. O token continua salvo.");
+    }
   },
   async request(path) {
     const cached = this.getCached(path);
@@ -41,7 +139,7 @@ window.AUTO.githubMonitor = {
 
     const headers = { "Accept": "application/vnd.github+json" };
     if (cached?.etag) headers["If-None-Match"] = cached.etag;
-    const token = this.getToken();
+    const token = await this.getToken();
     if (token) headers.Authorization = "Bearer " + token;
 
     const response = await fetch("https://api.github.com" + path, { headers, cache: "no-store" });
@@ -374,18 +472,25 @@ window.AUTO.githubMonitor = {
     const modal = this.element("githubCommitsModal");
     const tokenInput = this.element("githubToken");
     const tokenButton = this.element("githubSaveToken");
+    const tokenRemoveButton = this.element("githubRemoveToken");
     if (select) select.addEventListener("change", () => this.selectRepository());
-    if (tokenButton) tokenButton.addEventListener("click", () => {
+    if (tokenButton) tokenButton.addEventListener("click", async () => {
       const token = tokenInput?.value.trim() || "";
-      if (token) {
-        localStorage.setItem(this.tokenStorageKey, token);
+      if (!token) {
+        this.setText("githubTokenStatus", "Campo vazio: nenhum token foi alterado.");
+        return;
+      }
+      tokenButton.disabled = true;
+      try {
+        await this.saveToken(token);
         if (tokenInput) tokenInput.value = "";
-        this.setText("githubTokenStatus", "Token salvo neste dispositivo. As próximas consultas usarão autenticação.");
-      } else {
-        localStorage.removeItem(this.tokenStorageKey);
-        this.setText("githubTokenStatus", "Token removido. Consultas voltarão a ser públicas.");
+      } catch (_) {
+        this.setText("githubTokenStatus", "Não foi possível salvar o token. O token anterior foi preservado.");
+      } finally {
+        tokenButton.disabled = false;
       }
     });
+    if (tokenRemoveButton) tokenRemoveButton.addEventListener("click", () => this.removeToken());
     if (branch) branch.addEventListener("change", () => this.selectBranch());
     if (button) button.addEventListener("click", () => this.refresh());
     if (openButton) openButton.addEventListener("click", () => this.openCommits());
@@ -394,6 +499,7 @@ window.AUTO.githubMonitor = {
       modal.querySelectorAll("[data-close-github-commits]").forEach(node => node.addEventListener("click", () => this.closeCommits()));
       document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) this.closeCommits(); });
     }
+    await this.initTokenStorage();
     this.restoreCachedRepositories();
     const repository = select?.value || localStorage.getItem(this.storageKey) || this.defaultRepository;
     this.renderCachedData(repository);
