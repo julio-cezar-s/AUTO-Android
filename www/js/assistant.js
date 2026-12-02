@@ -90,6 +90,24 @@ window.AUTO.assistant = {
         return;
       }
 
+      if (/(ram|memoria|armazenamento|espaco livre|diagnostico|diagnosticar|travando|lentidao)/.test(text)) {
+        const data = await window.AUTO.diagnostics?.refresh?.();
+        if (!data) {
+          this.addMessage("Não consegui consultar o diagnóstico. Verifique se está usando a versão atualizada do APK.");
+          return;
+        }
+        this.addMessage(
+          "Diagnóstico atualizado:\\n" +
+          "RAM: " + window.AUTO.diagnostics.formatBytes(data.usedRamBytes) + " usados de " + window.AUTO.diagnostics.formatBytes(data.totalRamBytes) + "\\n" +
+          "RAM disponível: " + window.AUTO.diagnostics.formatBytes(data.availableRamBytes) + "\\n" +
+          "Armazenamento livre: " + window.AUTO.diagnostics.formatBytes(data.freeStorageBytes) + "\\n" +
+          "Memória usada pelo AUTO: " + window.AUTO.diagnostics.formatBytes(Number(data.appPssKb) * 1024) + "\\n" +
+          "Temperatura da bateria: " + (data.batteryTemperatureC == null ? "não informada" : data.batteryTemperatureC + " °C") + "\\n" +
+          "Análise: " + (document.getElementById("diagnosticsAnalysis")?.textContent || "sem alertas")
+        );
+        return;
+      }
+
       if (/(conexao|internet|rede|online|offline)/.test(text)) {
         const online = navigator.onLine;
         this.addMessage(online ? "O aparelho informa que está conectado à internet. Isso não garante que todos os serviços estejam acessíveis." : "O aparelho informa que está sem conexão com a internet.");
