@@ -28,308 +28,19 @@
   <span style="color:var(--green);font-size:11px">V1.2</span>
 </div>
 
-<h2>Recursos do dispositivo</h2>
-<div class="grid">
-  <div class="card">
-    <div class="ico">📍</div>
-    <h3>Localização GPS</h3>
-    <p>Acesso à localização do dispositivo.</p>
-    <button id="gpsButton" class="btn-red" onclick="AUTO.device.getLocation()">INATIVO</button>
-    <div class="result" id="locationResult">Aguardando autorização</div>
-  </div>
+<div data-auto-section="device"></div>
 
-  <div class="card">
-    <div class="ico">🔔</div>
-    <h3>Notificações</h3>
-    <p>Permissão para notificações.</p>
-    <button id="notificationButton" class="btn-red" onclick="AUTO.notifications.requestPermission()">DESATIVADO</button>
-    <div class="result" id="notificationResult">Verificando suporte...</div>
-  </div>
+<div data-auto-section="github"></div>
 
-  <div class="card">
-    <div class="ico">🔋</div>
-    <h3>Bateria</h3>
-    <p>Consultar nível de bateria.</p>
-    <button id="batteryButton" class="btn-red" onclick="AUTO.device.getBattery()">CONSULTAR</button>
-    <div class="result" id="batteryResult">Aguardando consulta</div>
-  </div>
+<div data-auto-section="diagnostics"></div>
 
-  <div class="card">
-    <div class="ico">🔦</div>
-    <h3>Lanterna</h3>
-    <p>Ligar ou desligar o flash traseiro do aparelho.</p>
-    <button id="flashlightButton" class="btn-red" type="button" onclick="AUTO.device.toggleFlashlight()">LIGAR</button>
-    <div class="result" id="flashlightResult" aria-live="polite">Verificando disponibilidade...</div>
-  </div>
+<div data-auto-section="supabase"></div>
 
-  <div class="card">
-    <div class="ico">🧭</div>
-    <h3>Sensores</h3>
-    <p>Verificar sensores físicos disponíveis no aparelho.</p>
-    <button id="sensorsButton" class="btn-blue" type="button" onclick="AUTO.device.checkSensors()">VERIFICAR SENSORES</button>
-    <div class="result device-sensors-result" id="sensorsResult" aria-live="polite">Aguardando verificação.</div>
-    <button id="sensorMonitorButton" class="btn-blue" type="button" onclick="AUTO.device.toggleSensorMonitor()">INICIAR MONITOR</button>
-    <div class="result device-sensor-monitor" id="sensorMonitorResult" aria-live="polite">Inicie para acompanhar as leituras dos sensores.</div>
-  </div>
+<div data-auto-section="macrodroid"></div>
 
-  <div class="card">
-    <div class="ico">📳</div>
-    <h3>Vibração</h3>
-    <p>Testar vibração do aparelho.</p>
-    <button id="vibrationButton" class="btn-red" onclick="AUTO.device.vibrate()">TESTAR</button>
-    <div class="result" id="vibrationResult">Aguardando teste</div>
-  </div>
+<div data-auto-section="automation"></div>
 
-  <div class="card">
-    <div class="ico">📤</div>
-    <h3>Compartilhamento</h3>
-    <p>Compartilhar informações.</p>
-    <button class="btn-blue" onclick="AUTO.device.share()">COMPARTILHAR</button>
-  </div>
-
-  <div class="card">
-    <div class="ico">🌐</div>
-    <h3>Conexão</h3>
-    <p>Estado da conexão de rede.</p>
-    <button id="networkButton" class="btn-green" onclick="AUTO.status.updateConnection()">VERIFICAR</button>
-    <div class="result" id="networkResult">Aguardando verificação</div>
-  </div>
-</div>
-
-
-
-<div class="section" id="githubMonitor">
-  <h2>GitHub • Projetos e compilações</h2>
-  <div class="panel github-monitor">
-    <h3>🐙 Monitoramento de repositório</h3>
-    <label class="github-monitor-label" for="githubRepository">Escolha um repositório</label>
-    <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
-      <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
-    </select>
-    <p id="githubLastBuild" class="result">Última compilação: —</p>
-    <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
-    <button type="button" id="githubOpenCommits" class="btn-blue">VER COMMITS</button>
-    <button type="button" id="githubOpenRuns" class="btn-blue">VER COMPILAÇÕES E PUBLICAÇÕES</button>
-    <details class="github-collapsible">
-      <summary>🔑 Token do GitHub</summary>
-      <label class="github-monitor-label" for="githubToken">Token opcional do GitHub</label>
-      <input id="githubToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token fine-grained">
-      <div class="github-token-actions">
-        <button type="button" id="githubSaveToken" class="btn-blue">SALVAR TOKEN</button>
-        <button type="button" id="githubRemoveToken" class="btn-red" hidden>REMOVER TOKEN</button>
-      </div>
-      <p id="githubTokenStatus" class="result">Campo vazio não altera o token salvo. No Android, ele fica protegido pelo Android Keystore.</p>
-    </details>
-    <details class="github-collapsible" id="githubFileManager">
-      <summary>📁 Explorar arquivos do repositório</summary>
-      <p class="github-monitor-note">Navegue pelas pastas da branch selecionada. Esta primeira etapa é somente leitura; o envio de arquivos e criação de commits será adicionado depois da camada segura de escrita.</p>
-      <button type="button" id="githubFilesOpen" class="btn-blue">ABRIR EXPLORADOR</button>
-      <label class="github-monitor-label" for="githubFilesPath">Caminho da pasta</label>
-      <input id="githubFilesPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Raiz do repositório">
-      <div class="github-token-actions">
-        <button type="button" id="githubFilesGo" class="btn-blue">IR PARA PASTA</button>
-        <button type="button" id="githubFilesUp" class="btn-blue" disabled>VOLTAR</button>
-      </div>
-      <p id="githubFilesStatus" class="result" aria-live="polite">O explorador consulta os arquivos somente quando você abrir.</p>
-      <div id="githubFilesList" class="github-monitor-list">Nenhuma pasta carregada.</div>
-    </details>
-    <details class="github-collapsible" id="githubUploadManager">
-      <summary>⬆️ Preparar envio de arquivos do celular</summary>
-      <p class="github-monitor-note">Selecione vários arquivos, defina a pasta de destino e revise o commit. Nesta etapa, o AUTO apenas prepara e valida a seleção; ainda não envia alterações ao GitHub.</p>
-      <label class="github-monitor-label" for="githubUploadFiles">Arquivos do celular</label>
-      <input id="githubUploadFiles" class="github-monitor-input" type="file" multiple>
-      <label class="github-monitor-label" for="githubUploadPath">Pasta de destino no repositório</label>
-      <input id="githubUploadPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Ex.: www/js">
-      <label class="github-monitor-label" for="githubUploadMessage">Mensagem do commit</label>
-      <input id="githubUploadMessage" class="github-monitor-input" type="text" maxlength="120" placeholder="Ex.: Atualizar arquivos do aplicativo">
-      <div class="github-token-actions">
-        <button type="button" id="githubUploadReview" class="btn-blue">VALIDAR E REVISAR</button>
-        <button type="button" id="githubUploadClear" class="btn-red">LIMPAR SELEÇÃO</button>
-      </div>
-      <p id="githubUploadStatus" class="result" aria-live="polite">Nenhum arquivo selecionado.</p>
-      <div id="githubUploadPreview" class="github-monitor-list">A revisão dos arquivos aparecerá aqui.</div>
-    </details>
-
-    <details class="github-collapsible" id="githubSecureManager">
-      <summary>🔐 Credencial GitHub protegida por biometria</summary>
-      <div id="githubSecureContent" hidden>
-      <p class="github-monitor-note">Use um token fine-grained limitado somente ao repositório necessário, com Contents: Read and write e Metadata: Read-only. O token é criptografado pelo Android Keystore; o AUTO não oferece uma função para ler ou exibir o token salvo.</p>
-      <label class="github-monitor-label" for="githubSecureToken">Token fine-grained</label>
-      <input id="githubSecureToken" class="github-monitor-input" type="password" autocomplete="new-password" placeholder="Cole o token para protegê-lo">
-      <div class="github-token-actions">
-        <button type="button" id="githubSecureSave" class="btn-blue">PROTEGER COM BIOMETRIA</button>
-        <button type="button" id="githubSecureRemove" class="btn-red">REMOVER CREDENCIAL</button>
-      </div>
-      <p id="githubSecureStatus" class="result" aria-live="polite">Verificando armazenamento seguro...</p>
-
-      </div>
-    </details>
-    <div id="githubCommitsModal" class="github-commits-modal" hidden aria-hidden="true">
-      <div class="github-commits-backdrop" data-close-github-commits></div>
-      <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubCommitsTitle">
-        <div class="github-commits-header">
-          <h3 id="githubCommitsTitle">Branches e commits</h3>
-          <button type="button" id="githubCloseCommits" class="github-commits-close" aria-label="Fechar">×</button>
-        </div>
-        <label class="github-monitor-label" for="githubBranch">Escolha uma branch</label>
-        <select id="githubBranch" class="github-monitor-input" aria-label="Selecionar branch">
-          <option value="">Abra para carregar as branches</option>
-        </select>
-        <p id="githubCommitsStatus" class="result">As branches serão consultadas somente quando você abrir esta janela.</p>
-        <div id="githubCommits" class="github-monitor-list">Selecione uma branch para ver os commits.</div>
-      </section>
-    </div>
-    <p id="githubMonitorStatus" class="result" aria-live="polite">Aguardando consulta.</p>
-    <details class="github-collapsible">
-      <summary>ℹ️ Detalhes do repositório</summary>
-      <div class="github-repo-summary">
-        <strong id="githubRepoName">AUTO-Android</strong>
-        <span id="githubRepoDescription">Informações do repositório aparecerão aqui.</span>
-        <span id="githubRepoBranch">Branch principal: —</span>
-        <span id="githubRepoVisibility">—</span>
-        <span id="githubRepoStars">—</span>
-        <span id="githubRepoUpdated">—</span>
-      </div>
-      <p class="github-monitor-note">A lista mostra os repositórios públicos desta conta. Repositórios privados exigem uma conexão autenticada e segura, que será uma etapa separada; não coloque tokens pessoais dentro do APK. As consultas são manuais para respeitar o limite gratuito da API do GitHub.</p>
-    </details>
-    <div id="githubRunsModal" class="github-commits-modal" hidden aria-hidden="true">
-      <div class="github-commits-backdrop" data-close-github-modal></div>
-      <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubRunsTitle">
-        <div class="github-commits-header">
-          <h3 id="githubRunsTitle">Compilações e publicações</h3>
-          <button type="button" id="githubCloseRuns" class="github-commits-close" aria-label="Fechar">×</button>
-        </div>
-        <h3 class="github-monitor-subtitle">Últimas compilações</h3>
-        <div id="githubRuns" class="github-monitor-list">Toque em atualizar para consultar.</div>
-        <h3 class="github-monitor-subtitle">Últimas publicações</h3>
-        <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
-      </section>
-    </div>
-  </div>
-</div>
-
-<div class="section" id="autoIntelligence">
-  <h2>AUTO Intelligence • Diagnóstico</h2>
-  <div class="panel auto-diagnostics">
-    <div class="auto-ai-heading">
-      <div>
-        <h3>📊 Saúde do dispositivo</h3>
-        <p>Leitura local das métricas disponibilizadas pelo Android. Sem API e sem mensalidade.</p>
-      </div>
-      <span class="auto-ai-free">LOCAL</span>
-    </div>
-    <div class="diagnostic-metric">
-      <div class="diagnostic-label"><strong>Memória RAM do sistema</strong><span id="diagnosticsRamFree">Aguardando consulta</span></div>
-      <div id="diagnosticsRam" class="diagnostic-value">—</div>
-      <div class="diagnostic-track"><span id="diagnosticsRamBar"></span></div>
-    </div>
-    <div class="diagnostic-metric">
-      <div class="diagnostic-label"><strong>Armazenamento interno</strong><span id="diagnosticsStorageFree">Aguardando consulta</span></div>
-      <div id="diagnosticsStorage" class="diagnostic-value">—</div>
-      <div class="diagnostic-track"><span id="diagnosticsStorageBar"></span></div>
-    </div>
-    <div class="diagnostic-details">
-      <div><span>Memória usada pelo AUTO</span><strong id="diagnosticsAppMemory">—</strong></div>
-      <div><span>Temperatura da bateria</span><strong id="diagnosticsTemperature">—</strong></div>
-      <div><span>Nível da bateria</span><strong id="diagnosticsBatteryLevel">—</strong></div>
-      <div><span>Saúde da bateria</span><strong id="diagnosticsBatteryHealth">—</strong></div>
-      <div><span>Estado de energia</span><strong id="diagnosticsCharging">—</strong></div>
-      <div><span>Temperatura do sistema</span><strong id="diagnosticsThermal">—</strong></div>
-      <div><span>Tempo ligado</span><strong id="diagnosticsUptime">—</strong></div>
-      <div><span>Processador</span><strong id="diagnosticsCpu">—</strong></div>
-      <div><span>Tempo de CPU do AUTO</span><strong id="diagnosticsAppCpu">—</strong></div>
-      <div><span>Modelo / Android</span><strong id="diagnosticsDevice">—</strong></div>
-    </div>
-    <div class="diagnostic-analysis">
-      <strong>Análise inicial</strong>
-      <p id="diagnosticsAnalysis">Toque em atualizar para consultar os dados reais do aparelho.</p>
-    </div>
-    <button type="button" id="diagnosticsRefresh" class="btn-blue">ATUALIZAR DIAGNÓSTICO</button>
-    <p id="diagnosticsStatus" class="result">Aguardando consulta.</p>
-    <p class="diagnostic-note">O Android não permite que aplicativos comuns leiam livremente a RAM de todos os outros aplicativos. O AUTO mostra o uso geral do sistema e o consumo do próprio AUTO; não identifica sozinho qual outro app está travando o celular.</p>
-  </div>
-</div>
-
-<div class="section" id="supabaseIntegration">
-  <h2>Supabase • Projetos e banco de dados</h2>
-  <div class="panel github-monitor">
-    <h3>🟢 Selecionar projeto Supabase</h3>
-    <details class="github-collapsible" id="supabaseProjectPicker">
-      <summary>🗄️ Escolher projeto <span aria-hidden="true">▾</span></summary>
-      <label class="github-monitor-label" for="supabaseProjectSelect">Seus projetos Supabase</label>
-      <select id="supabaseProjectSelect" class="github-monitor-input" aria-label="Selecionar projeto Supabase" disabled>
-        <option value="">Salve o token e atualize a lista</option>
-      </select>
-      <p id="supabaseSelectedProject" class="result">Nenhum projeto selecionado.</p>
-      <button type="button" id="supabaseRefresh" class="btn-blue">ATUALIZAR PROJETOS</button>
-      <p id="supabaseStatus" class="result" aria-live="polite">Configure o acesso para carregar os projetos da sua conta.</p>
-    </details>
-    <details class="github-collapsible" id="supabaseSettings">
-      <summary>🔐 Configurar acesso protegido</summary>
-      <p class="github-monitor-note">Use um Personal Access Token do Supabase com o menor escopo disponível para consultar seus projetos. O token será armazenado pelo Android em armazenamento seguro, após confirmação por biometria ou credencial do aparelho. Não use uma chave sb_secret ou service_role.</p>
-      <label class="github-monitor-label" for="supabaseToken">Token de acesso pessoal do Supabase</label>
-      <input id="supabaseToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token de acesso pessoal">
-      <div class="github-token-actions">
-        <button type="button" id="supabaseSaveToken" class="btn-blue">SALVAR TOKEN</button>
-        <button type="button" id="supabaseRemoveToken" class="btn-red">REMOVER TOKEN</button>
-      </div>
-      <p id="supabaseCredentialStatus" class="result">Verificando armazenamento protegido...</p>
-    </details>
-  </div>
-</div>
-
-<div class="section">
-  <h2>Integração com MacroDroid</h2>
-  <div class="panel">
-    <h3>🔗 Comunicação bidirecional</h3>
-    <p id="macroDroidStatus">Disponível após atualizar o APK</p>
-    <p>Receba comandos do MacroDroid e envie eventos do AUTO.</p>
-    <button class="btn-blue" onclick="AUTO.macroDroid.testConnection()">TESTAR CONEXÃO</button>
-  </div>
-</div>
-
-<div class="section">
-  <h2>Central de automações</h2>
-  <div class="panel">
-    <h3>⚙️ Gerenciador de tarefas</h3>
-    <p>Central para configurar e executar automações.</p>
-    <button class="btn-red" disabled>NÃO CONFIGURADO</button>
-  </div>
-  <div class="panel auto-ai-panel">
-    <div class="auto-ai-heading">
-      <div>
-        <h3>🤖 Assistente inteligente local</h3>
-        <p>Comandos no próprio aparelho • sem API • sem mensalidade</p>
-      </div>
-      <span class="auto-ai-free">GRATUITO</span>
-    </div>
-    <div id="autoAiMessages" class="auto-ai-messages" aria-live="polite"></div>
-    <div class="auto-ai-prompts">
-      <button type="button" data-auto-ai-prompt="Consulte a bateria">BATERIA</button>
-      <button type="button" data-auto-ai-prompt="Faça um diagnóstico do celular">DIAGNÓSTICO</button>
-      <button type="button" data-auto-ai-prompt="Verifique a conexão">CONEXÃO</button>
-      <button type="button" data-auto-ai-prompt="Teste a conexão com o MacroDroid">MACRODROID</button>
-      <button type="button" data-auto-ai-prompt="Ajuda">AJUDA</button>
-    </div>
-    <form id="autoAiForm" class="auto-ai-form">
-      <input id="autoAiInput" type="text" maxlength="300" autocomplete="off" placeholder="Digite o que deseja fazer..." aria-label="Mensagem para o assistente" required>
-      <button id="autoAiSend" type="submit" class="btn-blue">ENVIAR</button>
-    </form>
-    <p class="auto-ai-disclaimer">Assistente local baseado em comandos e regras. Ainda não é um modelo generativo. Ações sensíveis pedem confirmação; automações criadas ficam salvas, mas desativadas até a próxima etapa.</p>
-  </div>
-  <div class="panel">
-    <h3>🔐 Permissões do dispositivo</h3>
-    <div class="log" id="permissions">
-      GPS: 🔴 Não autorizado
-      Notificações: 🔴 Desativadas
-    </div>
-  </div>
-</div>
-
-<div class="section">
-  <h2>Registro de atividades</h2>
-  <div class="log" id="activity">AUTO aguardando inicialização.</div>
-</div>
+<div data-auto-section="activity"></div>
 
 <footer>AUTO ANDROID • VERSÃO 1.2</footer>
 
@@ -369,6 +80,7 @@
 <script src="js/macrodroid.js"></script>
 <script src="js/assistant.js"></script>
   <script src="js/assistant-commands.js"></script>
+<script src="js/sections.js"></script>
 <script src="js/dashboard.js"></script>
 <script>
 (() => {
@@ -398,7 +110,14 @@
     }
   }
 
-  function boot() {
+  async function boot() {
+    try {
+      await window.AUTO.sections.load();
+    } catch (error) {
+      log("Não foi possível carregar todas as áreas do aplicativo.", "error");
+      return;
+    }
+
     log("Painel carregado.");
 
     window.AUTO?.analytics?.init();
