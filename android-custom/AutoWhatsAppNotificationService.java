@@ -2,9 +2,10 @@ package com.juliocezar.auto;
 
 import android.app.Notification;
 import android.content.Context;
+import android.os.Bundle;
+import android.os.Parcelable;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
-import android.os.Bundle;
 import android.text.TextUtils;
 
 import org.json.JSONArray;
@@ -27,8 +28,33 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
 
         Bundle extras = notification.extras;
         String title = clean(extras.getCharSequence(Notification.EXTRA_TITLE));
-        CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
 
+        // Algumas notificações usam o formato MessagingStyle do Android.
+        Parcelable[] messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+        boolean capturedMessagingStyle = false;
+        if (messages != null) {
+            int messageIndex = 0;
+            for (Parcelable parcelable : messages) {
+                if (!(parcelable instanceof Bundle)) {
+                    messageIndex++;
+                    continue;
+                }
+                Bundle message = (Bundle) parcelable;
+                String content = clean(message.getCharSequence("text"));
+                if (!TextUtils.isEmpty(content)) {
+                    String sender = clean(message.getCharSequence("sender"));
+                    String messageTitle = TextUtils.isEmpty(sender) ? title : sender;
+                    long messageTime = message.getLong("time", sbn.getPostTime());
+                    saveMessage(packageName, sbn.getKey(), messageTime,
+                        messageIndex, messageTitle, content);
+                    capturedMessagingStyle = true;
+                }
+                messageIndex++;
+            }
+        }
+        if (capturedMessagingStyle) return;
+
+        CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
         if (lines != null && lines.length > 0) {
             int lineIndex = 0;
             for (CharSequence line : lines) {
@@ -52,9 +78,9 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
         }
     }
 
-    private void saveMessage(String packageName, String notificationKey, long postedAt,
-                             int lineIndex, String title, String content) {
-        String id = packageName + ":" + notificationKey + ":" + postedAt + ":" + lineIndex;
+    private void saveMessage(String packageName, String notificationKey, long timestamp,
+                             int messageIndex, String title, String content) {
+        String id = packageName + ":" + notificationKey + ":" + timestamp + ":" + messageIndex;
         try {
             synchronized (AutoWhatsAppNotificationService.class) {
                 android.content.SharedPreferences prefs =
@@ -65,7 +91,7 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
                     .put("id", id)
                     .put("title", title)
                     .put("text", content)
-                    .put("timestamp", postedAt)
+                    .put("timestamp", timestamp)
                     .put("packageName", packageName)
                     .put("viewed", false));
 
