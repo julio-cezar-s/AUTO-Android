@@ -42,6 +42,7 @@ window.AUTO.device = {
         ? "Lanterna ligada."
         : "Lanterna desligada.";
 
+      window.AUTO.analytics?.capture("auto_flashlight_toggled", { enabled: Boolean(response.enabled) });
       window.AUTO.logs?.add(response.enabled ? "Lanterna ligada." : "Lanterna desligada.");
       return true;
     } catch (error) {
@@ -96,6 +97,7 @@ window.AUTO.device = {
       });
       const count = labels.filter(([key]) => response[key]?.available).length;
       if (result) result.textContent = lines.join("\n") + "\n\n" + count + " de " + labels.length + " sensores encontrados.";
+      window.AUTO.analytics?.capture("auto_sensors_checked", { available_count: count, total_count: labels.length });
       window.AUTO.logs?.add("Verificação de sensores concluída: " + count + " disponíveis.");
       return true;
     } catch (error) {
@@ -134,6 +136,7 @@ window.AUTO.device = {
         }
         if (button) button.textContent = "INICIAR MONITOR";
         if (result) result.textContent += "\\n\\nMonitor interrompido.";
+        window.AUTO.analytics?.capture("auto_sensor_monitor_stopped");
         window.AUTO.logs?.add("Monitor de sensores interrompido.");
         return true;
       }
@@ -158,6 +161,7 @@ window.AUTO.device = {
         result.dataset.sensorLines = "{}";
         result.textContent = "Monitor ativo: " + (response.count || "sensores") + " sensores. Movimente o aparelho ou aproxime a mão do sensor de proximidade.";
       }
+      window.AUTO.analytics?.capture("auto_sensor_monitor_started", { sensor_count: Number(response.count) || 0 });
       window.AUTO.logs?.add("Monitor de sensores iniciado.");
       return true;
     } catch (error) {
