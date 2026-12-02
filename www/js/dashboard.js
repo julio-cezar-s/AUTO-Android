@@ -126,6 +126,7 @@
     function showPage(id) {
       const selected = pageElements.get(id);
       if (!selected) return;
+      window.AUTO?.analytics?.capture("auto_dashboard_section_opened", { section: id });
       home.hidden = true;
       pages.hidden = false;
       pageElements.forEach((page) => { page.hidden = page !== selected; });
