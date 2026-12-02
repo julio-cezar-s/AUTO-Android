@@ -11,6 +11,7 @@ window.AUTO.sections = {
       "github",
       "diagnostics",
       "supabase",
+      "cloudflare",
       "macrodroid",
       "automation",
       "activity"
