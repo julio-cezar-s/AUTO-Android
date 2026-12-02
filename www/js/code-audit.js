@@ -103,7 +103,9 @@ window.AUTO.codeAudit = {
   scanHtml(path, source, treePaths, findings) {
     const refs = [
       ...Array.from(source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi), m => ({ value: m[1], kind: "script" })),
-      ...Array.from(source.matchAll(/<link\b[^>]*\bhref=["']([^"']+\.css(?:\?[^"']*)?)["']/gi), m => ({ value: m[1], kind: "estilo" }))
+      ...Array.from(source.matchAll(/<link\b[^>]*\bhref=["']([^"']+\.css(?:\?[^"']*)?)["']/gi), m => ({ value: m[1], kind: "estilo" })),
+      ...Array.from(source.matchAll(/<(?:img|source|audio|video|track|embed|input)\b[^>]*\bsrc=["']([^"']+)["']/gi), m => ({ value: m[1], kind: "mídia" })),
+      ...Array.from(source.matchAll(/<video\b[^>]*\bposter=["']([^"']+)["']/gi), m => ({ value: m[1], kind: "imagem de capa" }))
     ];
     refs.forEach(ref => {
       const value = ref.value.split("?")[0].split("#")[0];
