@@ -1,0 +1,27 @@
+<div class="section" id="supabaseIntegration">
+  <h2>Supabase • Projetos e banco de dados</h2>
+  <div class="panel github-monitor">
+    <h3>🟢 Selecionar projeto Supabase</h3>
+    <details class="github-collapsible" id="supabaseProjectPicker">
+      <summary>🗄️ Escolher projeto <span aria-hidden="true">▾</span></summary>
+      <label class="github-monitor-label" for="supabaseProjectSelect">Seus projetos Supabase</label>
+      <select id="supabaseProjectSelect" class="github-monitor-input" aria-label="Selecionar projeto Supabase" disabled>
+        <option value="">Salve o token e atualize a lista</option>
+      </select>
+      <p id="supabaseSelectedProject" class="result">Nenhum projeto selecionado.</p>
+      <button type="button" id="supabaseRefresh" class="btn-blue">ATUALIZAR PROJETOS</button>
+      <p id="supabaseStatus" class="result" aria-live="polite">Configure o acesso para carregar os projetos da sua conta.</p>
+    </details>
+    <details class="github-collapsible" id="supabaseSettings">
+      <summary>🔐 Configurar acesso protegido</summary>
+      <p class="github-monitor-note">Use um Personal Access Token do Supabase com o menor escopo disponível para consultar seus projetos. O token será armazenado pelo Android em armazenamento seguro, após confirmação por biometria ou credencial do aparelho. Não use uma chave sb_secret ou service_role.</p>
+      <label class="github-monitor-label" for="supabaseToken">Token de acesso pessoal do Supabase</label>
+      <input id="supabaseToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token de acesso pessoal">
+      <div class="github-token-actions">
+        <button type="button" id="supabaseSaveToken" class="btn-blue">SALVAR TOKEN</button>
+        <button type="button" id="supabaseRemoveToken" class="btn-red">REMOVER TOKEN</button>
+      </div>
+      <p id="supabaseCredentialStatus" class="result">Verificando armazenamento protegido...</p>
+    </details>
+  </div>
+</div>
