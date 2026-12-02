@@ -48,6 +48,11 @@
         nodes: [body.querySelector("#cloudflareIntegration")]
       },
       {
+        id: "whatsapp", icon: "💬", title: "WhatsApp",
+        description: "Abrir o WhatsApp, iniciar conversas e compartilhar conteúdo.",
+        nodes: [body.querySelector("#whatsappSection")]
+      },
+      {
         id: "device", icon: "📱", title: "Dispositivo",
         description: "GPS, bateria, notificações, vibração e conexão.",
         nodes: [deviceHeading, deviceGrid]
