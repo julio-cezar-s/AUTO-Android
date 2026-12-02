@@ -145,12 +145,14 @@ window.AUTO.diagnostics = {
 
       this.setText("diagnosticsAnalysis", notes.join(" "));
       if (status) status.textContent = "Atualizado agora • métricas locais do Android";
+      window.AUTO.analytics?.capture("auto_diagnostics_refreshed", { success: true });
       window.AUTO.logs?.add("Diagnóstico avançado do dispositivo atualizado.");
       return data;
     } catch (error) {
       const message = String(error?.message || "Falha ao consultar diagnóstico.");
       if (status) status.textContent = message;
       this.setText("diagnosticsAnalysis", "Não foi possível concluir a análise. " + message);
+      window.AUTO.analytics?.capture("auto_diagnostics_refreshed", { success: false });
       window.AUTO.logs?.add("Falha no diagnóstico do dispositivo.", "error");
       return null;
     } finally {
