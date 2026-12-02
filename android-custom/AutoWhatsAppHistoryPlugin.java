@@ -61,17 +61,19 @@ public class AutoWhatsAppHistoryPlugin extends Plugin {
             return;
         }
         try {
-            android.content.SharedPreferences prefs =
-                getContext().getSharedPreferences(PREFS, 0);
-            JSONArray current = new JSONArray(prefs.getString(KEY_ITEMS, "[]"));
-            JSONArray updated = new JSONArray();
-            for (int i = 0; i < current.length(); i++) {
-                JSONObject item = current.optJSONObject(i);
-                if (item == null) continue;
-                if (id.equals(item.optString("id"))) item.put("viewed", true);
-                updated.put(item);
+            synchronized (AutoWhatsAppNotificationService.class) {
+                android.content.SharedPreferences prefs =
+                    getContext().getSharedPreferences(PREFS, 0);
+                JSONArray current = new JSONArray(prefs.getString(KEY_ITEMS, "[]"));
+                JSONArray updated = new JSONArray();
+                for (int i = 0; i < current.length(); i++) {
+                    JSONObject item = current.optJSONObject(i);
+                    if (item == null) continue;
+                    if (id.equals(item.optString("id"))) item.put("viewed", true);
+                    updated.put(item);
+                }
+                prefs.edit().putString(KEY_ITEMS, updated.toString()).apply();
             }
-            prefs.edit().putString(KEY_ITEMS, updated.toString()).apply();
             call.resolve();
         } catch (Exception error) {
             call.reject("Não foi possível atualizar a mensagem.", error);
@@ -80,7 +82,9 @@ public class AutoWhatsAppHistoryPlugin extends Plugin {
 
     @PluginMethod
     public void clearMessages(PluginCall call) {
-        getContext().getSharedPreferences(PREFS, 0).edit().remove(KEY_ITEMS).apply();
+        synchronized (AutoWhatsAppNotificationService.class) {
+            getContext().getSharedPreferences(PREFS, 0).edit().remove(KEY_ITEMS).apply();
+        }
         call.resolve();
     }
 }

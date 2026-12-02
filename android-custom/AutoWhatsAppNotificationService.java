@@ -38,7 +38,7 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
         if (TextUtils.isEmpty(content)) return;
 
         long postedAt = sbn.getPostTime();
-        String id = packageName + ":" + sbn.getKey();
+        String id = packageName + ":" + sbn.getKey() + ":" + postedAt;
         try {
             synchronized (AutoWhatsAppNotificationService.class) {
                 android.content.SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
