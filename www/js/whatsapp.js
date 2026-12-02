@@ -57,8 +57,10 @@ window.AUTO.whatsapp = {
       return false;
     }
     try {
-      if (window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.Share?.share) {
-        await window.Capacitor.Plugins.Share.share({title:"Compartilhar pelo AUTO",text,dialogTitle:"Compartilhar conteúdo"});
+      const capacitor = window.AUTO?.nativePlugins?.Capacitor;
+      const sharePlugin = window.AUTO?.nativePlugins?.Share;
+      if (capacitor?.isNativePlatform?.() && typeof sharePlugin?.share === "function") {
+        await sharePlugin.share({title:"Compartilhar pelo AUTO",text,dialogTitle:"Compartilhar conteúdo"});
       } else if (navigator.share) {
         await navigator.share({title:"Compartilhar pelo AUTO",text});
       } else if (navigator.clipboard?.writeText) {
