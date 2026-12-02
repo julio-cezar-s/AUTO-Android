@@ -40,7 +40,37 @@
 
 <div data-auto-section="cloudflare"></div>
 
-<div data-auto-section="whatsapp"></div>
+<div class="section whatsapp-section" id="whatsappSection">
+  <h2>WhatsApp</h2>
+  <div class="whatsapp-hero">
+    <div class="whatsapp-mark">◉</div>
+    <div><h3>Central do WhatsApp</h3><p>Atalhos rápidos para abrir o aplicativo e iniciar conversas com segurança.</p></div>
+  </div>
+  <div class="panel whatsapp-panel">
+    <h3>📱 Abrir WhatsApp</h3>
+    <p>Abra o WhatsApp instalado no aparelho. Se não estiver instalado, o Android poderá oferecer uma alternativa compatível.</p>
+    <button class="whatsapp-button" type="button" onclick="AUTO.whatsapp.openApp()">ABRIR WHATSAPP</button>
+    <div class="result" id="whatsappStatus" aria-live="polite">Aguardando ação.</div>
+  </div>
+  <div class="panel whatsapp-panel">
+    <h3>💬 Iniciar conversa</h3>
+    <p>Informe o número com código do país, DDD e número, somente dígitos. Exemplo: 5511999999999.</p>
+    <label for="whatsappPhone">Número com DDI</label>
+    <input id="whatsappPhone" class="whatsapp-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="5511999999999" maxlength="15">
+    <label for="whatsappMessage">Mensagem (opcional)</label>
+    <textarea id="whatsappMessage" class="whatsapp-input whatsapp-message" rows="3" maxlength="2000" placeholder="Digite sua mensagem..."></textarea>
+    <button class="whatsapp-button" type="button" onclick="AUTO.whatsapp.startChat()">INICIAR CONVERSA</button>
+    <div class="result" id="whatsappChatStatus" aria-live="polite">A conversa será aberta no WhatsApp para você revisar e enviar.</div>
+  </div>
+  <div class="panel whatsapp-panel">
+    <h3>📤 Compartilhar</h3>
+    <p>Compartilhe um texto usando o seletor de aplicativos do Android.</p>
+    <textarea id="whatsappShareText" class="whatsapp-input whatsapp-message" rows="3" maxlength="2000" placeholder="Escreva o conteúdo que deseja compartilhar..."></textarea>
+    <button class="btn-blue" type="button" onclick="AUTO.whatsapp.shareText()">COMPARTILHAR CONTEÚDO</button>
+    <div class="result" id="whatsappShareStatus" aria-live="polite">O Android mostrará os aplicativos disponíveis para compartilhar.</div>
+  </div>
+  <div class="whatsapp-note"><strong>Privacidade:</strong> o AUTO não solicita sua senha, não lê suas conversas e não armazena mensagens ou contatos. O envio final sempre depende da sua confirmação no WhatsApp.</div>
+</div>
 
 <div data-auto-section="macrodroid"></div>
 
