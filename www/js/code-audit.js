@@ -63,9 +63,9 @@ window.AUTO.codeAudit = {
       { re: /\bnew\s+Function\s*\(/g, level: "warning", text: "Construção dinâmica de função; revise a necessidade e a origem do conteúdo." },
       { re: /\b(TODO|FIXME)\b/gi, level: "warning", text: "Comentário TODO/FIXME: tarefa ou correção pendente." },
       { re: /catch\s*\([^)]*\)\s*\{\s*\}/g, level: "warning", text: "Bloco catch vazio: uma falha pode estar sendo ignorada." },
-      { re: /\\.innerHTML\\s*\\+=|\\.innerHTML\\s*=|\\binsertAdjacentHTML\\s*\\(/g, level: "warning", text: "Manipulação de HTML: confirme que o conteúdo inserido é confiável ou sanitizado para evitar XSS." },
-      { re: /\\bdocument\\.write(?:ln)?\\s*\\(/g, level: "warning", text: "document.write pode sobrescrever o documento e introduzir riscos ao inserir conteúdo não confiável." },
-      { re: /\\bwindow\\.open\\s*\\(/g, level: "warning", text: "Abertura de janela: valide a URL e use proteção contra acesso à janela de origem quando aplicável." },
+      { re: /\.innerHTML\s*\+=|\.innerHTML\s*=|\binsertAdjacentHTML\s*\(/g, level: "warning", text: "Manipulação de HTML: confirme que o conteúdo inserido é confiável ou sanitizado para evitar XSS." },
+      { re: /\bdocument\.write(?:ln)?\s*\(/g, level: "warning", text: "document.write pode sobrescrever o documento e introduzir riscos ao inserir conteúdo não confiável." },
+      { re: /\bwindow\.open\s*\(/g, level: "warning", text: "Abertura de janela: valide a URL e use proteção contra acesso à janela de origem quando aplicável." },
       { re: /(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, level: "error", text: "Possível token de acesso escrito diretamente no arquivo. Revogue-o se for real." },
       { re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g, level: "error", text: "Possível chave privada incluída no código." }
     ];
