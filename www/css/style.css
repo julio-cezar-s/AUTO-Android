@@ -336,3 +336,9 @@ body.dashboard-section-open .status{margin-bottom:14px}
 @keyframes dashboard-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:360px){.dashboard-grid{gap:9px}.dashboard-card{min-height:124px;padding:13px 11px}.dashboard-card-title{font-size:13px}}
 @media(min-width:600px){.dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Métricas avançadas do diagnóstico */
+.diagnostic-details{grid-template-columns:repeat(2,minmax(0,1fr))}
+.diagnostic-details div{min-height:66px}
+.diagnostic-details strong{line-height:1.4}

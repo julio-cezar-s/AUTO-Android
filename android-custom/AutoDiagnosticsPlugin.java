@@ -2,9 +2,15 @@ package com.juliocezar.auto;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Debug;
+import android.os.Environment;
+import android.os.PowerManager;
 import android.os.StatFs;
+import android.os.SystemClock;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -31,12 +37,40 @@ public class AutoDiagnosticsPlugin extends Plugin {
             Debug.MemoryInfo appMemory = new Debug.MemoryInfo();
             Debug.getMemoryInfo(appMemory);
 
-            File dataDirectory = context.getFilesDir();
+            File dataDirectory = Environment.getDataDirectory();
             StatFs storage = new StatFs(dataDirectory.getAbsolutePath());
             long totalStorage = storage.getTotalBytes();
             long freeStorage = storage.getAvailableBytes();
 
-            IntentBattery battery = readBatteryTemperature(context);
+            Intent battery = context.registerReceiver(
+                null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            );
+
+            int batteryTemperature = -1;
+            int batteryLevel = -1;
+            int batteryHealth = -1;
+            int batteryStatus = -1;
+            int batteryPlugged = 0;
+            int batteryVoltage = -1;
+            if (battery != null) {
+                batteryTemperature = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+                int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                if (level >= 0 && scale > 0) batteryLevel = Math.round(level * 100f / scale);
+                batteryHealth = battery.getIntExtra(BatteryManager.EXTRA_HEALTH, -1);
+                batteryStatus = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                batteryPlugged = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+                batteryVoltage = battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
+            }
+
+            int thermalStatus = -1;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+                if (power != null) thermalStatus = power.getCurrentThermalStatus();
+            }
+
+            String[] abis = Build.SUPPORTED_ABIS;
+            String architecture = (abis != null && abis.length > 0) ? abis[0] : "Não informada";
 
             JSObject result = new JSObject();
             result.put("totalRamBytes", totalRam);
@@ -46,34 +80,22 @@ public class AutoDiagnosticsPlugin extends Plugin {
             result.put("appPssKb", appMemory.getTotalPss());
             result.put("totalStorageBytes", totalStorage);
             result.put("freeStorageBytes", freeStorage);
-            result.put("usedStorageBytes", Math.max(0L, totalStorage - freeStorage));
-            if (battery.temperatureCelsius >= 0) {
-                result.put("batteryTemperatureC", battery.temperatureCelsius);
-            } else {
-                result.put("batteryTemperatureC", (String) null);
-            }
+            result.put("batteryTemperatureC", batteryTemperature >= 0 ? batteryTemperature / 10.0 : (Object) null);
+            result.put("batteryLevelPercent", batteryLevel);
+            result.put("batteryHealth", batteryHealth);
+            result.put("batteryStatus", batteryStatus);
+            result.put("batteryPlugged", batteryPlugged);
+            result.put("batteryVoltageMv", batteryVoltage);
+            result.put("thermalStatus", thermalStatus);
+            result.put("uptimeMs", SystemClock.elapsedRealtime());
+            result.put("cpuCores", Runtime.getRuntime().availableProcessors());
+            result.put("cpuArchitecture", architecture);
+            result.put("appCpuTimeMs", android.os.Process.getElapsedCpuTime());
+            result.put("deviceModel", Build.MANUFACTURER + " " + Build.MODEL);
+            result.put("androidVersion", Build.VERSION.RELEASE);
             call.resolve(result);
         } catch (Exception error) {
             call.reject("Não foi possível consultar o diagnóstico do aparelho.", error);
         }
-    }
-
-    private IntentBattery readBatteryTemperature(Context context) {
-        try {
-            android.content.Intent intent = context.registerReceiver(
-                null, new android.content.IntentFilter(IntentBattery.ACTION_BATTERY_CHANGED)
-            );
-            if (intent == null) return new IntentBattery(-1);
-            int raw = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
-            return new IntentBattery(raw >= 0 ? raw / 10.0 : -1);
-        } catch (Exception error) {
-            return new IntentBattery(-1);
-        }
-    }
-
-    private static final class IntentBattery {
-        static final String ACTION_BATTERY_CHANGED = android.content.Intent.ACTION_BATTERY_CHANGED;
-        final double temperatureCelsius;
-        IntentBattery(double value) { temperatureCelsius = value; }
     }
 }
