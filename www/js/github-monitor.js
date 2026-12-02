@@ -3,23 +3,15 @@ window.AUTO = window.AUTO || {};
 window.AUTO.githubMonitor = {
   initialized: false,
   storageKey: "auto.githubMonitor.repository.v1",
+  branchStorageKey: "auto.githubMonitor.branch.v1",
+  owner: "julio-cezar-s",
   defaultRepository: "julio-cezar-s/AUTO-Android",
 
-  normalizeRepository(value) {
-    const text = String(value || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
-    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(text)) return null;
-    return text;
-  },
-
-  element(id) {
-    return document.getElementById(id);
-  },
-
+  element(id) { return document.getElementById(id); },
   setText(id, value) {
     const node = this.element(id);
     if (node) node.textContent = value;
   },
-
   async request(path) {
     const response = await fetch("https://api.github.com" + path, {
       headers: { "Accept": "application/vnd.github+json" },
@@ -30,19 +22,15 @@ window.AUTO.githubMonitor = {
       const when = reset ? new Date(Number(reset) * 1000).toLocaleTimeString("pt-BR") : "";
       throw new Error("Limite temporário de consultas públicas do GitHub atingido." + (when ? " Tente novamente após " + when + "." : ""));
     }
-    if (response.status === 404) {
-      throw new Error("Repositório não encontrado ou privado. Esta versão consulta repositórios públicos, sem token.");
-    }
+    if (response.status === 404) throw new Error("Repositório ou branch não encontrado. Repositórios privados exigem autenticação.");
     if (!response.ok) throw new Error("GitHub respondeu com HTTP " + response.status + ".");
     return response.json();
   },
-
   formatDate(value) {
     if (!value) return "Data indisponível";
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "Data indisponível" : date.toLocaleString("pt-BR");
   },
-
   statusLabel(run) {
     if (run.status !== "completed") return "EM EXECUÇÃO";
     if (run.conclusion === "success") return "SUCESSO";
@@ -50,7 +38,70 @@ window.AUTO.githubMonitor = {
     if (run.conclusion === "cancelled") return "CANCELADO";
     return String(run.conclusion || "CONCLUÍDO").toUpperCase();
   },
-
+  repositoryName(fullName) { return String(fullName || "").split("/").pop(); },
+  async loadRepositories() {
+    const select = this.element("githubRepository");
+    const status = this.element("githubMonitorStatus");
+    if (!select) return;
+    select.disabled = true;
+    if (status) status.textContent = "Carregando seus repositórios públicos...";
+    try {
+      const repos = await this.request("/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=updated&per_page=100");
+      const saved = localStorage.getItem(this.storageKey) || this.defaultRepository;
+      select.replaceChildren();
+      repos.forEach(repo => {
+        const option = document.createElement("option");
+        option.value = repo.full_name;
+        option.textContent = repo.name + (repo.archived ? " (arquivado)" : "");
+        select.appendChild(option);
+      });
+      if (!repos.length) throw new Error("Nenhum repositório público encontrado nesta conta.");
+      select.value = repos.some(repo => repo.full_name.toLowerCase() === saved.toLowerCase()) ? saved : (repos[0].full_name);
+      localStorage.setItem(this.storageKey, select.value);
+      if (status) status.textContent = repos.length + " repositórios públicos encontrados. Escolha um projeto.";
+      return repos;
+    } catch (error) {
+      if (status) status.textContent = "Não foi possível carregar a lista: " + (error.message || error);
+      throw error;
+    } finally {
+      select.disabled = false;
+    }
+  },
+  async loadBranches(repository, preferredBranch) {
+    const select = this.element("githubBranch");
+    if (!select) return;
+    select.disabled = true;
+    select.replaceChildren();
+    const loading = document.createElement("option");
+    loading.textContent = "Carregando branches...";
+    loading.value = "";
+    select.appendChild(loading);
+    try {
+      const branches = await this.request("/repos/" + repository.split("/").map(encodeURIComponent).join("/") + "/branches?per_page=100");
+      select.replaceChildren();
+      branches.forEach(branch => {
+        const option = document.createElement("option");
+        option.value = branch.name;
+        option.textContent = branch.name;
+        select.appendChild(option);
+      });
+      if (!branches.length) throw new Error("Nenhuma branch encontrada.");
+      const saved = preferredBranch || localStorage.getItem(this.branchStorageKey);
+      select.value = branches.some(branch => branch.name === saved) ? saved : branches[0].name;
+      select.disabled = false;
+      return select.value;
+    } catch (error) {
+      select.replaceChildren();
+      const option = document.createElement("option");
+      option.textContent = "Não foi possível carregar";
+      option.value = "";
+      select.appendChild(option);
+      this.setText("githubMonitorStatus", "Erro ao carregar branches: " + (error.message || error));
+      throw error;
+    } finally {
+      if (select.options.length && select.options[0].value !== "") select.disabled = false;
+    }
+  },
   addLink(container, label, url) {
     const link = document.createElement("a");
     link.href = url;
@@ -59,15 +110,11 @@ window.AUTO.githubMonitor = {
     link.textContent = label;
     container.appendChild(link);
   },
-
   renderRuns(runs) {
     const list = this.element("githubRuns");
     if (!list) return;
     list.replaceChildren();
-    if (!runs.length) {
-      list.textContent = "Nenhuma compilação encontrada neste repositório.";
-      return;
-    }
+    if (!runs.length) { list.textContent = "Nenhuma compilação encontrada nesta branch."; return; }
     runs.forEach(run => {
       const item = document.createElement("div");
       item.className = "github-monitor-item";
@@ -84,15 +131,11 @@ window.AUTO.githubMonitor = {
       list.appendChild(item);
     });
   },
-
   renderReleases(releases) {
     const list = this.element("githubReleases");
     if (!list) return;
     list.replaceChildren();
-    if (!releases.length) {
-      list.textContent = "Nenhuma publicação encontrada.";
-      return;
-    }
+    if (!releases.length) { list.textContent = "Nenhuma publicação encontrada."; return; }
     releases.slice(0, 3).forEach(release => {
       const item = document.createElement("div");
       item.className = "github-monitor-item";
@@ -109,75 +152,92 @@ window.AUTO.githubMonitor = {
       list.appendChild(item);
     });
   },
-
+  renderCommits(commits) {
+    const list = this.element("githubCommits");
+    if (!list) return;
+    list.replaceChildren();
+    if (!commits.length) { list.textContent = "Nenhum commit encontrado nesta branch."; return; }
+    commits.forEach(commit => {
+      const item = document.createElement("div");
+      item.className = "github-monitor-item";
+      const title = document.createElement("strong");
+      title.textContent = String(commit.commit?.message || "Commit sem mensagem").split("\n")[0];
+      const details = document.createElement("span");
+      details.textContent = (commit.commit?.author?.name || "Autor desconhecido") + " • " + this.formatDate(commit.commit?.author?.date) + " • " + String(commit.sha || "").slice(0, 7);
+      const link = document.createElement("a");
+      link.href = commit.html_url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "ABRIR COMMIT";
+      item.append(title, details, link);
+      list.appendChild(item);
+    });
+  },
   async refresh() {
-    const input = this.element("githubRepository");
+    const select = this.element("githubRepository");
+    const branchSelect = this.element("githubBranch");
     const button = this.element("githubRefresh");
     const status = this.element("githubMonitorStatus");
-    const repository = this.normalizeRepository(input?.value || this.defaultRepository);
-    if (!repository) {
-      if (status) status.textContent = "Informe no formato usuario/repositorio.";
-      return null;
-    }
-
-    if (button) {
-      button.disabled = true;
-      button.textContent = "CONSULTANDO...";
-    }
-    if (status) status.textContent = "Consultando informações públicas do GitHub...";
+    const repository = select?.value;
+    const branch = branchSelect?.value;
+    if (!repository) { if (status) status.textContent = "Escolha um repositório."; return null; }
+    if (button) { button.disabled = true; button.textContent = "CONSULTANDO..."; }
+    if (status) status.textContent = "Consultando repositório, branch, commits e compilações...";
     try {
       const encoded = repository.split("/").map(encodeURIComponent).join("/");
+      const branchQuery = branch ? "&branch=" + encodeURIComponent(branch) : "";
       const [details, runs, releases, commits] = await Promise.all([
         this.request("/repos/" + encoded),
-        this.request("/repos/" + encoded + "/actions/runs?per_page=5"),
+        this.request("/repos/" + encoded + "/actions/runs?per_page=5" + branchQuery),
         this.request("/repos/" + encoded + "/releases?per_page=3"),
-        this.request("/repos/" + encoded + "/commits?per_page=1")
+        this.request("/repos/" + encoded + "/commits?sha=" + encodeURIComponent(branch || "HEAD") + "&per_page=10")
       ]);
-
-      if (input) input.value = repository;
-      try { localStorage.setItem(this.storageKey, repository); } catch (_) {}
-
+      localStorage.setItem(this.storageKey, repository);
+      if (branch) localStorage.setItem(this.branchStorageKey, branch);
       this.setText("githubRepoName", details.full_name || repository);
       this.setText("githubRepoDescription", details.description || "Sem descrição cadastrada.");
-      this.setText("githubRepoBranch", "Branch principal: " + (details.default_branch || "não informada"));
+      this.setText("githubRepoBranch", "Branch principal: " + (details.default_branch || "não informada") + " • Selecionada: " + (branch || "—"));
       this.setText("githubRepoVisibility", details.private ? "Privado" : "Público");
-      this.setText("githubRepoStars", String(details.stargazers_count ?? "—"));
+      this.setText("githubRepoStars", String(details.stargazers_count ?? "—") + " estrelas");
       this.setText("githubRepoUpdated", "Atualizado: " + this.formatDate(details.updated_at));
-      const latestCommit = commits[0];
-      this.setText("githubRepoCommit", latestCommit
-        ? "Último commit: " + String(latestCommit.commit?.message || "").split("\n")[0] + " • " + this.formatDate(latestCommit.commit?.author?.date)
-        : "Último commit indisponível");
-
       this.renderRuns(Array.isArray(runs.workflow_runs) ? runs.workflow_runs : []);
       this.renderReleases(Array.isArray(releases) ? releases : []);
-      if (status) status.textContent = "Consulta concluída • dados públicos do GitHub • atualização manual";
-      window.AUTO.logs?.add("Monitoramento GitHub atualizado: " + repository);
-      return { repository, details, runs: runs.workflow_runs || [], releases };
+      this.renderCommits(Array.isArray(commits) ? commits : []);
+      if (status) status.textContent = "Consulta concluída • " + repository + " • branch " + (branch || "padrão");
+      window.AUTO.logs?.add("Monitoramento GitHub atualizado: " + repository + " (" + branch + ")");
+      return { repository, branch, details, runs: runs.workflow_runs || [], releases, commits };
     } catch (error) {
       const message = String(error?.message || "Não foi possível consultar o GitHub.");
       if (status) status.textContent = message;
       window.AUTO.logs?.add("Falha no monitoramento GitHub: " + message, "error");
       return null;
     } finally {
-      if (button) {
-        button.disabled = false;
-        button.textContent = "ATUALIZAR GITHUB";
-      }
+      if (button) { button.disabled = false; button.textContent = "ATUALIZAR GITHUB"; }
     }
   },
-
-  init() {
+  async selectRepository() {
+    const repository = this.element("githubRepository")?.value;
+    if (!repository) return;
+    try {
+      await this.loadBranches(repository, null);
+      await this.refresh();
+    } catch (_) {}
+  },
+  async selectBranch() { await this.refresh(); },
+  async init() {
     if (this.initialized) return;
     this.initialized = true;
-    const input = this.element("githubRepository");
+    const select = this.element("githubRepository");
+    const branch = this.element("githubBranch");
     const button = this.element("githubRefresh");
-    try {
-      const saved = localStorage.getItem(this.storageKey);
-      if (input) input.value = this.normalizeRepository(saved) || this.defaultRepository;
-    } catch (_) {
-      if (input) input.value = this.defaultRepository;
-    }
+    if (select) select.addEventListener("change", () => this.selectRepository());
+    if (branch) branch.addEventListener("change", () => this.selectBranch());
     if (button) button.addEventListener("click", () => this.refresh());
-    this.setText("githubMonitorStatus", "Pronto para consultar um repositório público.");
+    try {
+      await this.loadRepositories();
+      const repository = select?.value || this.defaultRepository;
+      const selectedBranch = await this.loadBranches(repository);
+      await this.refresh();
+    } catch (_) {}
   }
 };
