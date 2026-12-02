@@ -73,6 +73,33 @@
 </div>
 
 
+
+<div class="section" id="githubMonitor">
+  <h2>GitHub • Projetos e compilações</h2>
+  <div class="panel github-monitor">
+    <h3>🐙 Monitoramento de repositório</h3>
+    <p>Consulte repositórios públicos, commits recentes, GitHub Actions e publicações. Sem token, sem API paga e sem permissão para modificar arquivos.</p>
+    <label class="github-monitor-label" for="githubRepository">Repositório (usuário/nome)</label>
+    <input id="githubRepository" class="github-monitor-input" type="text" maxlength="160" autocapitalize="off" spellcheck="false" placeholder="usuario/repositorio">
+    <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
+    <p id="githubMonitorStatus" class="result">Aguardando consulta.</p>
+    <div class="github-repo-summary">
+      <strong id="githubRepoName">AUTO-Android</strong>
+      <span id="githubRepoDescription">Informações do repositório aparecerão aqui.</span>
+      <span id="githubRepoBranch">Branch principal: —</span>
+      <span id="githubRepoVisibility">—</span>
+      <span id="githubRepoStars">—</span>
+      <span id="githubRepoUpdated">—</span>
+      <span id="githubRepoCommit">—</span>
+    </div>
+    <h3 class="github-monitor-subtitle">Últimas compilações</h3>
+    <div id="githubRuns" class="github-monitor-list">Toque em atualizar para consultar.</div>
+    <h3 class="github-monitor-subtitle">Últimas publicações</h3>
+    <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
+    <p class="github-monitor-note">Esta primeira versão consulta apenas repositórios públicos. O GitHub permite consultas sem login com uma cota limitada; por isso, a atualização é manual. Repositórios privados e dados de faturamento exigirão autenticação segura em uma etapa posterior.</p>
+  </div>
+</div>
+
 <div class="section" id="autoIntelligence">
   <h2>AUTO Intelligence • Diagnóstico</h2>
   <div class="panel auto-diagnostics">
@@ -168,6 +195,7 @@
 <script src="js/permissions.js"></script>
 <script src="js/device.js"></script>
 <script src="js/diagnostics.js"></script>
+<script src="js/github-monitor.js"></script>
 <script src="js/automations.js"></script>
 <script src="js/capacitor-plugins.js"></script>
 <script src="js/notifications.js"></script>
@@ -207,6 +235,7 @@
     initializeModule("status");
     initializeModule("device");
     initializeModule("diagnostics");
+    initializeModule("githubMonitor");
     initializeModule("automations");
     initializeModule("notifications");
     initializeModule("permissions", "updateDisplay");
