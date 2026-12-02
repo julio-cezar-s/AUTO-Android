@@ -126,6 +126,18 @@
       <p id="githubUploadStatus" class="result" aria-live="polite">Nenhum arquivo selecionado.</p>
       <div id="githubUploadPreview" class="github-monitor-list">A revisão dos arquivos aparecerá aqui.</div>
     </details>
+
+    <details class="github-collapsible" id="githubSecureManager">
+      <summary>🔐 Credencial GitHub protegida por biometria</summary>
+      <p class="github-monitor-note">Use um token fine-grained limitado somente ao repositório necessário, com Contents: Read and write e Metadata: Read-only. O token é criptografado pelo Android Keystore; o AUTO não oferece uma função para ler ou exibir o token salvo.</p>
+      <label class="github-monitor-label" for="githubSecureToken">Token fine-grained</label>
+      <input id="githubSecureToken" class="github-monitor-input" type="password" autocomplete="new-password" placeholder="Cole o token para protegê-lo">
+      <div class="github-token-actions">
+        <button type="button" id="githubSecureSave" class="btn-blue">PROTEGER COM BIOMETRIA</button>
+        <button type="button" id="githubSecureRemove" class="btn-red">REMOVER CREDENCIAL</button>
+      </div>
+      <p id="githubSecureStatus" class="result" aria-live="polite">Verificando armazenamento seguro...</p>
+    </details>
     <div id="githubCommitsModal" class="github-commits-modal" hidden aria-hidden="true">
       <div class="github-commits-backdrop" data-close-github-commits></div>
       <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubCommitsTitle">
@@ -268,6 +280,7 @@
 <script src="js/github-monitor.js"></script>
 <script src="js/github-files.js"></script>
 <script src="js/github-upload.js"></script>
+<script src="js/github-secure.js"></script>
 <script src="js/automations.js"></script>
 <script src="js/capacitor-plugins.js"></script>
 <script src="js/notifications.js"></script>
@@ -310,6 +323,7 @@
     initializeModule("githubMonitor");
     initializeModule("githubFiles");
     initializeModule("githubUpload");
+    initializeModule("githubSecure");
     initializeModule("automations");
     initializeModule("notifications");
     initializeModule("permissions", "updateDisplay");

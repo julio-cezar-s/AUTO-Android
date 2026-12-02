@@ -20,3 +20,5 @@ window.AUTO.nativePlugins.SecureStorage = SecureStorage;
 window.AUTO.nativePlugins.BiometricAuth = BiometricAuth;
 window.AUTO.nativePlugins.AutoMacroBridge = registerPlugin("AutoMacroBridge");
 window.AUTO.nativePlugins.AutoDiagnostics = registerPlugin("AutoDiagnostics");
+
+window.AUTO.nativePlugins.AutoGitHub = registerPlugin("AutoGitHub");

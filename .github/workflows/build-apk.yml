@@ -163,6 +163,49 @@ jobs:
           print("Plugin AutoDiagnostics instalado e registrado.")
           PY
 
+
+      - name: Instalar armazenamento seguro do GitHub com biometria
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("android")
+          source = Path("android-custom/AutoGitHubPlugin.java")
+          if not source.is_file():
+              raise SystemExit("Plugin AutoGitHub não encontrado.")
+          main_files = list((root / "app/src/main/java").rglob("MainActivity.java"))
+          if len(main_files) != 1:
+              raise SystemExit(f"Esperava uma MainActivity.java; encontrei {len(main_files)}.")
+          main = main_files[0]
+          content = main.read_text(encoding="utf-8")
+          match = re.search(r"^package\\s+([\\w.]+)\\s*;", content, re.M)
+          if not match:
+              raise SystemExit("Pacote da MainActivity não identificado.")
+          package_name = match.group(1)
+          plugin = source.read_text(encoding="utf-8")
+          plugin = re.sub(r"^package\\s+[\\w.]+\\s*;", f"package {package_name};", plugin, count=1, flags=re.M)
+          (main.parent / "AutoGitHubPlugin.java").write_text(plugin, encoding="utf-8")
+          registration = "registerPlugin(AutoGitHubPlugin.class);"
+          if registration not in content:
+              anchor = "registerPlugin(AutoDiagnosticsPlugin.class);"
+              if anchor not in content:
+                  raise SystemExit("Registro do AutoDiagnostics não encontrado.")
+              content = content.replace(anchor, anchor + "\\n        " + registration, 1)
+              main.write_text(content, encoding="utf-8")
+
+          gradle = root / "app/build.gradle"
+          build = gradle.read_text(encoding="utf-8")
+          if "androidx.biometric:biometric:" not in build:
+              match = re.search(r"dependencies\\s*\\{", build)
+              if not match:
+                  raise SystemExit("Bloco dependencies não encontrado em app/build.gradle.")
+              build = build[:match.end()] + '\\n    implementation "androidx.biometric:biometric:1.1.0"' + build[match.end():]
+              gradle.write_text(build, encoding="utf-8")
+          print("AutoGitHub registrado; dependência AndroidX Biometric configurada.")
+          PY
+
       - name: Declarar permissões de localização no Android
         run: |
           set -euo pipefail
