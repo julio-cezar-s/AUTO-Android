@@ -82,7 +82,7 @@ window.AUTO.whatsapp = {
   async openNotificationSettings() {
     const plugin = this.nativeHistory();
     if (!plugin) {
-      this.setStatus("whatsappHistoryStatus", "Este recurso exige a versão Android instalada do AUTO.", "error");
+      this.setStatus("whatsappHistoryStatus", "O histórico automático de notificações está temporariamente indisponível nesta versão do AUTO, para evitar a permissão sensível bloqueada pelo Play Protect.", "error");
       return false;
     }
     const accepted = window.confirm(
@@ -128,7 +128,7 @@ window.AUTO.whatsapp = {
       permissionLabel.classList.toggle("is-enabled", permission);
     }
     if (!plugin) {
-      this.setStatus("whatsappHistoryStatus", "Integração nativa indisponível. Instale a versão Android do AUTO.", "error");
+      this.setStatus("whatsappHistoryStatus", "O histórico automático de notificações está desativado nesta versão do AUTO. As demais funções do WhatsApp continuam disponíveis.", "info");
       this.history = [];
       this.renderHistory();
       return false;
