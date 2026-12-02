@@ -1,0 +1,28 @@
+<div class="section" id="cloudflareIntegration">
+  <h2>Cloudflare • Painel de consulta</h2>
+  <div class="panel cloudflare-panel">
+    <div class="cloudflare-heading">
+      <h3>☁️ Conta Cloudflare</h3>
+      <span class="cloudflare-readonly">SOMENTE LEITURA</span>
+    </div>
+    <p>Conecte sua conta para consultar informações. O AUTO não terá funções para alterar, publicar ou excluir recursos.</p>
+    <div class="cloudflare-summary">
+      <div><span>Conexão</span><strong id="cloudflareConnection">Não conectada</strong></div>
+      <div><span>Contas encontradas</span><strong id="cloudflareAccountCount">—</strong></div>
+    </div>
+    <button type="button" id="cloudflareRefresh" class="btn-blue">CONECTAR / ATUALIZAR</button>
+    <p id="cloudflareStatus" class="result" aria-live="polite">Configure um API Token de leitura para começar.</p>
+    <details class="github-collapsible" id="cloudflareSettings">
+      <summary>🔐 Configurar acesso protegido</summary>
+      <p class="github-monitor-note">Crie um API Token na Cloudflare com permissões somente de leitura. Não use Global API Key. O token será guardado no armazenamento seguro do Android e protegido por biometria ou credencial do aparelho.</p>
+      <label class="github-monitor-label" for="cloudflareToken">API Token Cloudflare</label>
+      <input id="cloudflareToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu API Token">
+      <div class="github-token-actions">
+        <button type="button" id="cloudflareSaveToken" class="btn-blue">SALVAR TOKEN</button>
+        <button type="button" id="cloudflareRemoveToken" class="btn-red">REMOVER TOKEN</button>
+      </div>
+      <p id="cloudflareCredentialStatus" class="result">Verificando armazenamento protegido...</p>
+    </details>
+    <div id="cloudflareAccounts" class="cloudflare-list" hidden></div>
+  </div>
+</div>
