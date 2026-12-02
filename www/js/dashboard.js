@@ -50,7 +50,7 @@
       {
         id: "whatsapp", icon: "💬", title: "WhatsApp",
         description: "Abrir o WhatsApp, iniciar conversas e compartilhar conteúdo.",
-        nodes: [body.querySelector("#whatsappSection")]
+        nodes: [findSection("WhatsApp")]
       },
       {
         id: "device", icon: "📱", title: "Dispositivo",
