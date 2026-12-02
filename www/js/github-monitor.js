@@ -295,7 +295,13 @@ window.AUTO.githubMonitor = {
     const list = this.element("githubRuns");
     if (!list) return;
     list.replaceChildren();
-    if (!runs.length) { list.textContent = "Nenhuma compilação encontrada nesta branch."; return; }
+    if (!runs.length) {
+      list.textContent = "Nenhuma compilação encontrada.";
+      this.setText("githubLastBuild", "Última compilação: —");
+      return;
+    }
+    const latest = runs[0];
+    this.setText("githubLastBuild", "Última compilação: #" + latest.run_number + " • " + this.statusLabel(latest) + " • " + this.formatDate(latest.updated_at));
     runs.forEach(run => {
       const item = document.createElement("div");
       item.className = "github-monitor-item";
@@ -338,7 +344,7 @@ window.AUTO.githubMonitor = {
     if (!list) return;
     list.replaceChildren();
     if (!commits.length) { list.textContent = "Nenhum commit encontrado nesta branch."; return; }
-    commits.forEach(commit => {
+    commits.slice(0, 10).forEach(commit => {
       const item = document.createElement("div");
       item.className = "github-monitor-item";
       const title = document.createElement("strong");
@@ -373,13 +379,28 @@ window.AUTO.githubMonitor = {
       if (status) status.textContent = "Falha na consulta.";
     }
   },
-  async openCommits() {
-    const modal = this.element("githubCommitsModal");
-    const repository = this.element("githubRepository")?.value;
-    if (!modal || !repository) return;
+  openModal(id) {
+    const modal = this.element(id);
+    if (!modal) return;
     modal.hidden = false;
     modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("github-modal-open");
+  },
+  closeModal(id) {
+    const modal = this.element(id);
+    if (!modal) return;
+    modal.hidden = true;
+    modal.setAttribute("aria-hidden", "true");
+    const anotherOpen = ["githubCommitsModal", "githubRunsModal"].some(modalId => {
+      const node = this.element(modalId);
+      return node && !node.hidden;
+    });
+    if (!anotherOpen) document.body.classList.remove("github-modal-open");
+  },
+  async openCommits() {
+    const repository = this.element("githubRepository")?.value;
+    if (!repository) return;
+    this.openModal("githubCommitsModal");
     const list = this.element("githubCommits");
     if (list) list.textContent = "Carregando branches...";
     try {
@@ -390,12 +411,8 @@ window.AUTO.githubMonitor = {
       if (list) list.textContent = "Não foi possível carregar as branches. Verifique a conexão e tente novamente.";
     }
   },
-  closeCommits() {
-    const modal = this.element("githubCommitsModal");
-    if (!modal) return;
-    modal.hidden = true;
-    modal.setAttribute("aria-hidden", "true");
-    document.body.classList.remove("github-modal-open");
+  openRuns() {
+    this.openModal("githubRunsModal");
   },
   async refresh() {
     const select = this.element("githubRepository");
@@ -469,7 +486,10 @@ window.AUTO.githubMonitor = {
     const button = this.element("githubRefresh");
     const openButton = this.element("githubOpenCommits");
     const closeButton = this.element("githubCloseCommits");
-    const modal = this.element("githubCommitsModal");
+    const commitsModal = this.element("githubCommitsModal");
+    const openRunsButton = this.element("githubOpenRuns");
+    const closeRunsButton = this.element("githubCloseRuns");
+    const runsModal = this.element("githubRunsModal");
     const tokenInput = this.element("githubToken");
     const tokenButton = this.element("githubSaveToken");
     const tokenRemoveButton = this.element("githubRemoveToken");
@@ -494,11 +514,22 @@ window.AUTO.githubMonitor = {
     if (branch) branch.addEventListener("change", () => this.selectBranch());
     if (button) button.addEventListener("click", () => this.refresh());
     if (openButton) openButton.addEventListener("click", () => this.openCommits());
-    if (closeButton) closeButton.addEventListener("click", () => this.closeCommits());
-    if (modal) {
-      modal.querySelectorAll("[data-close-github-commits]").forEach(node => node.addEventListener("click", () => this.closeCommits()));
-      document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) this.closeCommits(); });
+    if (closeButton) closeButton.addEventListener("click", () => this.closeModal("githubCommitsModal"));
+    if (openRunsButton) openRunsButton.addEventListener("click", () => this.openRuns());
+    if (closeRunsButton) closeRunsButton.addEventListener("click", () => this.closeModal("githubRunsModal"));
+    if (commitsModal) {
+      commitsModal.querySelectorAll("[data-close-github-commits]").forEach(node => node.addEventListener("click", () => this.closeModal("githubCommitsModal")));
     }
+    if (runsModal) {
+      runsModal.querySelectorAll("[data-close-github-modal]").forEach(node => node.addEventListener("click", () => this.closeModal("githubRunsModal")));
+    }
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      ["githubCommitsModal", "githubRunsModal"].forEach(id => {
+        const modal = this.element(id);
+        if (modal && !modal.hidden) this.closeModal(id);
+      });
+    });
     await this.initTokenStorage();
     this.restoreCachedRepositories();
     const repository = select?.value || localStorage.getItem(this.storageKey) || this.defaultRepository;

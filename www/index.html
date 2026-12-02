@@ -79,19 +79,24 @@
   <h2>GitHub • Projetos e compilações</h2>
   <div class="panel github-monitor">
     <h3>🐙 Monitoramento de repositório</h3>
-    <p>Consulte repositórios públicos, commits recentes, GitHub Actions e publicações. Sem token, sem API paga e sem permissão para modificar arquivos.</p>
     <label class="github-monitor-label" for="githubRepository">Escolha um repositório</label>
     <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
       <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
     </select>
-    <label class="github-monitor-label" for="githubToken">Token opcional do GitHub</label>
-    <input id="githubToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token fine-grained">
-    <div class="github-token-actions">
-      <button type="button" id="githubSaveToken" class="btn-blue">SALVAR TOKEN</button>
-      <button type="button" id="githubRemoveToken" class="btn-red" hidden>REMOVER TOKEN</button>
-    </div>
-    <p id="githubTokenStatus" class="result">Campo vazio não altera o token salvo. No Android, ele fica protegido pelo Android Keystore.</p>
-    <button type="button" id="githubOpenCommits" class="btn-blue">VER BRANCHES E COMMITS</button>
+    <p id="githubLastBuild" class="result">Última compilação: —</p>
+    <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
+    <button type="button" id="githubOpenCommits" class="btn-blue">VER COMMITS</button>
+    <button type="button" id="githubOpenRuns" class="btn-blue">VER COMPILAÇÕES E PUBLICAÇÕES</button>
+    <details class="github-collapsible">
+      <summary>🔑 Token do GitHub</summary>
+      <label class="github-monitor-label" for="githubToken">Token opcional do GitHub</label>
+      <input id="githubToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token fine-grained">
+      <div class="github-token-actions">
+        <button type="button" id="githubSaveToken" class="btn-blue">SALVAR TOKEN</button>
+        <button type="button" id="githubRemoveToken" class="btn-red" hidden>REMOVER TOKEN</button>
+      </div>
+      <p id="githubTokenStatus" class="result">Campo vazio não altera o token salvo. No Android, ele fica protegido pelo Android Keystore.</p>
+    </details>
     <div id="githubCommitsModal" class="github-commits-modal" hidden aria-hidden="true">
       <div class="github-commits-backdrop" data-close-github-commits></div>
       <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubCommitsTitle">
@@ -107,21 +112,32 @@
         <div id="githubCommits" class="github-monitor-list">Selecione uma branch para ver os commits.</div>
       </section>
     </div>
-    <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
-    <p id="githubMonitorStatus" class="result">Aguardando consulta.</p>
-    <div class="github-repo-summary">
-      <strong id="githubRepoName">AUTO-Android</strong>
-      <span id="githubRepoDescription">Informações do repositório aparecerão aqui.</span>
-      <span id="githubRepoBranch">Branch principal: —</span>
-      <span id="githubRepoVisibility">—</span>
-      <span id="githubRepoStars">—</span>
-      <span id="githubRepoUpdated">—</span>
+    <p id="githubMonitorStatus" class="result" aria-live="polite">Aguardando consulta.</p>
+    <details class="github-collapsible">
+      <summary>ℹ️ Detalhes do repositório</summary>
+      <div class="github-repo-summary">
+        <strong id="githubRepoName">AUTO-Android</strong>
+        <span id="githubRepoDescription">Informações do repositório aparecerão aqui.</span>
+        <span id="githubRepoBranch">Branch principal: —</span>
+        <span id="githubRepoVisibility">—</span>
+        <span id="githubRepoStars">—</span>
+        <span id="githubRepoUpdated">—</span>
+      </div>
+      <p class="github-monitor-note">A lista mostra os repositórios públicos desta conta. Repositórios privados exigem uma conexão autenticada e segura, que será uma etapa separada; não coloque tokens pessoais dentro do APK. As consultas são manuais para respeitar o limite gratuito da API do GitHub.</p>
+    </details>
+    <div id="githubRunsModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-modal></div>
+      <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubRunsTitle">
+        <div class="github-commits-header">
+          <h3 id="githubRunsTitle">Compilações e publicações</h3>
+          <button type="button" id="githubCloseRuns" class="github-commits-close" aria-label="Fechar">×</button>
+        </div>
+        <h3 class="github-monitor-subtitle">Últimas compilações</h3>
+        <div id="githubRuns" class="github-monitor-list">Toque em atualizar para consultar.</div>
+        <h3 class="github-monitor-subtitle">Últimas publicações</h3>
+        <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
+      </section>
     </div>
-    <h3 class="github-monitor-subtitle">Últimas compilações</h3>
-    <div id="githubRuns" class="github-monitor-list">Toque em atualizar para consultar.</div>
-    <h3 class="github-monitor-subtitle">Últimas publicações</h3>
-    <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
-    <p class="github-monitor-note">A lista mostra os repositórios públicos desta conta. Repositórios privados exigem uma conexão autenticada e segura, que será uma etapa separada; não coloque tokens pessoais dentro do APK. As consultas são manuais para respeitar o limite gratuito da API do GitHub.</p>
   </div>
 </div>
 

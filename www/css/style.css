@@ -304,3 +304,11 @@ select.github-monitor-input option{
 .github-commits-close{width:40px;min-width:40px;height:40px;min-height:40px;margin:0;padding:0;font-size:26px;line-height:1;background:#10243d;border:1px solid var(--border)}
 .github-commits-dialog .github-monitor-list{max-height:48dvh;overflow:auto;overscroll-behavior:contain}
 body.github-modal-open{overflow:hidden}
+
+
+.github-collapsible{margin-top:14px;border:1px solid var(--border);border-radius:9px;background:#050d18;padding:0 12px}
+.github-collapsible summary{min-height:44px;display:flex;align-items:center;font-size:12px;font-weight:700;color:#e6eff8;cursor:pointer;list-style:none}
+.github-collapsible summary::-webkit-details-marker{display:none}
+.github-collapsible[open] summary{border-bottom:1px solid var(--border);margin-bottom:10px}
+.github-collapsible[open]{padding-bottom:12px}
+.github-runs-dialog .github-monitor-list{max-height:48dvh;overflow:auto;overscroll-behavior:contain}
