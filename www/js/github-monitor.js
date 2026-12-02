@@ -4,6 +4,10 @@ window.AUTO.githubMonitor = {
   initialized: false,
   storageKey: "auto.githubMonitor.repository.v1",
   branchStorageKey: "auto.githubMonitor.branch.v1",
+  cachePrefix: "auto.githubMonitor.cache.v1:",
+  tokenStorageKey: "auto.githubMonitor.token.v1",
+  cacheTtl: 5 * 60 * 1000,
+  cacheWarnings: [],
   owner: "julio-cezar-s",
   defaultRepository: "julio-cezar-s/AUTO-Android",
   branchesRepository: null,
@@ -13,19 +17,53 @@ window.AUTO.githubMonitor = {
     const node = this.element(id);
     if (node) node.textContent = value;
   },
+  getCacheKey(path) { return this.cachePrefix + path; },
+  getCached(path) {
+    try {
+      const raw = localStorage.getItem(this.getCacheKey(path));
+      if (!raw) return null;
+      const entry = JSON.parse(raw);
+      return entry && Object.prototype.hasOwnProperty.call(entry, "data") ? entry : null;
+    } catch (_) { return null; }
+  },
+  saveCache(path, data, etag, savedAt = Date.now()) {
+    try {
+      localStorage.setItem(this.getCacheKey(path), JSON.stringify({ data, etag: etag || null, savedAt }));
+    } catch (_) {}
+  },
+  getToken() {
+    try { return localStorage.getItem(this.tokenStorageKey) || ""; }
+    catch (_) { return ""; }
+  },
   async request(path) {
-    const response = await fetch("https://api.github.com" + path, {
-      headers: { "Accept": "application/vnd.github+json" },
-      cache: "no-store"
-    });
-    if (response.status === 403) {
-      const reset = response.headers.get("X-RateLimit-Reset");
-      const when = reset ? new Date(Number(reset) * 1000).toLocaleTimeString("pt-BR") : "";
-      throw new Error("Limite temporário de consultas públicas do GitHub atingido." + (when ? " Tente novamente após " + when + "." : ""));
+    const cached = this.getCached(path);
+    if (cached && Date.now() - Number(cached.savedAt || 0) < this.cacheTtl) return cached.data;
+
+    const headers = { "Accept": "application/vnd.github+json" };
+    if (cached?.etag) headers["If-None-Match"] = cached.etag;
+    const token = this.getToken();
+    if (token) headers.Authorization = "Bearer " + token;
+
+    const response = await fetch("https://api.github.com" + path, { headers, cache: "no-store" });
+    if (response.status === 304 && cached) {
+      this.saveCache(path, cached.data, cached.etag, Date.now());
+      return cached.data;
+    }
+    if (response.status === 403 || response.status === 429) {
+      if (cached) {
+        const reset = Number(response.headers.get("X-RateLimit-Reset") || 0);
+        const retryAt = reset > Date.now() / 1000 ? reset * 1000 : Date.now() + 60 * 60 * 1000;
+        const when = new Date(retryAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        this.cacheWarnings.push("Dados salvos (limite do GitHub atingido, volta às " + when + ")");
+        return cached.data;
+      }
+      throw new Error("Limite do GitHub atingido. Tente novamente mais tarde ou configure um token somente leitura.");
     }
     if (response.status === 404) throw new Error("Repositório ou branch não encontrado. Repositórios privados exigem autenticação.");
     if (!response.ok) throw new Error("GitHub respondeu com HTTP " + response.status + ".");
-    return response.json();
+    const data = await response.json();
+    this.saveCache(path, data, response.headers.get("ETag"));
+    return data;
   },
   formatDate(value) {
     if (!value) return "Data indisponível";
@@ -57,7 +95,7 @@ window.AUTO.githubMonitor = {
         select.appendChild(option);
       });
       if (!repos.length) throw new Error("Nenhum repositório público encontrado nesta conta.");
-      select.value = repos.some(repo => repo.full_name.toLowerCase() === saved.toLowerCase()) ? saved : (repos[0].full_name);
+      select.value = repos.some(repo => repo.full_name.toLowerCase() === saved.toLowerCase()) ? saved : repos[0].full_name;
       localStorage.setItem(this.storageKey, select.value);
       if (status) status.textContent = repos.length + " repositórios públicos encontrados. Escolha um projeto.";
       return repos;
@@ -67,6 +105,48 @@ window.AUTO.githubMonitor = {
     } finally {
       select.disabled = false;
     }
+  },
+  restoreCachedRepositories() {
+    const select = this.element("githubRepository");
+    if (!select) return;
+    const path = "/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=updated&per_page=100";
+    const cached = this.getCached(path);
+    const saved = localStorage.getItem(this.storageKey) || this.defaultRepository;
+    select.replaceChildren();
+    if (Array.isArray(cached?.data)) {
+      cached.data.forEach(repo => {
+        const option = document.createElement("option");
+        option.value = repo.full_name;
+        option.textContent = repo.name + (repo.archived ? " (arquivado)" : "");
+        select.appendChild(option);
+      });
+    }
+    if (!Array.from(select.options).some(option => option.value.toLowerCase() === saved.toLowerCase())) {
+      const option = document.createElement("option");
+      option.value = saved;
+      option.textContent = this.repositoryName(saved);
+      select.appendChild(option);
+    }
+    select.value = saved;
+    select.disabled = false;
+  },
+  renderCachedData(repository) {
+    if (!repository) return;
+    const encoded = repository.split("/").map(encodeURIComponent).join("/");
+    const details = this.getCached("/repos/" + encoded)?.data;
+    const runs = this.getCached("/repos/" + encoded + "/actions/runs?per_page=5")?.data;
+    const releases = this.getCached("/repos/" + encoded + "/releases?per_page=3")?.data;
+    if (details) {
+      this.setText("githubRepoName", details.full_name || repository);
+      this.setText("githubRepoDescription", details.description || "Sem descrição cadastrada.");
+      this.setText("githubRepoBranch", "Branch principal: " + (details.default_branch || "não informada"));
+      this.setText("githubRepoVisibility", details.private ? "Privado" : "Público");
+      this.setText("githubRepoStars", String(details.stargazers_count ?? "—") + " estrelas");
+      this.setText("githubRepoUpdated", "Atualizado: " + this.formatDate(details.updated_at));
+    }
+    if (runs) this.renderRuns(Array.isArray(runs.workflow_runs) ? runs.workflow_runs : []);
+    if (releases) this.renderReleases(Array.isArray(releases) ? releases : []);
+    if (details || runs || releases) this.setText("githubMonitorStatus", "Exibindo dados salvos neste dispositivo. Toque em ATUALIZAR GITHUB para consultar novamente.");
   },
   async loadBranches(repository, preferredBranch) {
     const select = this.element("githubBranch");
@@ -221,16 +301,17 @@ window.AUTO.githubMonitor = {
     const branch = localStorage.getItem(this.branchStorageKey) || "";
     const button = this.element("githubRefresh");
     const status = this.element("githubMonitorStatus");
-    const repository = select?.value;
-    if (!repository) { if (status) status.textContent = "Escolha um repositório."; return null; }
+    if (!select?.value) { if (status) status.textContent = "Escolha um repositório."; return null; }
     if (button) { button.disabled = true; button.textContent = "CONSULTANDO..."; }
+    this.cacheWarnings = [];
     if (status) status.textContent = "Consultando resumo, compilações e publicações...";
     try {
+      try { await this.loadRepositories(); } catch (_) {}
+      const repository = select.value || this.defaultRepository;
       const encoded = repository.split("/").map(encodeURIComponent).join("/");
-      const branchQuery = "";
       const [details, runs, releases] = await Promise.all([
         this.request("/repos/" + encoded),
-        this.request("/repos/" + encoded + "/actions/runs?per_page=5" + branchQuery),
+        this.request("/repos/" + encoded + "/actions/runs?per_page=5"),
         this.request("/repos/" + encoded + "/releases?per_page=3")
       ]);
       localStorage.setItem(this.storageKey, repository);
@@ -243,7 +324,9 @@ window.AUTO.githubMonitor = {
       this.setText("githubRepoUpdated", "Atualizado: " + this.formatDate(details.updated_at));
       this.renderRuns(Array.isArray(runs.workflow_runs) ? runs.workflow_runs : []);
       this.renderReleases(Array.isArray(releases) ? releases : []);
-      if (status) status.textContent = "Consulta concluída • " + repository;
+      if (status) status.textContent = this.cacheWarnings.length
+        ? this.cacheWarnings[0]
+        : "Consulta concluída • " + repository;
       window.AUTO.logs?.add("Monitoramento GitHub atualizado: " + repository);
       return { repository, details, runs: runs.workflow_runs || [], releases };
     } catch (error) {
@@ -258,6 +341,7 @@ window.AUTO.githubMonitor = {
   async selectRepository() {
     const repository = this.element("githubRepository")?.value;
     if (!repository) return;
+    localStorage.setItem(this.storageKey, repository);
     this.branchesRepository = null;
     localStorage.removeItem(this.branchStorageKey);
     const branchSelect = this.element("githubBranch");
@@ -268,7 +352,8 @@ window.AUTO.githubMonitor = {
       option.textContent = "Abra a janela para carregar";
       branchSelect.appendChild(option);
     }
-    await this.refresh();
+    this.renderCachedData(repository);
+    this.setText("githubMonitorStatus", "Repositório selecionado. Toque em ATUALIZAR GITHUB para consultar.");
   },
   async selectBranch() {
     const branch = this.element("githubBranch")?.value;
@@ -284,7 +369,20 @@ window.AUTO.githubMonitor = {
     const openButton = this.element("githubOpenCommits");
     const closeButton = this.element("githubCloseCommits");
     const modal = this.element("githubCommitsModal");
+    const tokenInput = this.element("githubToken");
+    const tokenButton = this.element("githubSaveToken");
     if (select) select.addEventListener("change", () => this.selectRepository());
+    if (tokenButton) tokenButton.addEventListener("click", () => {
+      const token = tokenInput?.value.trim() || "";
+      if (token) {
+        localStorage.setItem(this.tokenStorageKey, token);
+        if (tokenInput) tokenInput.value = "";
+        this.setText("githubTokenStatus", "Token salvo neste dispositivo. As próximas consultas usarão autenticação.");
+      } else {
+        localStorage.removeItem(this.tokenStorageKey);
+        this.setText("githubTokenStatus", "Token removido. Consultas voltarão a ser públicas.");
+      }
+    });
     if (branch) branch.addEventListener("change", () => this.selectBranch());
     if (button) button.addEventListener("click", () => this.refresh());
     if (openButton) openButton.addEventListener("click", () => this.openCommits());
@@ -293,10 +391,8 @@ window.AUTO.githubMonitor = {
       modal.querySelectorAll("[data-close-github-commits]").forEach(node => node.addEventListener("click", () => this.closeCommits()));
       document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) this.closeCommits(); });
     }
-    try {
-      await this.loadRepositories();
-      const repository = select?.value || this.defaultRepository;
-      await this.refresh();
-    } catch (_) {}
+    this.restoreCachedRepositories();
+    const repository = select?.value || localStorage.getItem(this.storageKey) || this.defaultRepository;
+    this.renderCachedData(repository);
   }
 };
