@@ -114,6 +114,77 @@ window.AUTO.diagnostics = {
     }
   },
 
+  renderSnapshot(data, updatedAt, saved = false) {
+    if (!data || typeof data !== "object") return false;
+    this.latest = data;
+    const totalRam = Number(data.totalRamBytes);
+    const availableRam = Number(data.availableRamBytes);
+    const usedRam = Number(data.usedRamBytes);
+    const totalStorage = Number(data.totalStorageBytes);
+    const freeStorage = Number(data.freeStorageBytes);
+    const appPss = Number(data.appPssKb) * 1024;
+
+    this.setText("diagnosticsRam", this.formatBytes(usedRam) + " usados de " + this.formatBytes(totalRam));
+    this.setText("diagnosticsRamFree", this.formatBytes(availableRam) + " disponíveis");
+    this.setText("diagnosticsStorage", this.formatBytes(totalStorage - freeStorage) + " usados de " + this.formatBytes(totalStorage));
+    this.setText("diagnosticsStorageFree", this.formatBytes(freeStorage) + " livres");
+    this.setText("diagnosticsAppMemory", this.formatBytes(appPss) + " usados pelo AUTO");
+
+    const temperature = Number(data.batteryTemperatureC);
+    this.setText("diagnosticsTemperature", data.batteryTemperatureC !== null && Number.isFinite(temperature)
+      ? temperature.toFixed(1).replace(".", ",") + " °C (bateria)" : "Não informado pelo Android");
+    const batteryLevel = Number(data.batteryLevelPercent);
+    this.setText("diagnosticsBatteryLevel", Number.isFinite(batteryLevel) && batteryLevel >= 0
+      ? Math.round(batteryLevel) + "%" : "Não informado");
+    this.setText("diagnosticsBatteryHealth", this.batteryHealth(data.batteryHealth));
+    this.setText("diagnosticsCharging", this.chargingState(data.batteryStatus, data.batteryPlugged));
+    this.setText("diagnosticsThermal", this.thermalState(data.thermalStatus));
+    this.setText("diagnosticsUptime", this.formatDuration(data.uptimeMs));
+
+    const cores = Number(data.cpuCores);
+    const abi = data.cpuArchitecture || "arquitetura não informada";
+    this.setText("diagnosticsCpu", Number.isFinite(cores) && cores > 0 ? cores + " núcleos • " + abi : abi);
+    this.setText("diagnosticsAppCpu", this.formatDuration(data.appCpuTimeMs));
+    this.setText("diagnosticsDevice",
+      [data.deviceModel, data.androidVersion ? "Android " + data.androidVersion : ""].filter(Boolean).join(" • ") || "Não informado");
+
+    const ramPercent = totalRam > 0 ? Math.min(100, Math.round(usedRam / totalRam * 100)) : 0;
+    const storagePercent = totalStorage > 0 ? Math.min(100, Math.round((totalStorage - freeStorage) / totalStorage * 100)) : 0;
+    const ramBar = document.getElementById("diagnosticsRamBar");
+    const storageBar = document.getElementById("diagnosticsStorageBar");
+    if (ramBar) ramBar.style.width = ramPercent + "%";
+    if (storageBar) storageBar.style.width = storagePercent + "%";
+
+    const notes = [];
+    const thermal = Number(data.thermalStatus);
+    const batteryTemp = Number(data.batteryTemperatureC);
+    if (data.lowMemory) notes.push("O Android sinalizou pouca memória RAM disponível.");
+    if (ramPercent >= 90) notes.push("O uso de RAM está elevado no momento da consulta.");
+    if (storagePercent >= 90) notes.push("O armazenamento interno está quase cheio.");
+    if ([3, 4, 5, 6].includes(thermal)) notes.push("O Android sinalizou aquecimento " + this.thermalState(thermal).toLowerCase() + "; reduza tarefas pesadas e deixe o aparelho esfriar.");
+    else if (thermal === 2) notes.push("A temperatura do sistema está moderada.");
+    if (Number.isFinite(batteryTemp) && batteryTemp >= 45) notes.push("A bateria está muito quente (" + batteryTemp.toFixed(1).replace(".", ",") + " °C).");
+    if ([3, 4, 5, 6, 7].includes(Number(data.batteryHealth))) notes.push("O Android informou uma condição de bateria que merece atenção: " + this.batteryHealth(data.batteryHealth) + ".");
+    if (!notes.length) notes.push("Nenhum alerta relevante identificado nas métricas disponíveis nesta consulta.");
+    this.setText("diagnosticsAnalysis", notes.join(" "));
+    const date = updatedAt ? new Date(updatedAt) : null;
+    const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleString("pt-BR") : "data desconhecida";
+    this.setText("diagnosticsStatus", saved
+      ? "Última leitura salva • " + dateText + " • pode estar desatualizada"
+      : "Atualizado agora • métricas locais do Android");
+    return true;
+  },
+
+  restoreLatest() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("auto.diagnostics.latest.v1") || "null");
+      if (!saved || !saved.data || !this.renderSnapshot(saved.data, saved.updatedAt, true)) return false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  },
+
   async refresh() {
     const button = document.getElementById("diagnosticsRefresh");
     const status = document.getElementById("diagnosticsStatus");
@@ -133,66 +204,9 @@ window.AUTO.diagnostics = {
       const data = await plugin.getSystemInfo();
       this.latest = data;
 
-      const totalRam = Number(data.totalRamBytes);
-      const availableRam = Number(data.availableRamBytes);
-      const usedRam = Number(data.usedRamBytes);
-      const totalStorage = Number(data.totalStorageBytes);
-      const freeStorage = Number(data.freeStorageBytes);
-      const appPss = Number(data.appPssKb) * 1024;
-
-      this.setText("diagnosticsRam", this.formatBytes(usedRam) + " usados de " + this.formatBytes(totalRam));
-      this.setText("diagnosticsRamFree", this.formatBytes(availableRam) + " disponíveis");
-      this.setText("diagnosticsStorage", this.formatBytes(totalStorage - freeStorage) + " usados de " + this.formatBytes(totalStorage));
-      this.setText("diagnosticsStorageFree", this.formatBytes(freeStorage) + " livres");
-      this.setText("diagnosticsAppMemory", this.formatBytes(appPss) + " usados pelo AUTO");
-
-      const temperature = Number(data.batteryTemperatureC);
-      this.setText("diagnosticsTemperature",
-        data.batteryTemperatureC !== null && Number.isFinite(temperature)
-          ? temperature.toFixed(1).replace(".", ",") + " °C (bateria)"
-          : "Não informado pelo Android"
-      );
-
-      const batteryLevel = Number(data.batteryLevelPercent);
-      this.setText("diagnosticsBatteryLevel",
-        Number.isFinite(batteryLevel) && batteryLevel >= 0 ? Math.round(batteryLevel) + "%" : "Não informado"
-      );
-      this.setText("diagnosticsBatteryHealth", this.batteryHealth(data.batteryHealth));
-      this.setText("diagnosticsCharging", this.chargingState(data.batteryStatus, data.batteryPlugged));
-      this.setText("diagnosticsThermal", this.thermalState(data.thermalStatus));
-      this.setText("diagnosticsUptime", this.formatDuration(data.uptimeMs));
-
-      const cores = Number(data.cpuCores);
-      const abi = data.cpuArchitecture || "arquitetura não informada";
-      this.setText("diagnosticsCpu",
-        Number.isFinite(cores) && cores > 0 ? cores + " núcleos • " + abi : abi
-      );
-      this.setText("diagnosticsAppCpu", this.formatDuration(data.appCpuTimeMs));
-      this.setText("diagnosticsDevice",
-        [data.deviceModel, data.androidVersion ? "Android " + data.androidVersion : ""].filter(Boolean).join(" • ") || "Não informado"
-      );
-
-      const ramPercent = totalRam > 0 ? Math.min(100, Math.round(usedRam / totalRam * 100)) : 0;
-      const storagePercent = totalStorage > 0 ? Math.min(100, Math.round((totalStorage - freeStorage) / totalStorage * 100)) : 0;
-      const ramBar = document.getElementById("diagnosticsRamBar");
-      const storageBar = document.getElementById("diagnosticsStorageBar");
-      if (ramBar) ramBar.style.width = ramPercent + "%";
-      if (storageBar) storageBar.style.width = storagePercent + "%";
-
-      const notes = [];
-      const thermal = Number(data.thermalStatus);
-      const batteryTemp = Number(data.batteryTemperatureC);
-      if (data.lowMemory) notes.push("O Android sinalizou pouca memória RAM disponível.");
-      if (ramPercent >= 90) notes.push("O uso de RAM está elevado no momento da consulta.");
-      if (storagePercent >= 90) notes.push("O armazenamento interno está quase cheio.");
-      if ([3, 4, 5, 6].includes(thermal)) notes.push("O Android sinalizou aquecimento " + this.thermalState(thermal).toLowerCase() + "; reduza tarefas pesadas e deixe o aparelho esfriar.");
-      else if (thermal === 2) notes.push("A temperatura do sistema está moderada.");
-      if (Number.isFinite(batteryTemp) && batteryTemp >= 45) notes.push("A bateria está muito quente (" + batteryTemp.toFixed(1).replace(".", ",") + " °C).");
-      if ([3, 4, 5, 6, 7].includes(Number(data.batteryHealth))) notes.push("O Android informou uma condição de bateria que merece atenção: " + this.batteryHealth(data.batteryHealth) + ".");
-      if (!notes.length) notes.push("Nenhum alerta relevante identificado nas métricas disponíveis nesta consulta.");
-
-      this.setText("diagnosticsAnalysis", notes.join(" "));
-      if (status) status.textContent = "Atualizado agora • métricas locais do Android";
+      const updatedAt = new Date().toISOString();
+      localStorage.setItem("auto.diagnostics.latest.v1", JSON.stringify({ data, updatedAt }));
+      this.renderSnapshot(data, updatedAt, false);
       window.AUTO.analytics?.capture("auto_diagnostics_refreshed", { success: true });
       window.AUTO.logs?.add("Diagnóstico avançado do dispositivo atualizado.");
       return data;
@@ -217,7 +231,7 @@ window.AUTO.diagnostics = {
       button.dataset.bound = "true";
       button.addEventListener("click", () => this.refresh());
     }
-    this.setText("diagnosticsStatus", "Pronto para consultar o aparelho.");
+    if (!this.restoreLatest()) this.setText("diagnosticsStatus", "Pronto para consultar o aparelho.");
     this.startBatteryTemperatureMonitor();
   }
 };
