@@ -85,9 +85,22 @@ window.AUTO.whatsapp = {
       this.setStatus("whatsappHistoryStatus", "Este recurso exige a versão Android instalada do AUTO.", "error");
       return false;
     }
+    const accepted = window.confirm(
+      "AUTORIZAÇÃO DE PRIVACIDADE\n\n" +
+      "Para usar o histórico, o AUTO precisa de acesso às notificações do Android. " +
+      "Quando autorizado, o serviço do AUTO examina as notificações recebidas somente dos aplicativos WhatsApp e WhatsApp Business, " +
+      "e pode guardar localmente no aparelho o nome exibido e o texto disponível da mensagem (até 300 registros).\n\n" +
+      "O conteúdo capturado por este serviço é salvo no armazenamento local do AUTO. " +
+      "Não conceda esse acesso se não concordar. Você pode cancelar agora ou revogar a autorização depois nas configurações do Android.\n\n" +
+      "Deseja abrir as configurações para decidir se concede o acesso?"
+    );
+    if (!accepted) {
+      this.setStatus("whatsappHistoryStatus", "Acesso não solicitado. Você pode ativá-lo quando quiser.");
+      return false;
+    }
     try {
       await plugin.openSettings();
-      this.setStatus("whatsappHistoryStatus", "Ative o acesso de notificações para o AUTO nas configurações do Android e volte ao aplicativo.");
+      this.setStatus("whatsappHistoryStatus", "Escolha se deseja permitir o acesso às notificações para o AUTO. Depois, volte ao aplicativo.");
       return true;
     } catch (error) {
       this.setStatus("whatsappHistoryStatus", "Não foi possível abrir as configurações de notificações.", "error");
