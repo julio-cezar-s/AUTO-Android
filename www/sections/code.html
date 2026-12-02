@@ -1,0 +1,20 @@
+<div class="section" id="autoCode">
+  <h2>⌨️ AUTO Code • Análise do repositório</h2>
+  <div class="panel code-audit-panel">
+    <p class="github-monitor-note">Analisa os arquivos da branch selecionada no monitor GitHub. A verificação é manual, somente leitura e não altera nenhum arquivo.</p>
+    <div class="code-audit-summary">
+      <strong id="codeAuditTitle">Pronto para analisar</strong>
+      <span id="codeAuditMeta">Escolha um repositório e uma branch na área GitHub.</span>
+    </div>
+    <button type="button" class="btn-blue" id="codeAuditRun">ANALISAR CÓDIGOS DO REPOSITÓRIO</button>
+    <p id="codeAuditStatus" class="result" aria-live="polite">A análise só começa quando você tocar no botão.</p>
+    <div class="code-audit-counts" id="codeAuditCounts" hidden>
+      <div><strong id="codeAuditErrors">0</strong><span>Problemas</span></div>
+      <div><strong id="codeAuditWarnings">0</strong><span>Atenção</span></div>
+      <div><strong id="codeAuditFiles">0</strong><span>Arquivos</span></div>
+    </div>
+    <h3 class="github-monitor-subtitle">Resultados encontrados</h3>
+    <div id="codeAuditResults" class="github-monitor-list" aria-live="polite">Nenhuma análise realizada.</div>
+    <p class="github-monitor-note">Limite desta versão: análise estática leve. Ela identifica padrões suspeitos, referências ausentes e falhas recentes de compilação; não garante detectar todos os bugs nem substitui testes de execução e revisão humana.</p>
+  </div>
+</div>
