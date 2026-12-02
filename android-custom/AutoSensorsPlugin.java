@@ -83,6 +83,21 @@ public class AutoSensorsPlugin extends Plugin implements SensorEventListener {
         }
     }
 
+    private void addSensor(JSObject result, SensorManager manager, String key, int type) {
+        Sensor sensor = manager.getDefaultSensor(type);
+        JSObject item = new JSObject();
+        item.put("available", sensor != null);
+        if (sensor != null) {
+            item.put("name", sensor.getName());
+            item.put("vendor", sensor.getVendor());
+            item.put("version", sensor.getVersion());
+            item.put("maximumRange", sensor.getMaximumRange());
+            item.put("resolution", sensor.getResolution());
+            item.put("wakeUp", sensor.isWakeUpSensor());
+        }
+        result.put(key, item);
+    }
+
     private void registerSensor(int type, String key) {
         Sensor sensor = sensorManager.getDefaultSensor(type);
         if (sensor != null && sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)) {
