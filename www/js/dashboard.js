@@ -28,7 +28,7 @@
 
     const categories = [
       {
-        id: "github", icon: "🐙", title: "GitHub",
+        id: "github", icon: "github", title: "GitHub",
         description: "Repositórios, commits, arquivos, compilações e credenciais.",
         nodes: [body.querySelector("#githubMonitor")]
       },
@@ -38,17 +38,17 @@
         nodes: [body.querySelector("#autoIntelligence")]
       },
       {
-        id: "supabase", icon: "🗄️", title: "Supabase",
+        id: "supabase", icon: "supabase", title: "Supabase",
         description: "Projetos, acesso protegido e integração com seus bancos de dados.",
         nodes: [body.querySelector("#supabaseIntegration")]
       },
       {
-        id: "cloudflare", icon: "☁️", title: "Cloudflare",
+        id: "cloudflare", icon: "cloudflare", title: "Cloudflare",
         description: "Contas, zonas e serviços Cloudflare em modo somente leitura.",
         nodes: [body.querySelector("#cloudflareIntegration")]
       },
       {
-        id: "whatsapp", icon: "💬", title: "WhatsApp",
+        id: "whatsapp", icon: "whatsapp", title: "WhatsApp",
         description: "Abrir o WhatsApp, iniciar conversas e compartilhar conteúdo.",
         nodes: [findSection("WhatsApp")]
       },
@@ -109,9 +109,13 @@
       card.className = "dashboard-card";
       card.setAttribute("aria-label", "Abrir " + category.title);
 
-      const icon = document.createElement("span");
+      const icon = document.createElement("img");
       icon.className = "dashboard-card-icon";
-      icon.textContent = category.icon;
+      icon.src = "img/brands/" + category.icon + ".svg";
+      icon.alt = category.title;
+      icon.width = 36;
+      icon.height = 36;
+      icon.loading = "lazy";
 
       const name = document.createElement("span");
       name.className = "dashboard-card-title";
