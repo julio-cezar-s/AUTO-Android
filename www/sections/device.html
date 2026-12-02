@@ -1,0 +1,67 @@
+<h2>Recursos do dispositivo</h2>
+<div class="grid">
+  <div class="card">
+    <div class="ico">📍</div>
+    <h3>Localização GPS</h3>
+    <p>Acesso à localização do dispositivo.</p>
+    <button id="gpsButton" class="btn-red" onclick="AUTO.device.getLocation()">INATIVO</button>
+    <div class="result" id="locationResult">Aguardando autorização</div>
+  </div>
+
+  <div class="card">
+    <div class="ico">🔔</div>
+    <h3>Notificações</h3>
+    <p>Permissão para notificações.</p>
+    <button id="notificationButton" class="btn-red" onclick="AUTO.notifications.requestPermission()">DESATIVADO</button>
+    <div class="result" id="notificationResult">Verificando suporte...</div>
+  </div>
+
+  <div class="card">
+    <div class="ico">🔋</div>
+    <h3>Bateria</h3>
+    <p>Consultar nível de bateria.</p>
+    <button id="batteryButton" class="btn-red" onclick="AUTO.device.getBattery()">CONSULTAR</button>
+    <div class="result" id="batteryResult">Aguardando consulta</div>
+  </div>
+
+  <div class="card">
+    <div class="ico">🔦</div>
+    <h3>Lanterna</h3>
+    <p>Ligar ou desligar o flash traseiro do aparelho.</p>
+    <button id="flashlightButton" class="btn-red" type="button" onclick="AUTO.device.toggleFlashlight()">LIGAR</button>
+    <div class="result" id="flashlightResult" aria-live="polite">Verificando disponibilidade...</div>
+  </div>
+
+  <div class="card">
+    <div class="ico">🧭</div>
+    <h3>Sensores</h3>
+    <p>Verificar sensores físicos disponíveis no aparelho.</p>
+    <button id="sensorsButton" class="btn-blue" type="button" onclick="AUTO.device.checkSensors()">VERIFICAR SENSORES</button>
+    <div class="result device-sensors-result" id="sensorsResult" aria-live="polite">Aguardando verificação.</div>
+    <button id="sensorMonitorButton" class="btn-blue" type="button" onclick="AUTO.device.toggleSensorMonitor()">INICIAR MONITOR</button>
+    <div class="result device-sensor-monitor" id="sensorMonitorResult" aria-live="polite">Inicie para acompanhar as leituras dos sensores.</div>
+  </div>
+
+  <div class="card">
+    <div class="ico">📳</div>
+    <h3>Vibração</h3>
+    <p>Testar vibração do aparelho.</p>
+    <button id="vibrationButton" class="btn-red" onclick="AUTO.device.vibrate()">TESTAR</button>
+    <div class="result" id="vibrationResult">Aguardando teste</div>
+  </div>
+
+  <div class="card">
+    <div class="ico">📤</div>
+    <h3>Compartilhamento</h3>
+    <p>Compartilhar informações.</p>
+    <button class="btn-blue" onclick="AUTO.device.share()">COMPARTILHAR</button>
+  </div>
+
+  <div class="card">
+    <div class="ico">🌐</div>
+    <h3>Conexão</h3>
+    <p>Estado da conexão de rede.</p>
+    <button id="networkButton" class="btn-green" onclick="AUTO.status.updateConnection()">VERIFICAR</button>
+    <div class="result" id="networkResult">Aguardando verificação</div>
+  </div>
+</div>
