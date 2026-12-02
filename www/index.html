@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/style-assistant.css">
 <link rel="stylesheet" href="css/style-diagnostics.css">
 <link rel="stylesheet" href="css/style-github.css">
+<link rel="stylesheet" href="css/style-code.css">
 <link rel="stylesheet" href="css/style-dashboard.css">
 <link rel="stylesheet" href="css/style-device.css">
 <link rel="stylesheet" href="css/style-cloudflare.css">
@@ -33,6 +34,8 @@
 <div data-auto-section="device"></div>
 
 <div data-auto-section="github"></div>
+
+<div data-auto-section="code"></div>
 
 <div data-auto-section="diagnostics"></div>
 
@@ -68,6 +71,7 @@
 <script src="js/github-monitor-render.js"></script>
 <script src="js/github-monitor-commits.js"></script>
 <script src="js/github-monitor-controller.js"></script>
+<script src="js/code-audit.js"></script>
 <script src="js/supabase-projects.js"></script>
 <script src="js/cloudflare.js"></script>
 <script src="js/whatsapp.js"></script>
@@ -137,6 +141,7 @@
     initializeModule("device");
     initializeModule("diagnostics");
     initializeModule("githubMonitor");
+    initializeModule("codeAudit");
     initializeModule("supabaseProjects");
     initializeModule("cloudflare");
     initializeModule("whatsapp");
