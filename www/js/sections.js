@@ -9,6 +9,7 @@ window.AUTO.sections = {
     const sections = [
       "device",
       "github",
+      "code",
       "diagnostics",
       "supabase",
       "cloudflare",
