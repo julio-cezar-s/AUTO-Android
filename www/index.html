@@ -79,8 +79,14 @@
   <div class="panel github-monitor">
     <h3>🐙 Monitoramento de repositório</h3>
     <p>Consulte repositórios públicos, commits recentes, GitHub Actions e publicações. Sem token, sem API paga e sem permissão para modificar arquivos.</p>
-    <label class="github-monitor-label" for="githubRepository">Repositório (usuário/nome)</label>
-    <input id="githubRepository" class="github-monitor-input" type="text" maxlength="160" autocapitalize="off" spellcheck="false" placeholder="usuario/repositorio">
+    <label class="github-monitor-label" for="githubRepository">Escolha um repositório</label>
+    <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
+      <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
+    </select>
+    <label class="github-monitor-label" for="githubBranch">Branch para consultar</label>
+    <select id="githubBranch" class="github-monitor-input" aria-label="Selecionar branch">
+      <option value="">Carregando branches...</option>
+    </select>
     <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
     <p id="githubMonitorStatus" class="result">Aguardando consulta.</p>
     <div class="github-repo-summary">
@@ -90,13 +96,14 @@
       <span id="githubRepoVisibility">—</span>
       <span id="githubRepoStars">—</span>
       <span id="githubRepoUpdated">—</span>
-      <span id="githubRepoCommit">—</span>
     </div>
+    <h3 class="github-monitor-subtitle">Últimos commits da branch</h3>
+    <div id="githubCommits" class="github-monitor-list">Aguardando consulta.</div>
     <h3 class="github-monitor-subtitle">Últimas compilações</h3>
     <div id="githubRuns" class="github-monitor-list">Toque em atualizar para consultar.</div>
     <h3 class="github-monitor-subtitle">Últimas publicações</h3>
     <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
-    <p class="github-monitor-note">Esta primeira versão consulta apenas repositórios públicos. O GitHub permite consultas sem login com uma cota limitada; por isso, a atualização é manual. Repositórios privados e dados de faturamento exigirão autenticação segura em uma etapa posterior.</p>
+    <p class="github-monitor-note">A lista mostra os repositórios públicos desta conta. Repositórios privados exigem uma conexão autenticada e segura, que será uma etapa separada; não coloque tokens pessoais dentro do APK. As consultas são manuais para respeitar o limite gratuito da API do GitHub.</p>
   </div>
 </div>
 
