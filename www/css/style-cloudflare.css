@@ -1,0 +1,50 @@
+.cloudflare-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cloudflare-readonly {
+  color: #16c784;
+  border: 1px solid #16c784;
+  border-radius: 20px;
+  padding: 5px 9px;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cloudflare-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+.cloudflare-summary > div,
+.cloudflare-account {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  background: #081729;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.cloudflare-summary span,
+.cloudflare-account span {
+  color: var(--muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.cloudflare-summary strong {
+  font-size: 13px;
+}
+.cloudflare-list {
+  margin-top: 18px;
+}
+.cloudflare-list h3 {
+  margin-bottom: 10px;
+}
+.cloudflare-account {
+  margin-top: 8px;
+}
