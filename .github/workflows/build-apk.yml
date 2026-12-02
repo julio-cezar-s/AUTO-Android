@@ -332,6 +332,17 @@ jobs:
           print("Permissões de localização verificadas:", ", ".join(permissions))
           PY
 
+      - name: Calcular versão automática
+        env:
+          AUTO_BASE_RUN_NUMBER: "167"
+        run: |
+          set -euo pipefail
+          PATCH=$((GITHUB_RUN_NUMBER - AUTO_BASE_RUN_NUMBER))
+          if [ "$PATCH" -lt 0 ]; then PATCH=0; fi
+          VERSION_NAME="1.1.$PATCH"
+          echo "AUTO_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Versão desta compilação: $VERSION_NAME"
+
       - name: Configurar assinatura permanente e versão
         env:
           AUTO_KEYSTORE_BASE64: ${{ secrets.AUTO_KEYSTORE_BASE64 }}
@@ -339,7 +350,7 @@ jobs:
           AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
           AUTO_KEYSTORE_SHA256_ESPERADO: ${{ vars.AUTO_KEYSTORE_SHA256 }}
           AUTO_VERSION_CODE: ${{ github.run_number }}
-          AUTO_VERSION_NAME: 1.1.0
+          AUTO_VERSION_NAME: ${{ env.AUTO_VERSION_NAME }}
         run: |
           set -euo pipefail
           test -n "$AUTO_KEYSTORE_BASE64"
@@ -405,14 +416,14 @@ jobs:
           AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
           AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
           AUTO_VERSION_CODE: ${{ github.run_number }}
-          AUTO_VERSION_NAME: 1.1.0
+          AUTO_VERSION_NAME: ${{ env.AUTO_VERSION_NAME }}
         run: bash ./gradlew assembleRelease --no-daemon
 
       - name: Publicar APK no GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: AUTO v1.1.0
+          tag_name: v${{ env.AUTO_VERSION_NAME }}
+          name: AUTO v${{ env.AUTO_VERSION_NAME }}
           generate_release_notes: true
           files: android/app/build/outputs/apk/release/app-release.apk
 
