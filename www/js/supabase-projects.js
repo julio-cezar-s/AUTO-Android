@@ -2,6 +2,7 @@ window.AUTO = window.AUTO || {};
 
 window.AUTO.supabaseProjects = {
   initialized: false,
+  settingsUnlocked: false,
   storageKey: "supabase-management-token",
   selectedKey: "auto.supabase.selectedProject.v1",
   cacheKey: "auto.supabase.projects.cache.v1",
@@ -26,8 +27,7 @@ window.AUTO.supabaseProjects = {
       reason,
       allowDeviceCredential: true,
       androidTitle: "Proteção do Supabase",
-      androidSubtitle: "Use biometria ou a senha do aparelho",
-      androidConfirmationRequired: false
+      androidSubtitle: "Use biometria ou a credencial do aparelho"
     });
   },
   async saveToken() {
@@ -40,7 +40,10 @@ window.AUTO.supabaseProjects = {
     const button = this.el("supabaseSaveToken");
     if (button) button.disabled = true;
     try {
-      await this.authenticate("Confirme sua identidade para proteger o token de acesso do Supabase.");
+      if (!this.settingsUnlocked) {
+        await this.authenticate("Confirme sua identidade para proteger o token de acesso do Supabase.");
+        this.settingsUnlocked = true;
+      }
       const secure = await this.secureStorage();
       await secure.setItem(this.storageKey, token);
       input.value = "";
@@ -147,8 +150,22 @@ window.AUTO.supabaseProjects = {
     this.el("supabaseSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("supabaseRemoveToken")?.addEventListener("click", () => this.removeToken());
     this.el("supabaseProjectSelect")?.addEventListener("change", () => this.updateSelected());
-    this.el("supabaseSettings")?.addEventListener("toggle", () => {
-      if (this.el("supabaseSettings")?.open) this.checkSavedToken();
+    this.el("supabaseSettings")?.addEventListener("toggle", async () => {
+      const settings = this.el("supabaseSettings");
+      if (!settings?.open) {
+        this.settingsUnlocked = false;
+        return;
+      }
+      if (this.settingsUnlocked) return;
+      try {
+        await this.authenticate("Confirme sua identidade para abrir as configurações protegidas do Supabase.");
+        this.settingsUnlocked = true;
+        await this.checkSavedToken();
+      } catch (_) {
+        settings.open = false;
+        this.settingsUnlocked = false;
+        this.status("Acesso não autorizado. As configurações protegidas permaneceram fechadas.");
+      }
     });
     this.checkSavedToken();
   }
