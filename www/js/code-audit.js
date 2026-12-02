@@ -14,15 +14,31 @@ window.AUTO.codeAudit = {
     list.push({ level, file, line: line || 1, message });
   },
   resolveLocalPath(fromFile, reference) {
-    const clean = String(reference || "").split(/[?#]/)[0];
-    if (!clean || /^(?:[a-z]+:|\/\/|#)/i.test(clean) || clean.startsWith("@")) return null;
+    const raw = String(reference || "").trim();
+    const clean = raw.split(/[?#]/)[0];
+    if (!clean || /^(?:[a-z]+:|\\/\\/|#)/i.test(clean) || clean.startsWith("@")) return null;
+    // Bare package names (for example "react") are not repository-relative files.
+    if (!clean.startsWith("./") && !clean.startsWith("../") && !clean.startsWith("/")) return null;
     const parts = clean.startsWith("/") ? [] : fromFile.split("/").slice(0, -1);
-    clean.replace(/^\//, "").split("/").forEach(part => {
+    clean.replace(/^\\//, "").split("/").forEach(part => {
       if (!part || part === ".") return;
       if (part === "..") parts.pop();
       else parts.push(part);
     });
     return parts.join("/");
+  },
+  resolveHtmlAssetPath(htmlFile, reference, treePaths) {
+    const clean = String(reference || "").split(/[?#]/)[0];
+    if (!clean || /^(?:[a-z]+:|\\/\\/|#)/i.test(clean)) return null;
+    const normalized = clean.replace(/^\\.\\//, "").replace(/^\\//, "");
+    const candidates = [];
+    if (clean.startsWith("/")) {
+      candidates.push(normalized, "www/" + normalized);
+    } else {
+      candidates.push(this.resolveLocalPath(htmlFile, clean), normalized);
+      if (htmlFile.startsWith("www/")) candidates.push("www/" + normalized);
+    }
+    return candidates.find(candidate => candidate && treePaths.has(candidate)) || null;
   },
   lineAt(source, index) {
     return source.slice(0, index).split("\n").length;
@@ -89,9 +105,7 @@ window.AUTO.codeAudit = {
     refs.forEach(ref => {
       const value = ref.value.split("?")[0].split("#")[0];
       if (/^(https?:|data:|\/\/|#)/i.test(value)) return;
-      const normalized = value.replace(/^\.\//, "").replace(/^\//, "");
-      if (!treePaths.has(normalized)) {
-        this.addFinding(findings, "error", path, this.lineAt(source, source.indexOf(ref.value)), "Arquivo " + ref.kind + " referenciado não encontrado: " + value);
+      if (!this.resolveHtmlAssetPath(path, value, treePaths)) {
       }
     });
     const ids = new Map();
