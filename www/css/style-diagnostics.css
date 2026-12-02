@@ -1,0 +1,25 @@
+/* Diagnóstico local do dispositivo */
+.auto-diagnostics{margin-top:12px}
+.diagnostic-metric{margin-top:18px}
+.diagnostic-label{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:11px;color:var(--muted)}
+.diagnostic-label strong{font-size:12px;color:#fff}
+.diagnostic-value{font-size:17px;font-weight:700;margin-top:7px}
+.diagnostic-track{height:8px;border-radius:10px;background:#050d18;border:1px solid var(--border);overflow:hidden;margin-top:8px}
+.diagnostic-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#16c784,#e2b86b);transition:width .3s}
+.diagnostic-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.diagnostic-details div{background:#050d18;border:1px solid var(--border);border-radius:9px;padding:10px;min-width:0}
+.diagnostic-details span,.diagnostic-details strong{display:block;overflow-wrap:anywhere}
+.diagnostic-details span{font-size:10px;color:var(--muted)}
+.diagnostic-details strong{font-size:12px;margin-top:6px}
+.diagnostic-analysis{background:#10243d;border:1px solid var(--border);border-radius:9px;padding:12px;margin-top:14px}
+.diagnostic-analysis strong{font-size:12px}
+.diagnostic-analysis p{margin-top:6px}
+.diagnostic-note{font-size:10px!important;color:#e2b86b!important}
+
+
+
+
+/* Métricas avançadas do diagnóstico */
+.diagnostic-details{grid-template-columns:repeat(2,minmax(0,1fr))}
+.diagnostic-details div{min-height:66px}
+.diagnostic-details strong{line-height:1.4}
