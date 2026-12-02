@@ -42,7 +42,7 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
                 Bundle message = (Bundle) parcelable;
                 String content = clean(message.getCharSequence("text"));
                 if (!TextUtils.isEmpty(content)) {
-                    String sender = clean(message.getCharSequence("sender"));
+                    String sender = cleanSender(message);
                     String messageTitle = TextUtils.isEmpty(sender) ? title : sender;
                     long messageTime = message.getLong("time", sbn.getPostTime());
                     saveMessage(packageName, sbn.getKey(), messageTime,
@@ -114,6 +114,25 @@ public class AutoWhatsAppNotificationService extends NotificationListenerService
         } catch (Exception ignored) {
             // Falhas de uma notificação não devem interromper o serviço do Android.
         }
+    }
+
+    private String cleanSender(Bundle message) {
+        Object sender = message.get("sender");
+        if (!(sender instanceof CharSequence)) {
+            sender = message.get("sender_person");
+        }
+        if (sender instanceof CharSequence) {
+            return clean((CharSequence) sender);
+        }
+        if (sender != null) {
+            try {
+                Object name = sender.getClass().getMethod("getName").invoke(sender);
+                if (name instanceof CharSequence) return clean((CharSequence) name);
+            } catch (Exception ignored) {
+                // O remetente pode não estar disponível na notificação.
+            }
+        }
+        return "";
     }
 
     private String clean(CharSequence value) {
