@@ -108,6 +108,20 @@ window.AUTO.supabaseDatabase = {
     const tbody = document.createElement("tbody");
     rows.slice(0, 100).forEach(row => {
       const tr = document.createElement("tr");
+      if (targetId === "supabaseExplorerRecordResults") {
+        tr.className = "supabase-record-row";
+        tr.tabIndex = 0;
+        tr.setAttribute("role", "button");
+        tr.setAttribute("aria-label", "Abrir detalhes do registro " + (rows.indexOf(row) + 1));
+        const openDetails = () => this.openExplorerRecord(row);
+        tr.addEventListener("click", openDetails);
+        tr.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openDetails();
+          }
+        });
+      }
       keys.forEach(key => {
         const td = document.createElement("td");
         const value = row && typeof row === "object" ? row[key] : row;
@@ -163,6 +177,7 @@ window.AUTO.supabaseDatabase = {
     if (node) node.textContent = message;
   },
   explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, activeFilter: null, lastRows: [], busy: false },
+  explorerDetailDialog: null,
   sqlLiteral(value) {
     return String(value).replace(/'/g, "''");
   },
@@ -268,6 +283,86 @@ window.AUTO.supabaseDatabase = {
     if (next) next.disabled = this.explorerState.busy || !this.explorerState.hasMore;
     const exportButton = this.el("supabaseExplorerExportCsv");
     if (exportButton) exportButton.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
+  },
+  createExplorerDetailDialog() {
+    if (this.explorerDetailDialog) return this.explorerDetailDialog;
+    const overlay = document.createElement("div");
+    overlay.className = "supabase-record-dialog";
+    overlay.hidden = true;
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "supabaseRecordDialogTitle");
+    const panel = document.createElement("div");
+    panel.className = "supabase-record-dialog-panel";
+    const header = document.createElement("div");
+    header.className = "supabase-record-dialog-header";
+    const title = document.createElement("h3");
+    title.id = "supabaseRecordDialogTitle";
+    title.textContent = "Detalhes do registro";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn-red supabase-record-dialog-close";
+    close.textContent = "FECHAR";
+    close.setAttribute("aria-label", "Fechar detalhes do registro");
+    close.addEventListener("click", () => { overlay.hidden = true; });
+    header.append(title, close);
+    const hint = document.createElement("p");
+    hint.className = "result";
+    hint.textContent = "Visualização completa dos campos e valores deste registro.";
+    const content = document.createElement("pre");
+    content.className = "supabase-record-json";
+    content.setAttribute("aria-label", "Conteúdo JSON do registro");
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "btn-blue";
+    copy.textContent = "COPIAR JSON";
+    copy.addEventListener("click", () => this.copyExplorerRecord());
+    panel.append(header, hint, content, copy);
+    overlay.appendChild(panel);
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) overlay.hidden = true;
+    });
+    overlay.addEventListener("keydown", event => {
+      if (event.key === "Escape") overlay.hidden = true;
+    });
+    document.body.appendChild(overlay);
+    this.explorerDetailDialog = overlay;
+    return overlay;
+  },
+  openExplorerRecord(row) {
+    const dialog = this.createExplorerDetailDialog();
+    let json;
+    try { json = JSON.stringify(row, null, 2); }
+    catch (_) { json = String(row); }
+    dialog.dataset.recordJson = json;
+    const content = dialog.querySelector(".supabase-record-json");
+    if (content) content.textContent = json;
+    dialog.hidden = false;
+    dialog.querySelector(".supabase-record-dialog-close")?.focus();
+  },
+  async copyExplorerRecord() {
+    const dialog = this.explorerDetailDialog;
+    const json = dialog?.dataset.recordJson || "";
+    if (!json) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(json);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = json;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("O aparelho não permitiu copiar o conteúdo.");
+      }
+      this.explorerStatus("JSON do registro copiado para a área de transferência.");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível copiar o JSON neste aparelho.");
+    }
   },
   renderExplorerRows(targetId, rows, emptyMessage) {
     const host = this.el(targetId);
