@@ -248,3 +248,71 @@ footer {
   font-size: 10px;
   line-height: 1.5;
 }
+
+
+/* Explorador Supabase: linhas interativas e detalhes do registro. */
+.supabase-record-row {
+  cursor: pointer;
+}
+.supabase-record-row:focus,
+.supabase-record-row:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.supabase-record-row:active {
+  background: rgba(35, 123, 209, 0.16);
+}
+.supabase-record-dialog[hidden] {
+  display: none;
+}
+.supabase-record-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.78);
+}
+.supabase-record-dialog-panel {
+  width: min(100%, 760px);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+}
+.supabase-record-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.supabase-record-dialog-header h3 {
+  font-size: 15px;
+}
+.supabase-record-dialog-close {
+  width: auto;
+  min-width: 84px;
+  margin-top: 0;
+}
+.supabase-record-json {
+  max-height: 55dvh;
+  overflow: auto;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #050d18;
+  color: #d4e2f2;
+  font: 12px/1.6 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.supabase-record-dialog-panel > button {
+  margin-top: 12px;
+}
