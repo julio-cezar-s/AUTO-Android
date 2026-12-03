@@ -255,10 +255,13 @@ window.AUTO.supabaseDatabase = {
   },
   setExplorerActionState() {
     const valid = this.explorerState.tables.includes(this.explorerState.table);
-    ["supabaseExplorerStructure", "supabaseExplorerBrowse", "supabaseExplorerRelations"].forEach(id => {
+    ["supabaseExplorerStructure", "supabaseExplorerBrowse", "supabaseExplorerRelations", "supabaseExplorerLoadColumns"].forEach(id => {
       const button = this.el(id);
       if (button) button.disabled = !valid || this.explorerState.busy;
     });
+    const filterSelect = this.el("supabaseExplorerFilterColumn");
+    const searchButton = this.el("supabaseExplorerSearch");
+    if (searchButton) searchButton.disabled = !valid || this.explorerState.busy || !this.explorerState.columns.includes(String(filterSelect?.value || ""));
     const previous = this.el("supabaseExplorerPrevious");
     const next = this.el("supabaseExplorerNext");
     if (previous) previous.disabled = this.explorerState.busy || this.explorerState.offset <= 0;
@@ -485,6 +488,7 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
     this.el("supabaseExplorerLoadColumns")?.addEventListener("click", () => this.loadExplorerColumns());
     this.el("supabaseExplorerSearch")?.addEventListener("click", () => this.searchExplorerRecords());
+    this.el("supabaseExplorerFilterColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerRelations")?.addEventListener("click", () => this.inspectExplorerRelations());
     this.el("supabaseExplorerBrowse")?.addEventListener("click", () => {
       this.explorerState.offset = 0;
