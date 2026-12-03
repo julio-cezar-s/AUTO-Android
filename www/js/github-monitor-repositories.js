@@ -6,21 +6,29 @@ Object.assign(window.AUTO.githubMonitor, {
     const status = this.element("githubMonitorStatus");
     if (!select) return;
     select.disabled = true;
-    if (status) status.textContent = "Carregando seus repositórios públicos...";
+    if (status) status.textContent = "Carregando seus repositórios...";
     try {
-      const repos = await this.request("/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=updated&per_page=100");
+      const token = this.sessionToken || await this.getToken();
+      const endpoint = token
+        ? "/user/repos?visibility=all&affiliation=owner,collaborator,organization_member&sort=updated&per_page=100"
+        : "/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=updated&per_page=100";
+      const repos = await this.request(endpoint);
       const saved = localStorage.getItem(this.storageKey) || this.defaultRepository;
       select.replaceChildren();
       repos.forEach(repo => {
         const option = document.createElement("option");
         option.value = repo.full_name;
-        option.textContent = repo.name + (repo.archived ? " (arquivado)" : "");
+        option.textContent = repo.name + (repo.private ? " 🔒" : "") + (repo.archived ? " (arquivado)" : "");
         select.appendChild(option);
       });
-      if (!repos.length) throw new Error("Nenhum repositório público encontrado nesta conta.");
+      if (!repos.length) {
+        throw new Error(token
+          ? "Nenhum repositório acessível por este token. Verifique o acesso aos repositórios e Metadata: Read."
+          : "Nenhum repositório público encontrado nesta conta.");
+      }
       select.value = repos.some(repo => repo.full_name.toLowerCase() === saved.toLowerCase()) ? saved : repos[0].full_name;
       localStorage.setItem(this.storageKey, select.value);
-      if (status) status.textContent = repos.length + " repositórios públicos encontrados. Escolha um projeto.";
+      if (status) status.textContent = repos.length + " repositórios encontrados. Escolha um projeto.";
       return repos;
     } catch (error) {
       if (status) status.textContent = "Não foi possível carregar a lista: " + (error.message || error);
@@ -40,7 +48,7 @@ Object.assign(window.AUTO.githubMonitor, {
       cached.data.forEach(repo => {
         const option = document.createElement("option");
         option.value = repo.full_name;
-        option.textContent = repo.name + (repo.archived ? " (arquivado)" : "");
+        option.textContent = repo.name + (repo.private ? " 🔒" : "") + (repo.archived ? " (arquivado)" : "");
         select.appendChild(option);
       });
     }
