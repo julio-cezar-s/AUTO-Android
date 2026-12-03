@@ -284,6 +284,8 @@ window.AUTO.supabaseDatabase = {
     const sortSelect = this.el("supabaseExplorerSortColumn");
     const sortButton = this.el("supabaseExplorerApplySort");
     if (sortButton) sortButton.disabled = !valid || this.explorerState.busy || !this.explorerState.columns.includes(String(sortSelect?.value || ""));
+    const clearFiltersButton = this.el("supabaseExplorerClearFilters");
+    if (clearFiltersButton) clearFiltersButton.disabled = !valid || this.explorerState.busy;
     const exportButton = this.el("supabaseExplorerExportCsv");
     if (exportButton) exportButton.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
   },
@@ -577,6 +579,29 @@ window.AUTO.supabaseDatabase = {
     this.explorerState.offset = 0;
     return this.loadExplorerRecordsPage("current");
   },
+  async clearExplorerFilters() {
+    const state = this.explorerState;
+    if (!state.tables.includes(state.table) || state.busy) return;
+    if (!window.confirm("Isso removerá os filtros e a ordenação e fará uma nova consulta à tabela. Deseja continuar?")) return;
+    state.activeFilter = null;
+    state.sortColumn = "";
+    state.sortDirection = "ASC";
+    state.offset = 0;
+    const filterColumn = this.el("supabaseExplorerFilterColumn");
+    const filterMode = this.el("supabaseExplorerFilterMode");
+    const filterTerm = this.el("supabaseExplorerFilterTerm");
+    const filterTermTo = this.el("supabaseExplorerFilterTermTo");
+    const sortColumn = this.el("supabaseExplorerSortColumn");
+    const sortDirection = this.el("supabaseExplorerSortDirection");
+    if (filterColumn) filterColumn.value = "";
+    if (filterMode) filterMode.value = "contains";
+    if (filterTerm) { filterTerm.value = ""; filterTerm.disabled = false; filterTerm.placeholder = "Digite o valor para localizar"; }
+    if (filterTermTo) { filterTermTo.value = ""; filterTermTo.hidden = true; filterTermTo.disabled = true; }
+    if (sortColumn) sortColumn.value = "";
+    if (sortDirection) sortDirection.value = "ASC";
+    this.setExplorerActionState();
+    return this.loadExplorerRecordsPage("current");
+  },
   async loadExplorerRecordsPage(direction) {
     const state = this.explorerState;
     const { schema, table } = state;
@@ -698,6 +723,7 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
     this.el("supabaseExplorerLoadColumns")?.addEventListener("click", () => this.loadExplorerColumns());
     this.el("supabaseExplorerSearch")?.addEventListener("click", () => this.searchExplorerRecords());
+    this.el("supabaseExplorerClearFilters")?.addEventListener("click", () => this.clearExplorerFilters());
     this.el("supabaseExplorerApplySort")?.addEventListener("click", () => this.applyExplorerSort());
     this.el("supabaseExplorerSortColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerExportCsv")?.addEventListener("click", () => this.exportExplorerCsv());
