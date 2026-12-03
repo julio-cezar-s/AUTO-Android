@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#06101f">
   <title>AUTO | Central Android</title>
+  <script>
+    window.__AUTO_SCRIPT_ERRORS = [];
+    window.addEventListener("error", function(event) {
+      const target = event.target;
+      if (target && target.tagName === "SCRIPT" && target.src) {
+        window.__AUTO_SCRIPT_ERRORS.push({ src: target.src });
+      }
+    }, true);
+  </script>
   <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/style-assistant.css">
 <link rel="stylesheet" href="css/style-diagnostics.css">
@@ -95,75 +104,7 @@
   <script src="js/assistant-commands.js"></script>
 <script src="js/sections.js"></script>
 <script src="js/dashboard.js"></script>
-<script>
-(() => {
-  function log(message, type = "info") {
-    if (window.AUTO?.logs?.add) {
-      window.AUTO.logs.add(message, type);
-    } else {
-      console[type === "error" ? "error" : "log"]("[AUTO]", message);
-    }
-  }
+<script src="js/startup.js"></script>
 
-  function initializeModule(moduleName, methodName = "init") {
-    const module = window.AUTO?.[moduleName];
-    const method = module?.[methodName];
-
-    if (typeof method !== "function") {
-      log("Módulo indisponível: " + moduleName, "error");
-      return false;
-    }
-
-    try {
-      method.call(module);
-      return true;
-    } catch (error) {
-      log("Falha ao inicializar o módulo: " + moduleName, "error");
-      return false;
-    }
-  }
-
-  async function boot() {
-    try {
-      await window.AUTO.sections.load();
-    } catch (error) {
-      log("Não foi possível carregar todas as áreas do aplicativo.", "error");
-      return;
-    }
-
-    window.AUTO?.persistence?.init();
-    log("Painel carregado.");
-
-    window.AUTO?.analytics?.init();
-    window.AUTO?.analytics?.capture("auto_app_opened");
-
-    initializeModule("status");
-    initializeModule("device");
-    initializeModule("diagnostics");
-    initializeModule("githubMonitor");
-    initializeModule("codeAudit");
-    initializeModule("supabaseProjects");
-    initializeModule("cloudflare");
-    initializeModule("whatsapp");
-    initializeModule("githubFiles");
-    initializeModule("githubUpload");
-    initializeModule("githubSecure", "initialize");
-    initializeModule("automations");
-    initializeModule("notifications");
-    initializeModule("permissions", "updateDisplay");
-    initializeModule("macroDroid");
-    initializeModule("assistant");
-    window.AUTO?.persistence?.restore();
-
-    log("Inicialização do painel concluída.");
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot, { once: true });
-  } else {
-    boot();
-  }
-})();
-</script>
 </body>
 </html>
