@@ -39,5 +39,27 @@
     <p id="supabaseSqlStatus" class="result" aria-live="polite">Selecione um projeto para habilitar as consultas.</p>
     <div id="supabaseSqlResults" class="github-monitor-list" aria-live="polite">Os resultados aparecerão aqui.</div>
   </details>
+  <details class="github-collapsible" id="supabaseExplorerPanel">
+    <summary>🧭 Explorador visual do banco de dados</summary>
+    <p class="github-monitor-note">Visualização somente leitura. A permissão database_read pode permitir acesso a dados fora das políticas RLS habituais. Consulte apenas dados que você está autorizado a visualizar. Esquemas internos são ocultados nesta tela, mas isso não é uma barreira de segurança.</p>
+    <button type="button" id="supabaseExplorerLoadSchemas" class="btn-blue">CARREGAR ESQUEMAS</button>
+    <label class="github-monitor-label" for="supabaseExplorerSchema">Esquema</label>
+    <select id="supabaseExplorerSchema" class="github-monitor-input" disabled><option value="">Carregue os esquemas primeiro...</option></select>
+    <label class="github-monitor-label" for="supabaseExplorerTable">Tabela</label>
+    <select id="supabaseExplorerTable" class="github-monitor-input" disabled><option value="">Selecione um esquema...</option></select>
+    <div class="github-token-actions">
+      <button type="button" id="supabaseExplorerStructure" class="btn-blue" disabled>VER ESTRUTURA</button>
+      <button type="button" id="supabaseExplorerBrowse" class="btn-blue" disabled>VER REGISTROS</button>
+    </div>
+    <p class="github-monitor-label">Estrutura da tabela</p>
+    <div id="supabaseExplorerStructureResults" class="github-monitor-list">Selecione uma tabela e toque em VER ESTRUTURA.</div>
+    <p class="github-monitor-label">Registros (50 por página)</p>
+    <div id="supabaseExplorerRecordResults" class="github-monitor-list">Os registros só serão carregados após sua confirmação.</div>
+    <div class="github-token-actions">
+      <button type="button" id="supabaseExplorerPrevious" class="btn-blue" disabled>ANTERIOR</button>
+      <button type="button" id="supabaseExplorerNext" class="btn-blue" disabled>PRÓXIMA</button>
+    </div>
+    <p id="supabaseExplorerStatus" class="result" aria-live="polite">Carregue os esquemas para começar.</p>
+  </details>
   </div>
 </div>
