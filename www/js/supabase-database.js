@@ -368,11 +368,21 @@ window.AUTO.supabaseDatabase = {
       this.status("Consulta e resultados limpos.");
     });
     this.el("supabaseExplorerLoadSchemas")?.addEventListener("click", () => this.loadExplorerSchemas());
-    this.el("supabaseExplorerSchema")?.addEventListener("change", event => this.loadExplorerTables(event.target.value));
+    this.el("supabaseExplorerSchema")?.addEventListener("change", event => {
+      const structure = this.el("supabaseExplorerStructureResults");
+      const records = this.el("supabaseExplorerRecordResults");
+      if (structure) structure.textContent = "Selecione uma tabela e toque em VER ESTRUTURA.";
+      if (records) records.textContent = "Os registros só serão carregados após sua confirmação.";
+      this.loadExplorerTables(event.target.value);
+    });
     this.el("supabaseExplorerTable")?.addEventListener("change", event => {
       this.explorerState.table = event.target.value;
       this.explorerState.offset = 0;
       this.explorerState.hasMore = false;
+      const structure = this.el("supabaseExplorerStructureResults");
+      const records = this.el("supabaseExplorerRecordResults");
+      if (structure) structure.textContent = "Toque em VER ESTRUTURA para consultar esta tabela.";
+      if (records) records.textContent = "Toque em VER REGISTROS para consultar os dados, após a confirmação.";
       this.setExplorerActionState();
     });
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
