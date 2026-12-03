@@ -284,6 +284,8 @@ window.AUTO.supabaseDatabase = {
     const sortSelect = this.el("supabaseExplorerSortColumn");
     const sortButton = this.el("supabaseExplorerApplySort");
     if (sortButton) sortButton.disabled = !valid || this.explorerState.busy || !this.explorerState.columns.includes(String(sortSelect?.value || ""));
+    const countButton = this.el("supabaseExplorerCount");
+    if (countButton) countButton.disabled = !valid || this.explorerState.busy;
     const clearFiltersButton = this.el("supabaseExplorerClearFilters");
     if (clearFiltersButton) clearFiltersButton.disabled = !valid || this.explorerState.busy;
     const exportButton = this.el("supabaseExplorerExportCsv");
@@ -579,6 +581,47 @@ window.AUTO.supabaseDatabase = {
     this.explorerState.offset = 0;
     return this.loadExplorerRecordsPage("current");
   },
+  async countExplorerRecords() {
+    const state = this.explorerState;
+    if (!state.tables.includes(state.table) || state.busy) return;
+    if (!window.confirm("A contagem fará uma consulta COUNT(*) na tabela e pode levar algum tempo em tabelas grandes. Deseja continuar?")) return;
+    state.busy = true;
+    this.setExplorerActionState();
+    try {
+      const from = this.sqlIdentifier(state.schema) + "." + this.sqlIdentifier(state.table);
+      let query = "SELECT COUNT(*)::text AS total FROM " + from;
+      let parameters = [];
+      if (state.activeFilter) {
+        const column = this.sqlIdentifier(state.activeFilter.column);
+        const mode = state.activeFilter.mode || "contains";
+        const term = String(state.activeFilter.term || "");
+        if (mode === "is_null") query += " WHERE " + column + " IS NULL";
+        else if (mode === "not_null") query += " WHERE " + column + " IS NOT NULL";
+        else if (["equal", "not_equal", "greater", "less"].includes(mode)) {
+          const operator = mode === "equal" ? "=" : mode === "not_equal" ? "<>" : mode === "greater" ? ">" : "<";
+          query += " WHERE " + column + " " + operator + " $1";
+          parameters = [term];
+        } else if (mode === "between") {
+          query += " WHERE " + column + " BETWEEN $1 AND $2";
+          parameters = [term, String(state.activeFilter.termTo || "")];
+        } else {
+          const pattern = mode === "exact" ? term : mode === "starts" ? term + "%" : mode === "ends" ? "%" + term : "%" + term + "%";
+          query += " WHERE " + column + "::text ILIKE $1";
+          parameters = [pattern];
+        }
+      }
+      const data = await this.explorerQuery(query, "Contando registros...", parameters);
+      const rows = this.explorerRows(data);
+      const total = rows[0]?.total;
+      if (total === undefined || !/^\\d+$/.test(String(total))) throw new Error("O Supabase não retornou uma contagem válida.");
+      this.explorerStatus("Total encontrado: " + Number(total).toLocaleString("pt-BR") + " registro(s)" + (state.activeFilter ? " com o filtro atual." : " na tabela."));
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível contar os registros.");
+    } finally {
+      state.busy = false;
+      this.setExplorerActionState();
+    }
+  },
   async clearExplorerFilters() {
     const state = this.explorerState;
     if (!state.tables.includes(state.table) || state.busy) return;
@@ -724,6 +767,7 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerLoadColumns")?.addEventListener("click", () => this.loadExplorerColumns());
     this.el("supabaseExplorerSearch")?.addEventListener("click", () => this.searchExplorerRecords());
     this.el("supabaseExplorerClearFilters")?.addEventListener("click", () => this.clearExplorerFilters());
+    this.el("supabaseExplorerCount")?.addEventListener("click", () => this.countExplorerRecords());
     this.el("supabaseExplorerApplySort")?.addEventListener("click", () => this.applyExplorerSort());
     this.el("supabaseExplorerSortColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerExportCsv")?.addEventListener("click", () => this.exportExplorerCsv());
