@@ -162,7 +162,7 @@ window.AUTO.supabaseDatabase = {
     const node = this.el("supabaseExplorerStatus");
     if (node) node.textContent = message;
   },
-  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, busy: false },
+  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, activeFilter: null, busy: false },
   sqlLiteral(value) {
     return String(value).replace(/'/g, "''");
   },
@@ -383,7 +383,7 @@ window.AUTO.supabaseDatabase = {
     }
   },
   async searchExplorerRecords() {
-    const { schema, table, offset } = this.explorerState;
+    const { schema, table } = this.explorerState;
     if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
     const column = String(this.el("supabaseExplorerFilterColumn")?.value || "");
     const term = String(this.el("supabaseExplorerFilterTerm")?.value || "");
@@ -400,55 +400,61 @@ window.AUTO.supabaseDatabase = {
       return;
     }
     if (!window.confirm("A pesquisa consultará registros da tabela e pode acessar dados fora das políticas RLS habituais. Deseja continuar?")) return;
+    this.explorerState.activeFilter = { column, term };
     this.explorerState.offset = 0;
-    this.explorerState.busy = true;
+    return this.loadExplorerRecordsPage("current");
+  },
+  async loadExplorerRecordsPage(direction) {
+    const state = this.explorerState;
+    const { schema, table } = state;
+    if (!state.tables.includes(table) || state.busy) return;
+    const previousOffset = state.offset;
+    if (direction === "next" && state.hasMore) state.offset += 50;
+    if (direction === "previous") state.offset = Math.max(0, state.offset - 50);
+    const browseButton = this.el("supabaseExplorerBrowse");
+    state.busy = true;
+    if (browseButton) browseButton.disabled = true;
     this.setExplorerActionState();
     const host = this.el("supabaseExplorerRecordResults");
-    if (host) host.textContent = "Pesquisando registros...";
+    if (host) host.textContent = "Carregando registros...";
     try {
-      const query = "SELECT * FROM " + this.sqlIdentifier(schema) + "." + this.sqlIdentifier(table) +
-        " WHERE " + this.sqlIdentifier(column) + "::text ILIKE $1 LIMIT 51 OFFSET 0";
-      const data = await this.explorerQuery(query, "Pesquisando na coluna " + column + "...", ["%" + term + "%"]);
+      const from = this.sqlIdentifier(schema) + "." + this.sqlIdentifier(table);
+      let query = "SELECT * FROM " + from;
+      let parameters = [];
+      if (state.activeFilter) {
+        query += " WHERE " + this.sqlIdentifier(state.activeFilter.column) + "::text ILIKE $1";
+        parameters = ["%" + state.activeFilter.term + "%"];
+      }
+      query += " ORDER BY 1 LIMIT 51 OFFSET " + state.offset;
+      const data = await this.explorerQuery(
+        query,
+        state.activeFilter ? "Carregando página da pesquisa..." : "Carregando registros...",
+        parameters
+      );
       const rows = this.explorerRows(data);
-      this.explorerState.hasMore = rows.length > 50;
-      this.renderExplorerRows("supabaseExplorerRecordResults", rows.slice(0, 50), "Nenhum registro corresponde ao filtro informado.");
-      this.explorerStatus("Pesquisa concluída em " + column + " • " + Math.min(rows.length, 50) + " registro(s) exibido(s).");
+      state.hasMore = rows.length > 50;
+      this.renderExplorerRows("supabaseExplorerRecordResults", rows.slice(0, 50), state.activeFilter ? "Nenhum registro corresponde ao filtro informado." : "A tabela não possui registros nesta página.");
+      const page = Math.floor(state.offset / 50) + 1;
+      const label = state.activeFilter ? "Pesquisa • " + state.activeFilter.column : "Registros";
+      this.explorerStatus(label + " • Página " + page + " • " + Math.min(rows.length, 50) + " registro(s) exibido(s).");
     } catch (error) {
-      this.explorerStatus(error?.message || "Não foi possível pesquisar os registros.");
-      if (host) host.textContent = error?.message || "Falha na pesquisa.";
+      state.offset = previousOffset;
+      this.explorerStatus(error?.message || "Não foi possível carregar os registros.");
+      if (host) host.textContent = error?.message || "Falha ao carregar registros.";
     } finally {
-      this.explorerState.busy = false;
+      state.busy = false;
       this.setExplorerActionState();
     }
   },
   async browseExplorerRecords(direction) {
-    const { schema, table } = this.explorerState;
-    if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
-    if (!window.confirm("Os registros podem conter dados pessoais ou privados. A consulta usa a permissão database_read e pode não aplicar as políticas RLS normais. Deseja continuar?")) return;
-    if (direction === "next" && this.explorerState.hasMore) this.explorerState.offset += 50;
-    if (direction === "previous") this.explorerState.offset = Math.max(0, this.explorerState.offset - 50);
-    const button = this.el("supabaseExplorerBrowse");
-    this.explorerState.busy = true;
-    if (button) button.disabled = true;
-    this.setExplorerActionState();
-    try {
-      const from = this.sqlIdentifier(schema);
-      const name = this.sqlIdentifier(table);
-      const query = "SELECT * FROM " + from + "." + name + " LIMIT 51 OFFSET " + this.explorerState.offset;
-      const data = await this.explorerQuery(query, "Carregando registros... Não feche o AUTO.");
-      const rows = this.explorerRows(data);
-      this.explorerState.hasMore = rows.length > 50;
-      this.renderExplorerRows("supabaseExplorerRecordResults", rows.slice(0, 50), "A tabela não possui registros nesta página.");
-      const page = Math.floor(this.explorerState.offset / 50) + 1;
-      this.explorerStatus("Página " + page + " • " + Math.min(rows.length, 50) + " registro(s) exibido(s). Os dados podem mudar entre páginas se a tabela for atualizada.");
-    } catch (error) {
-      this.explorerStatus(error?.message || "Não foi possível carregar os registros.");
-      const host = this.el("supabaseExplorerRecordResults");
-      if (host) host.textContent = error?.message || "Falha ao carregar registros.";
-    } finally {
-      this.explorerState.busy = false;
-      this.setExplorerActionState();
+    const state = this.explorerState;
+    if (!state.tables.includes(state.table) || state.busy) return;
+    if (direction === "current") {
+      state.offset = 0;
+      state.activeFilter = null;
     }
+    if (!window.confirm("Os registros podem conter dados pessoais ou privados. A consulta usa a permissão database_read e pode não aplicar as políticas RLS normais. Deseja continuar?")) return;
+    return this.loadExplorerRecordsPage(direction);
   },
   init() {
     if (this.initialized) return;
@@ -473,6 +479,7 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerTable")?.addEventListener("change", event => {
       this.explorerState.table = event.target.value;
       this.explorerState.columns = [];
+      this.explorerState.activeFilter = null;
       const filterSelect = this.el("supabaseExplorerFilterColumn");
       if (filterSelect) { filterSelect.replaceChildren(); filterSelect.disabled = true; }
       const filterTerm = this.el("supabaseExplorerFilterTerm");
