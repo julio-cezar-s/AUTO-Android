@@ -378,12 +378,25 @@ window.AUTO.codeAudit = {
       const title = this.element("codeAuditTitle");
       const meta = this.element("codeAuditMeta");
       const counts = this.element("codeAuditCounts");
+      const partial = findings.some(item => /análise parcial|árvore do repositório foi truncada|não foi possível ler este arquivo/i.test(item.message));
+      const risk = this.element("codeAuditRisk");
       if (title) title.textContent = errors ? "Análise concluída • requer atenção" : "Análise concluída";
       if (meta) meta.textContent = repository + " • branch " + selectedBranch;
+      if (risk) {
+        risk.textContent = partial
+          ? (errors ? "Classificação: risco alto • análise parcial; alguns arquivos não foram verificados." : "Classificação: inconclusiva • análise parcial; alguns arquivos não foram verificados.")
+          : errors ? "Classificação: risco alto • existem problemas que precisam de revisão."
+          : warnings ? "Classificação: atenção moderada • revise os alertas encontrados."
+          : "Classificação: baixo risco aparente • nenhum padrão analisado foi encontrado.";
+        risk.dataset.level = partial ? "partial" : errors ? "high" : warnings ? "medium" : "low";
+      }
       if (counts) counts.hidden = false;
-      this.element("codeAuditErrors").textContent = String(errors);
-      this.element("codeAuditWarnings").textContent = String(warnings);
-      this.element("codeAuditFiles").textContent = String(completed);
+      const errorCount = this.element("codeAuditErrors");
+      const warningCount = this.element("codeAuditWarnings");
+      const fileCount = this.element("codeAuditFiles");
+      if (errorCount) errorCount.textContent = String(errors);
+      if (warningCount) warningCount.textContent = String(warnings);
+      if (fileCount) fileCount.textContent = String(completed);
       this.lastFindings = findings;
       this.render(findings);
       this.status("Concluído. Foram analisados " + completed + " arquivos, respeitando os limites leves desta versão.");
