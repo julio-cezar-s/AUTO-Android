@@ -30,7 +30,7 @@ window.AUTO.supabaseDatabase = {
     if (blocked.test(normalized)) throw new Error("A consulta contém uma função bloqueada pela proteção do AUTO.");
     return normalized;
   },
-  async requestReadOnly(ref, query) {
+  async requestReadOnly(ref, query, parameters = []) {
     const token = await window.AUTO.supabaseProjects.getToken();
     const url = "https://api.supabase.com/v1/projects/" + encodeURIComponent(ref) + "/database/query/read-only";
     const headers = {
@@ -46,7 +46,7 @@ window.AUTO.supabaseDatabase = {
       const response = await nativeHttp.post({
         url,
         headers,
-        data: { query, parameters: [] },
+        data: { query, parameters },
         connectTimeout: 15000,
         readTimeout: 30000
       });
@@ -56,7 +56,7 @@ window.AUTO.supabaseDatabase = {
       const response = await fetch(url, {
         method: "POST",
         headers,
-        body: JSON.stringify({ query, parameters: [] }),
+        body: JSON.stringify({ query, parameters }),
         cache: "no-store"
       });
       status = response.status;
@@ -162,7 +162,7 @@ window.AUTO.supabaseDatabase = {
     const node = this.el("supabaseExplorerStatus");
     if (node) node.textContent = message;
   },
-  explorerState: { schemas: [], tables: [], schema: "", table: "", offset: 0, hasMore: false, busy: false },
+  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, busy: false },
   sqlLiteral(value) {
     return String(value).replace(/'/g, "''");
   },
@@ -171,10 +171,10 @@ window.AUTO.supabaseDatabase = {
     if (!name || name.length > 63 || name.includes(String.fromCharCode(0))) throw new Error("Identificador de tabela inválido.");
     return '"' + name.replace(/"/g, '""') + '"';
   },
-  async explorerQuery(query, label) {
+  async explorerQuery(query, label, parameters = []) {
     const ref = this.selectedProjectRef();
     this.explorerStatus(label || "Consultando metadados...");
-    return this.requestReadOnly(ref, query);
+    return this.requestReadOnly(ref, query, parameters);
   },
   fillExplorerSelect(id, values, placeholder) {
     const select = this.el(id);
@@ -356,6 +356,68 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     }
   },
+  async loadExplorerColumns() {
+    const { schema, table } = this.explorerState;
+    if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
+    this.explorerState.busy = true;
+    this.setExplorerActionState();
+    try {
+      const data = await this.explorerQuery(
+        "SELECT column_name FROM information_schema.columns WHERE table_schema = '" + this.sqlLiteral(schema) + "' AND table_name = '" + this.sqlLiteral(table) + "' ORDER BY ordinal_position LIMIT 200",
+        "Carregando colunas para filtro..."
+      );
+      const columns = this.explorerRows(data).map(row => String(row.column_name || "")).filter(Boolean);
+      this.explorerState.columns = columns;
+      this.fillExplorerSelect("supabaseExplorerFilterColumn", columns, columns.length ? "Selecione uma coluna..." : "Nenhuma coluna disponível");
+      const select = this.el("supabaseExplorerFilterColumn");
+      if (select) select.disabled = !columns.length;
+      this.explorerStatus(columns.length + " coluna(s) disponível(is) para pesquisa.");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível carregar as colunas.");
+    } finally {
+      this.explorerState.busy = false;
+      this.setExplorerActionState();
+    }
+  },
+  async searchExplorerRecords() {
+    const { schema, table, offset } = this.explorerState;
+    if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
+    const column = String(this.el("supabaseExplorerFilterColumn")?.value || "");
+    const term = String(this.el("supabaseExplorerFilterTerm")?.value || "");
+    if (!this.explorerState.columns.includes(column)) {
+      this.explorerStatus("Carregue e selecione uma coluna válida para pesquisar.");
+      return;
+    }
+    if (!term.trim()) {
+      this.explorerStatus("Digite um termo para pesquisar.");
+      return;
+    }
+    if (term.length > 200) {
+      this.explorerStatus("O termo de pesquisa deve ter no máximo 200 caracteres.");
+      return;
+    }
+    if (!window.confirm("A pesquisa consultará registros da tabela e pode acessar dados fora das políticas RLS habituais. Deseja continuar?")) return;
+    this.explorerState.offset = 0;
+    this.explorerState.busy = true;
+    this.setExplorerActionState();
+    const host = this.el("supabaseExplorerRecordResults");
+    if (host) host.textContent = "Pesquisando registros...";
+    try {
+      const query = "SELECT * FROM " + this.sqlIdentifier(schema) + "." + this.sqlIdentifier(table) +
+        " WHERE " + this.sqlIdentifier(column) + "::text ILIKE $1 LIMIT 51 OFFSET 0";
+      const data = await this.explorerQuery(query, "Pesquisando na coluna " + column + "...", ["%" + term + "%"]);
+      const rows = this.explorerRows(data);
+      this.explorerState.hasMore = rows.length > 50;
+      this.renderExplorerRows("supabaseExplorerRecordResults", rows.slice(0, 50), "Nenhum registro corresponde ao filtro informado.");
+      this.explorerStatus("Pesquisa concluída em " + column + " • " + Math.min(rows.length, 50) + " registro(s) exibido(s).");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível pesquisar os registros.");
+      if (host) host.textContent = error?.message || "Falha na pesquisa.";
+    } finally {
+      this.explorerState.busy = false;
+      this.setExplorerActionState();
+    }
+  },
   async browseExplorerRecords(direction) {
     const { schema, table } = this.explorerState;
     if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
@@ -407,6 +469,11 @@ window.AUTO.supabaseDatabase = {
     });
     this.el("supabaseExplorerTable")?.addEventListener("change", event => {
       this.explorerState.table = event.target.value;
+      this.explorerState.columns = [];
+      const filterSelect = this.el("supabaseExplorerFilterColumn");
+      if (filterSelect) { filterSelect.replaceChildren(); filterSelect.disabled = true; }
+      const filterTerm = this.el("supabaseExplorerFilterTerm");
+      if (filterTerm) filterTerm.value = "";
       this.explorerState.offset = 0;
       this.explorerState.hasMore = false;
       const structure = this.el("supabaseExplorerStructureResults");
@@ -416,6 +483,8 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     });
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
+    this.el("supabaseExplorerLoadColumns")?.addEventListener("click", () => this.loadExplorerColumns());
+    this.el("supabaseExplorerSearch")?.addEventListener("click", () => this.searchExplorerRecords());
     this.el("supabaseExplorerRelations")?.addEventListener("click", () => this.inspectExplorerRelations());
     this.el("supabaseExplorerBrowse")?.addEventListener("click", () => {
       this.explorerState.offset = 0;
