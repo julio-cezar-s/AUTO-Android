@@ -35,7 +35,7 @@
     </details>
     <details class="github-collapsible" id="githubUploadManager">
       <summary>⬆️ Preparar envio de arquivos do celular</summary>
-      <p class="github-monitor-note">Selecione vários arquivos, defina a pasta de destino e revise o commit. Nesta etapa, o AUTO apenas prepara e valida a seleção; ainda não envia alterações ao GitHub.</p>
+      <p class="github-monitor-note">Selecione até 20 arquivos (máximo total de 20 MB), revise o destino e autorize o envio com a biometria ou credencial do aparelho. Os arquivos serão enviados em um único commit; arquivos existentes no mesmo caminho serão substituídos.</p>
       <label class="github-monitor-label" for="githubUploadFiles">Arquivos do celular</label>
       <input id="githubUploadFiles" class="github-monitor-input" type="file" multiple>
       <label class="github-monitor-label" for="githubUploadPath">Pasta de destino no repositório</label>
@@ -44,6 +44,7 @@
       <input id="githubUploadMessage" class="github-monitor-input" type="text" maxlength="120" placeholder="Ex.: Atualizar arquivos do aplicativo">
       <div class="github-token-actions">
         <button type="button" id="githubUploadReview" class="btn-blue">VALIDAR E REVISAR</button>
+        <button type="button" id="githubUploadSend" class="btn-blue">ENVIAR AO GITHUB</button>
         <button type="button" id="githubUploadClear" class="btn-red">LIMPAR SELEÇÃO</button>
       </div>
       <p id="githubUploadStatus" class="result" aria-live="polite">Nenhum arquivo selecionado.</p>
