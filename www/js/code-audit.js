@@ -107,6 +107,26 @@ window.AUTO.codeAudit = {
         "Cookie configurado via JavaScript; revise as flags " + (missing.length ? "ausentes (" + missing.join(", ") + ")" : "de segurança") +
         ". Cookies que protegem sessão devem ser definidos no servidor com HttpOnly quando aplicável.");
     }
+    const runtimeChecks = [
+      {
+        re: /\bparseInt\s*\(\s*[^,()]+?\s*\)/g,
+        text: "parseInt chamado sem informar a base numérica; use o segundo argumento 10 para evitar interpretações inconsistentes."
+      },
+      {
+        re: /\.forEach\s*\(\s*async\b/g,
+        text: "forEach com callback async: o loop não aguarda as Promises e pode deixar rejeições sem tratamento. Considere for...of ou Promise.all(map())."
+      },
+      {
+        re: /\b(?:setTimeout|setInterval)\s*\(\s*["']/g,
+        text: "Temporizador recebe código como texto; prefira passar uma função para evitar execução dinâmica."
+      }
+    ];
+    runtimeChecks.forEach(check => {
+      let match;
+      while ((match = check.re.exec(source)) !== null) {
+        this.addFinding(findings, "warning", path, this.lineAt(source, match.index), check.text);
+      }
+    });
     const imports = [
       ...Array.from(source.matchAll(/\b(?:import|export)\s+(?:[^;]*?\s+from\s+)?["']([^"']+)["']/g), m => ({ value: m[1], index: m.index })),
       ...Array.from(source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g), m => ({ value: m[1], index: m.index })),
