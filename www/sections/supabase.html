@@ -64,6 +64,15 @@
     <select id="supabaseExplorerFilterColumn" class="github-monitor-input" disabled><option value="">Carregue as colunas primeiro...</option></select>
     <input type="search" id="supabaseExplorerFilterTerm" class="github-monitor-input" maxlength="200" placeholder="Digite o texto para localizar" autocomplete="off">
     <button type="button" id="supabaseExplorerSearch" class="btn-blue" disabled>PESQUISAR REGISTROS</button>
+    <p class="github-monitor-label">Ordenar registros</p>
+    <label class="github-monitor-label" for="supabaseExplorerSortColumn">Ordenar pela coluna</label>
+    <select id="supabaseExplorerSortColumn" class="github-monitor-input" disabled><option value="">Carregue as colunas primeiro...</option></select>
+    <label class="github-monitor-label" for="supabaseExplorerSortDirection">Ordem</label>
+    <select id="supabaseExplorerSortDirection" class="github-monitor-input">
+      <option value="ASC">Crescente (A → Z / menor → maior)</option>
+      <option value="DESC">Decrescente (Z → A / maior → menor)</option>
+    </select>
+    <button type="button" id="supabaseExplorerApplySort" class="btn-blue" disabled>APLICAR ORDENAÇÃO</button>
     <p class="github-monitor-label">Registros (50 por página) • Toque em uma linha para ver todos os detalhes.</p>
     <div id="supabaseExplorerRecordResults" class="github-monitor-list">Os registros só serão carregados após sua confirmação.</div>
     <button type="button" id="supabaseExplorerExportCsv" class="btn-blue" disabled>EXPORTAR PÁGINA EM CSV</button>
