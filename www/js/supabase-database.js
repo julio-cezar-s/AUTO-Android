@@ -168,7 +168,7 @@ window.AUTO.supabaseDatabase = {
   },
   sqlIdentifier(value) {
     const name = String(value);
-    if (!name || name.length > 63 || name.includes("\\0")) throw new Error("Identificador de tabela inválido.");
+    if (!name || name.length > 63 || name.includes(String.fromCharCode(0))) throw new Error("Identificador de tabela inválido.");
     return '"' + name.replace(/"/g, '""') + '"';
   },
   async explorerQuery(query, label) {
@@ -198,7 +198,7 @@ window.AUTO.supabaseDatabase = {
     if (button) button.disabled = true;
     try {
       const data = await this.explorerQuery(
-        "SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('information_schema','pg_catalog','auth','storage','realtime','vault','extensions','graphql','graphql_public','net','cron','supabase_functions','supabase_migrations') AND schema_name NOT LIKE 'pg\\_%' ESCAPE '\\\\' ORDER BY schema_name LIMIT 100",
+        "SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('information_schema','pg_catalog','auth','storage','realtime','vault','extensions','graphql','graphql_public','net','cron','supabase_functions','supabase_migrations') AND left(schema_name, 3) <> 'pg_' ORDER BY schema_name LIMIT 100",
         "Carregando esquemas..."
       );
       const schemas = this.explorerRows(data).map(row => String(row.schema_name || "")).filter(Boolean);
@@ -219,6 +219,7 @@ window.AUTO.supabaseDatabase = {
     }
   },
   async loadExplorerTables(schema) {
+    if (this.explorerState.busy) return;
     if (!this.explorerState.schemas.includes(schema)) {
       this.explorerStatus("Selecione um esquema válido.");
       return;
@@ -227,8 +228,10 @@ window.AUTO.supabaseDatabase = {
     this.explorerState.table = "";
     this.explorerState.tables = [];
     this.explorerState.offset = 0;
+    this.explorerState.hasMore = false;
     const tableSelect = this.el("supabaseExplorerTable");
     if (tableSelect) tableSelect.disabled = true;
+    this.explorerState.busy = true;
     this.setExplorerActionState();
     try {
       const data = await this.explorerQuery(
@@ -238,10 +241,13 @@ window.AUTO.supabaseDatabase = {
       const tables = this.explorerRows(data).map(row => String(row.table_name || "")).filter(Boolean);
       this.explorerState.tables = tables;
       this.fillExplorerSelect("supabaseExplorerTable", tables, tables.length ? "Selecione uma tabela..." : "Nenhuma tabela encontrada");
-      if (tableSelect) tableSelect.disabled = !tables.length;
       this.explorerStatus(tables.length + " tabela(s) encontrada(s) no esquema " + schema + ".");
     } catch (error) {
       this.explorerStatus(error?.message || "Não foi possível carregar as tabelas.");
+    } finally {
+      this.explorerState.busy = false;
+      if (tableSelect) tableSelect.disabled = !this.explorerState.tables.length;
+      this.setExplorerActionState();
     }
   },
   setExplorerActionState() {
