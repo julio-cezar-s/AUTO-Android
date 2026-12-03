@@ -23,5 +23,21 @@
       </div>
       <p id="supabaseCredentialStatus" class="result">Verificando armazenamento protegido...</p>
     </details>
+
+  <details class="github-collapsible" id="supabaseDatabasePanel">
+    <summary>🗃️ Banco de dados e editor SQL (somente leitura)</summary>
+    <p class="github-monitor-note">As consultas são executadas pelo endpoint oficial Beta do Supabase como usuário de banco somente leitura. Mesmo assim, os resultados podem conter dados pessoais e informações privadas do projeto. Use apenas em projetos que você administra.</p>
+    <div class="github-token-actions">
+      <button type="button" id="supabaseListTables" class="btn-blue">LISTAR TABELAS</button>
+    </div>
+    <label class="github-monitor-label" for="supabaseSqlQuery">Consulta SQL (somente SELECT)</label>
+    <textarea id="supabaseSqlQuery" class="github-monitor-input supabase-sql-editor" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name LIMIT 100;"></textarea>
+    <div class="github-token-actions">
+      <button type="button" id="supabaseRunSql" class="btn-blue">EXECUTAR CONSULTA</button>
+      <button type="button" id="supabaseClearSql" class="btn-red">LIMPAR</button>
+    </div>
+    <p id="supabaseSqlStatus" class="result" aria-live="polite">Selecione um projeto para habilitar as consultas.</p>
+    <div id="supabaseSqlResults" class="github-monitor-list" aria-live="polite">Os resultados aparecerão aqui.</div>
+  </details>
   </div>
 </div>
