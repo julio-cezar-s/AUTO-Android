@@ -26,7 +26,7 @@ window.AUTO.supabaseDatabase = {
     if (!/^(SELECT|WITH|VALUES|EXPLAIN)\b/i.test(normalized)) {
       throw new Error("Por segurança, esta versão aceita somente consultas SELECT, WITH, VALUES ou EXPLAIN.");
     }
-    const blocked = /\b(pg_read_file|pg_read_binary_file|pg_ls_dir|pg_stat_file|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|dblink|lo_import|lo_export|set_config|nextval|setval|pg_advisory_lock|pg_advisory_xact_lock)\s*\(/i;
+    const blocked = /\b(pg_read_file|pg_read_binary_file|pg_ls_dir|pg_stat_file|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|dblink|lo_import|lo_export|set_config|nextval|setval|pg_advisory_lock|pg_advisory_xact_lock|pg_sleep|pg_notify|http_get|http_post|http_put|http_patch|http_delete|dblink_exec|pgmq)\s*\(/i;
     if (blocked.test(normalized)) throw new Error("A consulta contém uma função bloqueada pela proteção do AUTO.");
     return normalized;
   },
@@ -127,15 +127,14 @@ window.AUTO.supabaseDatabase = {
   async run(queryOverride) {
     const runButton = this.el("supabaseRunSql");
     const listButton = this.el("supabaseListTables");
-    const queryInput = this.el("supabaseSqlQuery");
-    const query = this.validateReadOnlyQuery(queryOverride ?? queryInput?.value);
-    const ref = this.selectedProjectRef();
+    const host = this.el("supabaseSqlResults");
     if (runButton) runButton.disabled = true;
     if (listButton) listButton.disabled = true;
-    this.status("Confirme sua identidade para executar a consulta somente leitura...");
-    const host = this.el("supabaseSqlResults");
-    if (host) host.textContent = "Consultando o banco de dados...";
     try {
+      const query = this.validateReadOnlyQuery(queryOverride ?? this.el("supabaseSqlQuery")?.value);
+      const ref = this.selectedProjectRef();
+      this.status("Confirme sua identidade para executar a consulta somente leitura...");
+      if (host) host.textContent = "Consultando o banco de dados...";
       const data = await this.requestReadOnly(ref, query);
       this.renderResults(data);
       const count = Array.isArray(data) ? data.length : (Array.isArray(data?.rows) ? data.rows.length : null);
