@@ -162,7 +162,7 @@ window.AUTO.supabaseDatabase = {
     const node = this.el("supabaseExplorerStatus");
     if (node) node.textContent = message;
   },
-  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, activeFilter: null, busy: false },
+  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, activeFilter: null, lastRows: [], busy: false },
   sqlLiteral(value) {
     return String(value).replace(/'/g, "''");
   },
@@ -266,6 +266,8 @@ window.AUTO.supabaseDatabase = {
     const next = this.el("supabaseExplorerNext");
     if (previous) previous.disabled = this.explorerState.busy || this.explorerState.offset <= 0;
     if (next) next.disabled = this.explorerState.busy || !this.explorerState.hasMore;
+    const exportButton = this.el("supabaseExplorerExportCsv");
+    if (exportButton) exportButton.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
   },
   renderExplorerRows(targetId, rows, emptyMessage) {
     const host = this.el(targetId);
@@ -310,6 +312,41 @@ window.AUTO.supabaseDatabase = {
       note.textContent = "Exibindo as primeiras 30 colunas.";
       host.appendChild(note);
     }
+  },
+  exportExplorerCsv() {
+    const state = this.explorerState;
+    const rows = Array.isArray(state.lastRows) ? state.lastRows : [];
+    if (!rows.length) {
+      this.explorerStatus("Carregue uma página com registros antes de exportar.");
+      return;
+    }
+    const columns = Array.from(new Set(rows.flatMap(row => row && typeof row === "object" ? Object.keys(row) : []))).slice(0, 30);
+    if (!columns.length) {
+      this.explorerStatus("Não há colunas disponíveis para exportar.");
+      return;
+    }
+    const cell = value => {
+      let text = value === null || value === undefined ? "" : (typeof value === "object" ? JSON.stringify(value) : String(value));
+      if (/^[\\s]*[=+@\\-]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const csv = "\\uFEFF" + [
+      columns.map(cell).join(","),
+      ...rows.map(row => columns.map(column => cell(row?.[column])).join(","))
+    ].join("\\r\\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeName = value => String(value || "").replace(/[^a-z0-9_-]+/gi, "_").slice(0, 50) || "dados";
+    const page = Math.floor(state.offset / 50) + 1;
+    link.href = url;
+    link.download = "AUTO_" + safeName(state.schema) + "_" + safeName(state.table) + "_pagina_" + page + ".csv";
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.explorerStatus("Exportação CSV solicitada • " + rows.length + " registro(s) • página " + page + ".");
   },
   async inspectExplorerTable() {
     const { schema, table } = this.explorerState;
@@ -433,6 +470,7 @@ window.AUTO.supabaseDatabase = {
       );
       const rows = this.explorerRows(data);
       state.hasMore = rows.length > 50;
+      state.lastRows = rows.slice(0, 50);
       this.renderExplorerRows("supabaseExplorerRecordResults", rows.slice(0, 50), state.activeFilter ? "Nenhum registro corresponde ao filtro informado." : "A tabela não possui registros nesta página.");
       const page = Math.floor(state.offset / 50) + 1;
       const label = state.activeFilter ? "Pesquisa • " + state.activeFilter.column : "Registros";
@@ -478,6 +516,7 @@ window.AUTO.supabaseDatabase = {
     });
     this.el("supabaseExplorerTable")?.addEventListener("change", event => {
       this.explorerState.table = event.target.value;
+      this.explorerState.lastRows = [];
       this.explorerState.columns = [];
       this.explorerState.activeFilter = null;
       const filterSelect = this.el("supabaseExplorerFilterColumn");
@@ -495,6 +534,7 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
     this.el("supabaseExplorerLoadColumns")?.addEventListener("click", () => this.loadExplorerColumns());
     this.el("supabaseExplorerSearch")?.addEventListener("click", () => this.searchExplorerRecords());
+    this.el("supabaseExplorerExportCsv")?.addEventListener("click", () => this.exportExplorerCsv());
     this.el("supabaseExplorerFilterColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerRelations")?.addEventListener("click", () => this.inspectExplorerRelations());
     this.el("supabaseExplorerBrowse")?.addEventListener("click", () => {
