@@ -70,14 +70,28 @@ window.AUTO.supabaseProjects = {
     try {
       const token = await this.getToken();
       this.status("Carregando projetos da sua conta Supabase...");
-      const response = await fetch("https://api.supabase.com/v1/projects", {
-        method: "GET",
-        headers: { "Authorization": "Bearer " + token, "Accept": "application/json" },
-        cache: "no-store"
-      });
-      if (response.status === 401 || response.status === 403) throw new Error("Token inválido ou sem permissão para listar projetos.");
-      if (!response.ok) throw new Error("Supabase respondeu com HTTP " + response.status + ".");
-      const projects = await response.json();
+      const url = "https://api.supabase.com/v1/projects";
+      const headers = { "Authorization": "Bearer " + token, "Accept": "application/json" };
+      let projects;
+      let httpStatus;
+
+      const capacitor = window.AUTO.nativePlugins?.Capacitor;
+      const nativeHttp = window.AUTO.nativePlugins?.CapacitorHttp;
+      if (capacitor?.isNativePlatform?.() && nativeHttp?.get) {
+        const response = await nativeHttp.get({ url, headers, connectTimeout: 15000, readTimeout: 20000 });
+        httpStatus = response.status;
+        projects = response.data;
+      } else {
+        const response = await fetch(url, { method: "GET", headers, cache: "no-store" });
+        httpStatus = response.status;
+        if (!response.ok && response.status !== 401 && response.status !== 403) {
+          throw new Error("Supabase respondeu com HTTP " + response.status + ".");
+        }
+        projects = await response.json();
+      }
+
+      if (httpStatus === 401 || httpStatus === 403) throw new Error("Token inválido ou sem permissão para listar projetos.");
+      if (httpStatus < 200 || httpStatus >= 300) throw new Error("Supabase respondeu com HTTP " + httpStatus + ".");
       if (!Array.isArray(projects)) throw new Error("Resposta inesperada da API do Supabase.");
       this.projects = projects.filter(p => p && p.id && p.name);
       this.renderProjects();
