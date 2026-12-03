@@ -3,22 +3,14 @@ window.AUTO = window.AUTO || {};
 window.AUTO.supabaseProjects = {
   initialized: false,
   settingsUnlocked: false,
-  storageKey: "supabase-management-token",
   selectedKey: "auto.supabase.selectedProject.v1",
-  cacheKey: "auto.supabase.projects.cache.v1",
   projects: [],
-  plugin() { return window.AUTO.nativePlugins?.SecureStorage; },
+  plugin() { return window.AUTO.nativePlugins?.AutoSupabase; },
   biometric() { return window.AUTO.nativePlugins?.BiometricAuth; },
   el(id) { return document.getElementById(id); },
   status(message) {
     const node = this.el("supabaseStatus");
     if (node) node.textContent = message;
-  },
-  async secureStorage() {
-    const plugin = this.plugin();
-    if (!plugin) throw new Error("Armazenamento protegido disponível somente no APK Android atualizado.");
-    await plugin.setKeyPrefix("auto-supabase-management-v1");
-    return plugin;
   },
   async authenticate(reason) {
     const biometric = this.biometric();
@@ -34,41 +26,40 @@ window.AUTO.supabaseProjects = {
   async saveToken() {
     const input = this.el("supabaseToken");
     const token = input?.value?.trim() || "";
-    if (!token) return this.status("Informe o token de acesso antes de salvar. Campo vazio não apaga o token existente.");
+    if (!token) return this.status("Informe o token antes de salvar. Campo vazio nunca apaga a credencial existente.");
     if (token.length < 20 || !/^sbp_[A-Za-z0-9_-]+$/.test(token)) {
-      return this.status("O token parece inválido. Confira o token de acesso pessoal do Supabase.");
+      return this.status("O token parece inválido. Confira o token pessoal do Supabase.");
     }
     const button = this.el("supabaseSaveToken");
     if (button) button.disabled = true;
     try {
-      if (!this.settingsUnlocked) {
-        await this.authenticate("Confirme sua identidade para proteger o token de acesso do Supabase.");
-        this.settingsUnlocked = true;
+      const secure = this.plugin();
+      if (!secure?.saveToken || !secure?.hasToken) {
+        throw new Error("Armazenamento nativo do Supabase indisponível. Instale o APK atualizado.");
       }
-      const secure = await this.secureStorage();
-      const previous = await secure.getItem(this.storageKey);
-      await secure.setItem(this.storageKey, token);
-      const verified = await secure.getItem(this.storageKey);
-      if (verified !== token) {
-        if (previous) await secure.setItem(this.storageKey, previous);
-        throw new Error("A gravação não pôde ser confirmada. A credencial anterior foi preservada.");
-      }
-      input.value = "";
+      await secure.saveToken({ token });
+      const check = await secure.hasToken();
+      if (!check?.exists) throw new Error("O Android não confirmou a gravação. A credencial anterior não foi substituída.");
+      if (input) input.value = "";
       const credentialStatus = this.el("supabaseCredentialStatus");
-      if (credentialStatus) credentialStatus.textContent = "Token de acesso protegido salvo neste aparelho.";
-      this.status("Token protegido no armazenamento seguro do Android.");
+      if (credentialStatus) credentialStatus.textContent = "Token protegido salvo no Android Keystore.";
+      this.status("Token criptografado e salvo no armazenamento nativo do Android.");
       await this.refreshProjects();
     } catch (error) {
       const credentialStatus = this.el("supabaseCredentialStatus");
-      if (credentialStatus) credentialStatus.textContent = "Não foi possível confirmar o armazenamento: " + (error?.message || "erro desconhecido") + ".";
+      if (credentialStatus) credentialStatus.textContent = "Não foi possível confirmar o armazenamento: " + (error?.message || "erro desconhecido");
       this.status(error?.message || "Não foi possível salvar o token protegido.");
     } finally {
       if (button) button.disabled = false;
     }
   },
   async getToken() {
-    const secure = await this.secureStorage();
-    return (await secure.getItem(this.storageKey)) || "";
+    const secure = this.plugin();
+    if (!secure?.getToken) throw new Error("Armazenamento nativo do Supabase indisponível. Atualize o APK.");
+    const result = await secure.getToken();
+    const token = result?.token || "";
+    if (!token) throw new Error("Nenhum token protegido foi encontrado. Abra Configurar acesso para adicionar.");
+    return token;
   },
   async refreshProjects() {
     const select = this.el("supabaseProjectSelect");
@@ -77,9 +68,7 @@ window.AUTO.supabaseProjects = {
     if (select) select.disabled = true;
     this.status("Confirme sua identidade para consultar os projetos...");
     try {
-      await this.authenticate("Confirme sua identidade para acessar sua lista de projetos Supabase.");
       const token = await this.getToken();
-      if (!token) throw new Error("Nenhum token protegido foi salvo. Abra Configurar acesso para adicionar.");
       this.status("Carregando projetos da sua conta Supabase...");
       const response = await fetch("https://api.supabase.com/v1/projects", {
         method: "GET",
@@ -134,25 +123,23 @@ window.AUTO.supabaseProjects = {
     if (!node) return;
     node.textContent = "Verificando armazenamento protegido...";
     try {
-      const check = async () => {
-        const secure = await this.secureStorage();
-        return await secure.getItem(this.storageKey);
-      };
-      const token = await Promise.race([
-        check(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("A leitura do armazenamento seguro excedeu 8 segundos.")), 8000))
-      ]);
-      node.textContent = token ? "Token de acesso protegido salvo neste aparelho." : "Nenhum token de acesso salvo.";
+      const secure = this.plugin();
+      if (!secure?.hasToken) throw new Error("Armazenamento nativo do Supabase indisponível. Atualize o APK Android.");
+      const result = await secure.hasToken();
+      node.textContent = result?.exists
+        ? "Token de acesso protegido salvo neste aparelho."
+        : "Nenhum token de acesso salvo.";
     } catch (error) {
-      node.textContent = error?.message || "Não foi possível verificar o armazenamento seguro. Confirme se está usando o APK Android atualizado.";
+      node.textContent = error?.message || "Não foi possível verificar o armazenamento protegido.";
     }
   },
   async removeToken() {
     if (!window.confirm("Remover o token de acesso Supabase protegido deste aparelho?")) return;
     try {
       await this.authenticate("Confirme sua identidade para remover o token Supabase.");
-      const secure = await this.secureStorage();
-      await secure.remove(this.storageKey);
+      const secure = this.plugin();
+      if (!secure?.deleteToken) throw new Error("Armazenamento nativo do Supabase indisponível.");
+      await secure.deleteToken();
       this.status("Token removido do armazenamento seguro.");
       await this.checkSavedToken();
       this.projects = [];
@@ -197,4 +184,3 @@ window.AUTO.supabaseProjects = {
     this.checkSavedToken();
   }
 };
-
