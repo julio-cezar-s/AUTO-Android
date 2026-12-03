@@ -10,6 +10,7 @@
     ["githubMonitor", "init", false],
     ["codeAudit", "init", false],
     ["supabaseProjects", "init", false],
+    ["supabaseDatabase", "init", false],
     ["cloudflare", "init", false],
     ["whatsapp", "init", false],
     ["githubFiles", "init", false],
