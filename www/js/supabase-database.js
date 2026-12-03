@@ -153,6 +153,202 @@ window.AUTO.supabaseDatabase = {
     if (input) input.value = query;
     return this.run(query);
   },
+  explorerRows(data) {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.rows)) return data.rows;
+    return [];
+  },
+  explorerStatus(message) {
+    const node = this.el("supabaseExplorerStatus");
+    if (node) node.textContent = message;
+  },
+  explorerState: { schemas: [], tables: [], schema: "", table: "", offset: 0, hasMore: false, busy: false },
+  sqlLiteral(value) {
+    return String(value).replace(/'/g, "''");
+  },
+  sqlIdentifier(value) {
+    const name = String(value);
+    if (!name || name.length > 63 || name.includes("\\0")) throw new Error("Identificador de tabela inválido.");
+    return '"' + name.replace(/"/g, '""') + '"';
+  },
+  async explorerQuery(query, label) {
+    const ref = this.selectedProjectRef();
+    this.explorerStatus(label || "Consultando metadados...");
+    return this.requestReadOnly(ref, query);
+  },
+  fillExplorerSelect(id, values, placeholder) {
+    const select = this.el(id);
+    if (!select) return;
+    select.replaceChildren();
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = placeholder;
+    select.appendChild(first);
+    values.forEach(item => {
+      const option = document.createElement("option");
+      option.value = typeof item === "string" ? item : item.value;
+      option.textContent = typeof item === "string" ? item : item.label;
+      select.appendChild(option);
+    });
+  },
+  async loadExplorerSchemas() {
+    const button = this.el("supabaseExplorerLoadSchemas");
+    if (this.explorerState.busy) return;
+    this.explorerState.busy = true;
+    if (button) button.disabled = true;
+    try {
+      const data = await this.explorerQuery(
+        "SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('information_schema','pg_catalog','auth','storage','realtime','vault','extensions','graphql','graphql_public','net','cron','supabase_functions','supabase_migrations') AND schema_name NOT LIKE 'pg\\_%' ESCAPE '\\\\' ORDER BY schema_name LIMIT 100",
+        "Carregando esquemas..."
+      );
+      const schemas = this.explorerRows(data).map(row => String(row.schema_name || "")).filter(Boolean);
+      this.explorerState.schemas = schemas;
+      this.explorerState.schema = "";
+      this.explorerState.tables = [];
+      this.explorerState.table = "";
+      this.fillExplorerSelect("supabaseExplorerSchema", schemas, schemas.length ? "Selecione um esquema..." : "Nenhum esquema disponível");
+      const tableSelect = this.el("supabaseExplorerTable");
+      if (tableSelect) tableSelect.disabled = true;
+      this.setExplorerActionState();
+      this.explorerStatus(schemas.length + " esquema(s) disponível(is). Esquemas internos foram ocultados nesta visualização.");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível carregar os esquemas.");
+    } finally {
+      this.explorerState.busy = false;
+      if (button) button.disabled = false;
+    }
+  },
+  async loadExplorerTables(schema) {
+    if (!this.explorerState.schemas.includes(schema)) {
+      this.explorerStatus("Selecione um esquema válido.");
+      return;
+    }
+    this.explorerState.schema = schema;
+    this.explorerState.table = "";
+    this.explorerState.tables = [];
+    this.explorerState.offset = 0;
+    const tableSelect = this.el("supabaseExplorerTable");
+    if (tableSelect) tableSelect.disabled = true;
+    this.setExplorerActionState();
+    try {
+      const data = await this.explorerQuery(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = '" + this.sqlLiteral(schema) + "' AND table_type = 'BASE TABLE' ORDER BY table_name LIMIT 200",
+        "Carregando tabelas de " + schema + "..."
+      );
+      const tables = this.explorerRows(data).map(row => String(row.table_name || "")).filter(Boolean);
+      this.explorerState.tables = tables;
+      this.fillExplorerSelect("supabaseExplorerTable", tables, tables.length ? "Selecione uma tabela..." : "Nenhuma tabela encontrada");
+      if (tableSelect) tableSelect.disabled = !tables.length;
+      this.explorerStatus(tables.length + " tabela(s) encontrada(s) no esquema " + schema + ".");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível carregar as tabelas.");
+    }
+  },
+  setExplorerActionState() {
+    const valid = this.explorerState.tables.includes(this.explorerState.table);
+    ["supabaseExplorerStructure", "supabaseExplorerBrowse"].forEach(id => {
+      const button = this.el(id);
+      if (button) button.disabled = !valid || this.explorerState.busy;
+    });
+    const previous = this.el("supabaseExplorerPrevious");
+    const next = this.el("supabaseExplorerNext");
+    if (previous) previous.disabled = this.explorerState.busy || this.explorerState.offset <= 0;
+    if (next) next.disabled = this.explorerState.busy || !this.explorerState.hasMore;
+  },
+  renderExplorerRows(targetId, rows, emptyMessage) {
+    const host = this.el(targetId);
+    if (!host) return;
+    host.replaceChildren();
+    if (!rows.length) {
+      host.textContent = emptyMessage || "Nenhum resultado encontrado.";
+      return;
+    }
+    const keys = Object.keys(rows[0] || {}).slice(0, 30);
+    const wrap = document.createElement("div");
+    wrap.className = "supabase-sql-results";
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const header = document.createElement("tr");
+    keys.forEach(key => {
+      const th = document.createElement("th");
+      th.textContent = key;
+      header.appendChild(th);
+    });
+    thead.appendChild(header);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    rows.forEach(row => {
+      const tr = document.createElement("tr");
+      keys.forEach(key => {
+        const td = document.createElement("td");
+        const value = row?.[key];
+        let display = value === null ? "NULL" : (typeof value === "object" ? JSON.stringify(value) : String(value ?? ""));
+        if (display.length > 4000) display = display.slice(0, 4000) + "… [valor truncado]";
+        td.textContent = display;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    host.appendChild(wrap);
+    if (Object.keys(rows[0] || {}).length > 30) {
+      const note = document.createElement("p");
+      note.className = "result";
+      note.textContent = "Exibindo as primeiras 30 colunas.";
+      host.appendChild(note);
+    }
+  },
+  async inspectExplorerTable() {
+    const { schema, table } = this.explorerState;
+    if (!this.explorerState.tables.includes(table)) return;
+    const button = this.el("supabaseExplorerStructure");
+    if (this.explorerState.busy) return;
+    this.explorerState.busy = true;
+    if (button) button.disabled = true;
+    try {
+      const data = await this.explorerQuery(
+        "SELECT c.ordinal_position, c.column_name, c.data_type, c.is_nullable, c.column_default, EXISTS (SELECT 1 FROM information_schema.key_column_usage k JOIN information_schema.table_constraints t ON t.constraint_catalog = k.constraint_catalog AND t.constraint_schema = k.constraint_schema AND t.constraint_name = k.constraint_name WHERE t.constraint_type = 'PRIMARY KEY' AND k.table_schema = c.table_schema AND k.table_name = c.table_name AND k.column_name = c.column_name) AS is_primary_key FROM information_schema.columns c WHERE c.table_schema = '" + this.sqlLiteral(schema) + "' AND c.table_name = '" + this.sqlLiteral(table) + "' ORDER BY c.ordinal_position LIMIT 200",
+        "Consultando estrutura de " + schema + "." + table + "..."
+      );
+      this.renderExplorerRows("supabaseExplorerStructureResults", this.explorerRows(data), "Nenhuma coluna retornada.");
+      this.explorerStatus("Estrutura carregada: " + schema + "." + table + ".");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível consultar a estrutura.");
+    } finally {
+      this.explorerState.busy = false;
+      this.setExplorerActionState();
+    }
+  },
+  async browseExplorerRecords(direction) {
+    const { schema, table } = this.explorerState;
+    if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
+    if (!window.confirm("Os registros podem conter dados pessoais ou privados. A consulta usa a permissão database_read e pode não aplicar as políticas RLS normais. Deseja continuar?")) return;
+    if (direction === "next" && this.explorerState.hasMore) this.explorerState.offset += 50;
+    if (direction === "previous") this.explorerState.offset = Math.max(0, this.explorerState.offset - 50);
+    const button = this.el("supabaseExplorerBrowse");
+    this.explorerState.busy = true;
+    if (button) button.disabled = true;
+    this.setExplorerActionState();
+    try {
+      const from = this.sqlIdentifier(schema);
+      const name = this.sqlIdentifier(table);
+      const query = "SELECT * FROM " + from + "." + name + " LIMIT 51 OFFSET " + this.explorerState.offset;
+      const data = await this.explorerQuery(query, "Carregando registros... Não feche o AUTO.");
+      const rows = this.explorerRows(data);
+      this.explorerState.hasMore = rows.length > 50;
+      this.renderExplorerRows("supabaseExplorerRecordResults", rows.slice(0, 50), "A tabela não possui registros nesta página.");
+      const page = Math.floor(this.explorerState.offset / 50) + 1;
+      this.explorerStatus("Página " + page + " • " + Math.min(rows.length, 50) + " registro(s) exibido(s). Os dados podem mudar entre páginas se a tabela for atualizada.");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível carregar os registros.");
+      const host = this.el("supabaseExplorerRecordResults");
+      if (host) host.textContent = error?.message || "Falha ao carregar registros.";
+    } finally {
+      this.explorerState.busy = false;
+      this.setExplorerActionState();
+    }
+  },
   init() {
     if (this.initialized) return;
     this.initialized = true;
@@ -165,5 +361,21 @@ window.AUTO.supabaseDatabase = {
       if (output) output.textContent = "Os resultados aparecerão aqui.";
       this.status("Consulta e resultados limpos.");
     });
+    this.el("supabaseExplorerLoadSchemas")?.addEventListener("click", () => this.loadExplorerSchemas());
+    this.el("supabaseExplorerSchema")?.addEventListener("change", event => this.loadExplorerTables(event.target.value));
+    this.el("supabaseExplorerTable")?.addEventListener("change", event => {
+      this.explorerState.table = event.target.value;
+      this.explorerState.offset = 0;
+      this.explorerState.hasMore = false;
+      this.setExplorerActionState();
+    });
+    this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
+    this.el("supabaseExplorerBrowse")?.addEventListener("click", () => {
+      this.explorerState.offset = 0;
+      this.browseExplorerRecords("current");
+    });
+    this.el("supabaseExplorerPrevious")?.addEventListener("click", () => this.browseExplorerRecords("previous"));
+    this.el("supabaseExplorerNext")?.addEventListener("click", () => this.browseExplorerRecords("next"));
+    this.setExplorerActionState();
   }
 };
