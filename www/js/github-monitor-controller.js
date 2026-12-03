@@ -128,5 +128,4 @@ Object.assign(window.AUTO.githubMonitor, {
     const repository = select?.value || localStorage.getItem(this.storageKey) || this.defaultRepository;
     this.renderCachedData(repository);
   }
-};
 });
