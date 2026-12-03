@@ -62,6 +62,15 @@
     <button type="button" id="supabaseExplorerLoadColumns" class="btn-blue" disabled>CARREGAR COLUNAS PARA FILTRO</button>
     <label class="github-monitor-label" for="supabaseExplorerFilterColumn">Pesquisar nesta coluna</label>
     <select id="supabaseExplorerFilterColumn" class="github-monitor-input" disabled><option value="">Carregue as colunas primeiro...</option></select>
+    <label class="github-monitor-label" for="supabaseExplorerFilterMode">Tipo de correspondência</label>
+    <select id="supabaseExplorerFilterMode" class="github-monitor-input">
+      <option value="contains">Contém o texto</option>
+      <option value="exact">Valor exato (sem diferenciar maiúsculas)</option>
+      <option value="starts">Começa com</option>
+      <option value="ends">Termina com</option>
+      <option value="is_null">Valor vazio (NULL)</option>
+      <option value="not_null">Possui valor (não NULL)</option>
+    </select>
     <input type="search" id="supabaseExplorerFilterTerm" class="github-monitor-input" maxlength="200" placeholder="Digite o texto para localizar" autocomplete="off">
     <button type="button" id="supabaseExplorerSearch" class="btn-blue" disabled>PESQUISAR REGISTROS</button>
     <p class="github-monitor-label">Ordenar registros</p>
