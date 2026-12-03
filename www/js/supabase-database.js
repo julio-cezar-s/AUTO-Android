@@ -255,7 +255,7 @@ window.AUTO.supabaseDatabase = {
   },
   setExplorerActionState() {
     const valid = this.explorerState.tables.includes(this.explorerState.table);
-    ["supabaseExplorerStructure", "supabaseExplorerBrowse"].forEach(id => {
+    ["supabaseExplorerStructure", "supabaseExplorerBrowse", "supabaseExplorerRelations"].forEach(id => {
       const button = this.el(id);
       if (button) button.disabled = !valid || this.explorerState.busy;
     });
