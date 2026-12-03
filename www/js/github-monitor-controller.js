@@ -91,8 +91,14 @@ Object.assign(window.AUTO.githubMonitor, {
       try {
         await this.saveToken(token);
         if (tokenInput) tokenInput.value = "";
-      } catch (_) {
-        this.setText("githubTokenStatus", "Não foi possível salvar o token. O token anterior foi preservado.");
+      } catch (error) {
+        const rawMessage = String(error?.message || "Erro desconhecido ao salvar.");
+        const safeMessage = rawMessage
+          .replace(/github_pat_[A-Za-z0-9_]+/g, "[token ocultado]")
+          .replace(/gh[pousr]_[A-Za-z0-9]+/g, "[token ocultado]")
+          .slice(0, 180);
+        this.setText("githubTokenStatus", "Falha ao salvar: " + safeMessage + " O token anterior foi preservado.");
+        window.AUTO.logs?.add("Falha ao salvar token GitHub: " + safeMessage, "error");
       } finally {
         tokenButton.disabled = false;
       }
