@@ -23,6 +23,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Validar sintaxe do módulo Supabase
+        run: node --check www/js/supabase-database.js
+
       - name: Configurar Java
         uses: actions/setup-java@v4
         with:
