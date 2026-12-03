@@ -22,5 +22,6 @@ window.AUTO.nativePlugins.Posthog = Posthog;
 window.AUTO.nativePlugins.AutoMacroBridge = registerPlugin("AutoMacroBridge");
 window.AUTO.nativePlugins.AutoDiagnostics = registerPlugin("AutoDiagnostics");
 window.AUTO.nativePlugins.AutoGitHub = registerPlugin("AutoGitHub");
+window.AUTO.nativePlugins.AutoSupabase = registerPlugin("AutoSupabase");
 window.AUTO.nativePlugins.AutoFlashlight = registerPlugin("AutoFlashlight");
 window.AUTO.nativePlugins.AutoSensors = registerPlugin("AutoSensors");
