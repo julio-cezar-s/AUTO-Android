@@ -548,7 +548,6 @@ window.AUTO.supabaseDatabase = {
     const mode = String(this.el("supabaseExplorerFilterMode")?.value || "contains");
     const allowedModes = ["contains", "exact", "starts", "ends", "is_null", "not_null", "equal", "not_equal", "greater", "less", "between"];
     const noValueModes = ["is_null", "not_null"];
-    const comparisonModes = ["equal", "not_equal", "greater", "less", "between"];
     if (!this.explorerState.columns.includes(column)) {
       this.explorerStatus("Carregue e selecione uma coluna válida para pesquisar.");
       return;
