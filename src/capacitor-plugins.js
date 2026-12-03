@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Geolocation } from "@capacitor/geolocation";
 import { Device } from "@capacitor/device";
@@ -16,6 +16,7 @@ window.AUTO.nativePlugins.Device = Device;
 window.AUTO.nativePlugins.Haptics = Haptics;
 window.AUTO.nativePlugins.Share = Share;
 window.AUTO.nativePlugins.Capacitor = Capacitor;
+window.AUTO.nativePlugins.CapacitorHttp = CapacitorHttp;
 window.AUTO.nativePlugins.SecureStorage = SecureStorage;
 window.AUTO.nativePlugins.BiometricAuth = BiometricAuth;
 window.AUTO.nativePlugins.Posthog = Posthog;
