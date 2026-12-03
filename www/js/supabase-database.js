@@ -613,7 +613,7 @@ window.AUTO.supabaseDatabase = {
       const data = await this.explorerQuery(query, "Contando registros...", parameters);
       const rows = this.explorerRows(data);
       const total = rows[0]?.total;
-      if (total === undefined || !/^\\d+$/.test(String(total))) throw new Error("O Supabase não retornou uma contagem válida.");
+      if (total === undefined || !/^\d+$/.test(String(total))) throw new Error("O Supabase não retornou uma contagem válida.");
       this.explorerStatus("Total encontrado: " + Number(total).toLocaleString("pt-BR") + " registro(s)" + (state.activeFilter ? " com o filtro atual." : " na tabela."));
     } catch (error) {
       this.explorerStatus(error?.message || "Não foi possível contar os registros.");
