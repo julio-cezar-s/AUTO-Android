@@ -38,6 +38,10 @@
       <p class="github-monitor-note">Selecione até 20 arquivos (máximo total de 20 MB), revise o destino e autorize o envio com a biometria ou credencial do aparelho. Os arquivos serão enviados em um único commit; arquivos existentes no mesmo caminho serão substituídos.</p>
       <label class="github-monitor-label" for="githubUploadFiles">Arquivos do celular</label>
       <input id="githubUploadFiles" class="github-monitor-input" type="file" multiple>
+      <label class="github-monitor-label" for="githubUploadBranch">Branch de destino</label>
+      <select id="githubUploadBranch" class="github-monitor-input" aria-label="Selecionar branch de destino">
+        <option value="">Carregando branches...</option>
+      </select>
       <label class="github-monitor-label" for="githubUploadPath">Pasta de destino no repositório</label>
       <input id="githubUploadPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Ex.: www/js">
       <label class="github-monitor-label" for="githubUploadMessage">Mensagem do commit</label>
