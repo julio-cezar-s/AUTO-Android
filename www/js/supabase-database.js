@@ -540,15 +540,21 @@ window.AUTO.supabaseDatabase = {
     return this.loadExplorerRecordsPage("current");
   },
   async searchExplorerRecords() {
-    const { schema, table } = this.explorerState;
+    const { table } = this.explorerState;
     if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
     const column = String(this.el("supabaseExplorerFilterColumn")?.value || "");
     const term = String(this.el("supabaseExplorerFilterTerm")?.value || "");
+    const mode = String(this.el("supabaseExplorerFilterMode")?.value || "contains");
+    const allowedModes = ["contains", "exact", "starts", "ends", "is_null", "not_null"];
     if (!this.explorerState.columns.includes(column)) {
       this.explorerStatus("Carregue e selecione uma coluna válida para pesquisar.");
       return;
     }
-    if (!term.trim()) {
+    if (!allowedModes.includes(mode)) {
+      this.explorerStatus("Tipo de filtro inválido.");
+      return;
+    }
+    if (!["is_null", "not_null"].includes(mode) && !term.trim()) {
       this.explorerStatus("Digite um termo para pesquisar.");
       return;
     }
@@ -557,7 +563,7 @@ window.AUTO.supabaseDatabase = {
       return;
     }
     if (!window.confirm("A pesquisa consultará registros da tabela e pode acessar dados fora das políticas RLS habituais. Deseja continuar?")) return;
-    this.explorerState.activeFilter = { column, term };
+    this.explorerState.activeFilter = { column, term, mode };
     this.explorerState.offset = 0;
     return this.loadExplorerRecordsPage("current");
   },
@@ -579,8 +585,18 @@ window.AUTO.supabaseDatabase = {
       let query = "SELECT * FROM " + from;
       let parameters = [];
       if (state.activeFilter) {
-        query += " WHERE " + this.sqlIdentifier(state.activeFilter.column) + "::text ILIKE $1";
-        parameters = ["%" + state.activeFilter.term + "%"];
+        const filterColumn = this.sqlIdentifier(state.activeFilter.column);
+        const mode = state.activeFilter.mode || "contains";
+        if (mode === "is_null") {
+          query += " WHERE " + filterColumn + " IS NULL";
+        } else if (mode === "not_null") {
+          query += " WHERE " + filterColumn + " IS NOT NULL";
+        } else {
+          const term = String(state.activeFilter.term || "");
+          const pattern = mode === "exact" ? term : mode === "starts" ? term + "%" : mode === "ends" ? "%" + term : "%" + term + "%";
+          query += " WHERE " + filterColumn + "::text ILIKE $1";
+          parameters = [pattern];
+        }
       }
       if (state.sortColumn && state.columns.includes(state.sortColumn)) {
         query += " ORDER BY " + this.sqlIdentifier(state.sortColumn) + " " + (state.sortDirection === "DESC" ? "DESC" : "ASC") + " NULLS LAST, 1";
