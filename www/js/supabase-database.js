@@ -510,6 +510,8 @@ window.AUTO.supabaseDatabase = {
       this.fillExplorerSelect("supabaseExplorerSortColumn", columns, columns.length ? "Selecione uma coluna para ordenar..." : "Nenhuma coluna disponível");
       const select = this.el("supabaseExplorerFilterColumn");
       if (select) select.disabled = !columns.length;
+      const sortSelect = this.el("supabaseExplorerSortColumn");
+      if (sortSelect) sortSelect.disabled = !columns.length;
       this.explorerStatus(columns.length + " coluna(s) disponível(is) para pesquisa.");
     } catch (error) {
       this.explorerStatus(error?.message || "Não foi possível carregar as colunas.");
