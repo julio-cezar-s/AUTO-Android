@@ -58,6 +58,12 @@
     <div id="supabaseExplorerIndexResults" class="github-monitor-list">Os índices serão exibidos após a consulta.</div>
     <p class="github-monitor-label">Estrutura da tabela</p>
     <div id="supabaseExplorerStructureResults" class="github-monitor-list">Selecione uma tabela e toque em VER ESTRUTURA.</div>
+    <p class="github-monitor-label">Pesquisar e filtrar registros</p>
+    <button type="button" id="supabaseExplorerLoadColumns" class="btn-blue" disabled>CARREGAR COLUNAS PARA FILTRO</button>
+    <label class="github-monitor-label" for="supabaseExplorerFilterColumn">Pesquisar nesta coluna</label>
+    <select id="supabaseExplorerFilterColumn" class="github-monitor-input" disabled><option value="">Carregue as colunas primeiro...</option></select>
+    <input type="search" id="supabaseExplorerFilterTerm" class="github-monitor-input" maxlength="200" placeholder="Digite o texto para localizar" autocomplete="off">
+    <button type="button" id="supabaseExplorerSearch" class="btn-blue" disabled>PESQUISAR REGISTROS</button>
     <p class="github-monitor-label">Registros (50 por página)</p>
     <div id="supabaseExplorerRecordResults" class="github-monitor-list">Os registros só serão carregados após sua confirmação.</div>
     <div class="github-token-actions">
