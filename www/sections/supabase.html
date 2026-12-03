@@ -68,10 +68,16 @@
       <option value="exact">Valor exato (sem diferenciar maiúsculas)</option>
       <option value="starts">Começa com</option>
       <option value="ends">Termina com</option>
+      <option value="equal">Igual a (número/data/texto)</option>
+      <option value="not_equal">Diferente de</option>
+      <option value="greater">Maior que</option>
+      <option value="less">Menor que</option>
+      <option value="between">Entre dois valores</option>
       <option value="is_null">Valor vazio (NULL)</option>
       <option value="not_null">Possui valor (não NULL)</option>
     </select>
-    <input type="search" id="supabaseExplorerFilterTerm" class="github-monitor-input" maxlength="200" placeholder="Digite o texto para localizar" autocomplete="off">
+    <input type="search" id="supabaseExplorerFilterTerm" class="github-monitor-input" maxlength="200" placeholder="Digite o valor para localizar" autocomplete="off">
+    <input type="search" id="supabaseExplorerFilterTermTo" class="github-monitor-input" maxlength="200" placeholder="Valor final do intervalo" autocomplete="off" hidden disabled>
     <button type="button" id="supabaseExplorerSearch" class="btn-blue" disabled>PESQUISAR REGISTROS</button>
     <p class="github-monitor-label">Ordenar registros</p>
     <label class="github-monitor-label" for="supabaseExplorerSortColumn">Ordenar pela coluna</label>
