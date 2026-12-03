@@ -56,3 +56,12 @@ body.github-modal-open{overflow:hidden}
 .github-collapsible[open] summary{border-bottom:1px solid var(--border);margin-bottom:10px}
 .github-collapsible[open]{padding-bottom:12px}
 .github-runs-dialog .github-monitor-list{max-height:48dvh;overflow:auto;overscroll-behavior:contain}
+
+/* Supabase read-only SQL console */
+.supabase-sql-editor{min-height:150px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.5;white-space:pre;tab-size:2}
+.supabase-sql-results{display:block;max-width:100%;overflow:auto;border:1px solid var(--border);border-radius:9px;background:#050d18}
+.supabase-sql-results table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+.supabase-sql-results th,.supabase-sql-results td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;max-width:240px;overflow-wrap:anywhere}
+.supabase-sql-results th{position:sticky;top:0;background:#10243d;color:#e2b86b}
+.supabase-sql-results td{color:#e6eff8}
+.supabase-sql-results tr:last-child td{border-bottom:0}
