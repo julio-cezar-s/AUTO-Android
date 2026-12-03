@@ -54,9 +54,13 @@ window.AUTO.supabaseProjects = {
         throw new Error("A gravação não pôde ser confirmada. A credencial anterior foi preservada.");
       }
       input.value = "";
+      const credentialStatus = this.el("supabaseCredentialStatus");
+      if (credentialStatus) credentialStatus.textContent = "Token de acesso protegido salvo neste aparelho.";
       this.status("Token protegido no armazenamento seguro do Android.");
       await this.refreshProjects();
     } catch (error) {
+      const credentialStatus = this.el("supabaseCredentialStatus");
+      if (credentialStatus) credentialStatus.textContent = "Não foi possível confirmar o armazenamento: " + (error?.message || "erro desconhecido") + ".";
       this.status(error?.message || "Não foi possível salvar o token protegido.");
     } finally {
       if (button) button.disabled = false;
@@ -126,14 +130,21 @@ window.AUTO.supabaseProjects = {
     }
   },
   async checkSavedToken() {
+    const node = this.el("supabaseCredentialStatus");
+    if (!node) return;
+    node.textContent = "Verificando armazenamento protegido...";
     try {
-      const secure = await this.secureStorage();
-      const token = await secure.getItem(this.storageKey);
-      const node = this.el("supabaseCredentialStatus");
-      if (node) node.textContent = token ? "Token de acesso protegido salvo neste aparelho." : "Nenhum token de acesso salvo.";
-    } catch (_) {
-      const node = this.el("supabaseCredentialStatus");
-      if (node) node.textContent = "A credencial protegida estará disponível no APK Android.";
+      const check = async () => {
+        const secure = await this.secureStorage();
+        return await secure.getItem(this.storageKey);
+      };
+      const token = await Promise.race([
+        check(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("A leitura do armazenamento seguro excedeu 8 segundos.")), 8000))
+      ]);
+      node.textContent = token ? "Token de acesso protegido salvo neste aparelho." : "Nenhum token de acesso salvo.";
+    } catch (error) {
+      node.textContent = error?.message || "Não foi possível verificar o armazenamento seguro. Confirme se está usando o APK Android atualizado.";
     }
   },
   async removeToken() {
