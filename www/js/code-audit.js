@@ -82,6 +82,31 @@ window.AUTO.codeAudit = {
       this.addFinding(findings, "warning", path, this.lineAt(source, match.index),
         "URL HTTP sem criptografia encontrada no JavaScript: " + url.slice(0, 180));
     }
+    const storageChecks = [
+      {
+        re: /\b(?:localStorage|sessionStorage)\.setItem\s*\(\s*(["'])[^"']*(?:token|senha|password|secret|credential|api[_-]?key)[^"']*\1/gi,
+        text: "Chave com nome sensível gravada no armazenamento do navegador; evite guardar tokens, senhas ou credenciais em localStorage/sessionStorage."
+      },
+      {
+        re: /\b(?:localStorage|sessionStorage)\.setItem\s*\(\s*[^,]+,\s*[^)]*(?:password|senha|accessToken|refreshToken|apiKey|secret|credential)\b/gi,
+        text: "Possível dado sensível enviado ao armazenamento do navegador; confirme se é necessário e se há proteção adequada."
+      }
+    ];
+    storageChecks.forEach(check => {
+      let match;
+      while ((match = check.re.exec(source)) !== null) {
+        this.addFinding(findings, "warning", path, this.lineAt(source, match.index), check.text);
+      }
+    });
+    for (const match of source.matchAll(/\bdocument\.cookie\s*=\s*([^;\n]+)/gi)) {
+      const cookie = match[1];
+      const missing = [];
+      if (!/\bSecure\b/i.test(cookie)) missing.push("Secure");
+      if (!/\bSameSite\s*=/i.test(cookie)) missing.push("SameSite");
+      this.addFinding(findings, "warning", path, this.lineAt(source, match.index),
+        "Cookie configurado via JavaScript; revise as flags " + (missing.length ? "ausentes (" + missing.join(", ") + ")" : "de segurança") +
+        ". Cookies que protegem sessão devem ser definidos no servidor com HttpOnly quando aplicável.");
+    }
     const imports = [
       ...Array.from(source.matchAll(/\b(?:import|export)\s+(?:[^;]*?\s+from\s+)?["']([^"']+)["']/g), m => ({ value: m[1], index: m.index })),
       ...Array.from(source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g), m => ({ value: m[1], index: m.index })),
