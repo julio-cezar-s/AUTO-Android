@@ -324,7 +324,21 @@ window.AUTO.supabaseDatabase = {
     copy.className = "btn-blue";
     copy.textContent = "COPIAR JSON";
     copy.addEventListener("click", () => this.copyExplorerRecord());
-    panel.append(header, hint, content, copy);
+    const fieldLabel = document.createElement("label");
+    fieldLabel.className = "github-monitor-label";
+    fieldLabel.textContent = "Copiar valor de um campo";
+    const fieldSelect = document.createElement("select");
+    fieldSelect.className = "github-monitor-input";
+    fieldSelect.className += " supabase-record-field-select";
+    fieldSelect.setAttribute("aria-label", "Selecionar campo para copiar");
+    const fieldCopy = document.createElement("button");
+    fieldCopy.type = "button";
+    fieldCopy.className = "btn-blue";
+    fieldCopy.textContent = "COPIAR CAMPO";
+    fieldCopy.disabled = true;
+    fieldSelect.addEventListener("change", () => { fieldCopy.disabled = !fieldSelect.value; });
+    fieldCopy.addEventListener("click", () => this.copyExplorerField());
+    panel.append(header, hint, content, copy, fieldLabel, fieldSelect, fieldCopy);
     overlay.appendChild(panel);
     overlay.addEventListener("click", event => {
       if (event.target === overlay) overlay.hidden = true;
@@ -344,8 +358,55 @@ window.AUTO.supabaseDatabase = {
     dialog.dataset.recordJson = json;
     const content = dialog.querySelector(".supabase-record-json");
     if (content) content.textContent = json;
+    const fieldSelect = dialog.querySelector(".supabase-record-field-select");
+    if (fieldSelect) {
+      fieldSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Selecione um campo...";
+      fieldSelect.appendChild(placeholder);
+      if (row && typeof row === "object" && !Array.isArray(row)) {
+        Object.keys(row).forEach(key => {
+          const option = document.createElement("option");
+          option.value = key;
+          option.textContent = key;
+          fieldSelect.appendChild(option);
+        });
+      }
+      fieldSelect.value = "";
+      const fieldCopy = dialog.querySelector("button:last-child");
+      if (fieldCopy) fieldCopy.disabled = true;
+    }
     dialog.hidden = false;
     dialog.querySelector(".supabase-record-dialog-close")?.focus();
+  },
+  async copyExplorerField() {
+    const dialog = this.explorerDetailDialog;
+    const key = dialog?.querySelector(".supabase-record-field-select")?.value;
+    if (!key || !dialog?.dataset.recordJson) return;
+    try {
+      const record = JSON.parse(dialog.dataset.recordJson);
+      if (!Object.prototype.hasOwnProperty.call(record, key)) throw new Error("Campo não encontrado no registro.");
+      const value = record[key];
+      const text = value === null ? "null" : (typeof value === "object" ? JSON.stringify(value) : String(value));
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("O aparelho não permitiu copiar o conteúdo.");
+      }
+      this.explorerStatus("Valor do campo " + key + " copiado.");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível copiar o campo.");
+    }
   },
   async copyExplorerRecord() {
     const dialog = this.explorerDetailDialog;
