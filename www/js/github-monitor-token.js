@@ -39,7 +39,14 @@ Object.assign(window.AUTO.githubMonitor, {
       this.tokenStorageError = false;
       this.tokenStorageReady = true;
       this.updateTokenControls();
-    } catch (_) {
+    } catch (error) {
+      const safeCode = typeof error?.code === "string" &&
+        /^[A-Za-z0-9_.-]{1,60}$/.test(error.code) ? error.code : "not_provided";
+      window.AUTO.analytics?.capture("auto_github_token_storage_init_failed", {
+        storage: this.isNative() ? "android_secure_storage" : "web_storage",
+        plugin_available: Boolean(window.AUTO.nativePlugins?.SecureStorage),
+        error_code: safeCode
+      });
       // Não marca como ausente quando o armazenamento está apenas indisponível.
       this.tokenStorageError = true;
       this.tokenStorageReady = false;
@@ -67,33 +74,73 @@ Object.assign(window.AUTO.githubMonitor, {
   async saveToken(token) {
     if (!token) return false;
 
-    if (this.isNative()) {
-      const secure = window.AUTO.nativePlugins?.SecureStorage;
-      if (!secure) throw new Error("Armazenamento seguro indisponível.");
+    const native = this.isNative();
+    const secure = native ? window.AUTO.nativePlugins?.SecureStorage : null;
+    let stage = "validate";
 
-      await secure.setKeyPrefix("auto-github-monitor-v1");
-      const previous = await secure.getItem(this.secureTokenKey);
-      await secure.setItem(this.secureTokenKey, token);
-      const verified = await secure.getItem(this.secureTokenKey);
+    try {
+      if (native) {
+        stage = "check_plugin";
+        if (!secure) throw new Error("Armazenamento seguro indisponível.");
+        if (typeof secure.setKeyPrefix !== "function" ||
+            typeof secure.getItem !== "function" ||
+            typeof secure.setItem !== "function") {
+          throw new Error("Plugin de armazenamento seguro incompleto ou incompatível.");
+        }
 
-      if (verified !== token) {
-        // Em caso de falha de verificação, tenta preservar a credencial anterior.
-        if (previous) await secure.setItem(this.secureTokenKey, previous);
-        throw new Error("A gravação do token não pôde ser confirmada. A credencial anterior foi preservada.");
+        stage = "set_prefix";
+        await secure.setKeyPrefix("auto-github-monitor-v1");
+
+        stage = "read_previous";
+        const previous = await secure.getItem(this.secureTokenKey);
+
+        stage = "write_secure";
+        await secure.setItem(this.secureTokenKey, token);
+
+        stage = "verify_secure";
+        const verified = await secure.getItem(this.secureTokenKey);
+        if (verified !== token) {
+          stage = "restore_previous";
+          if (previous) await secure.setItem(this.secureTokenKey, previous);
+          throw new Error("A gravação do token não pôde ser confirmada. A credencial anterior foi preservada.");
+        }
+      } else {
+        stage = "write_web";
+        localStorage.setItem(this.tokenStorageKey, token);
+
+        stage = "verify_web";
+        if (localStorage.getItem(this.tokenStorageKey) !== token) {
+          throw new Error("A gravação do token não pôde ser confirmada.");
+        }
       }
-    } else {
-      localStorage.setItem(this.tokenStorageKey, token);
-      if (localStorage.getItem(this.tokenStorageKey) !== token) {
-        throw new Error("A gravação do token não pôde ser confirmada.");
-      }
+
+      this.tokenStorageReady = true;
+      this.tokenStorageError = false;
+      this.hasSavedToken = true;
+      this.savedTokenSuffix = token.slice(-4);
+      this.updateTokenControls();
+      window.AUTO.analytics?.capture("auto_github_token_save_succeeded", {
+        storage: native ? "android_secure_storage" : "web_storage"
+      });
+      return true;
+    } catch (error) {
+      const safeCode = typeof error?.code === "string" &&
+        /^[A-Za-z0-9_.-]{1,60}$/.test(error.code) ? error.code : "not_provided";
+      const safeName = typeof error?.name === "string" &&
+        /^[A-Za-z0-9_.-]{1,60}$/.test(error.name) ? error.name : "Error";
+      window.AUTO.analytics?.capture("auto_github_token_save_failed", {
+        stage,
+        storage: native ? "android_secure_storage" : "web_storage",
+        plugin_available: Boolean(secure),
+        methods_available: Boolean(secure &&
+          typeof secure.setKeyPrefix === "function" &&
+          typeof secure.getItem === "function" &&
+          typeof secure.setItem === "function"),
+        error_name: safeName,
+        error_code: safeCode
+      });
+      throw error;
     }
-
-    this.tokenStorageReady = true;
-    this.tokenStorageError = false;
-    this.hasSavedToken = true;
-    this.savedTokenSuffix = token.slice(-4);
-    this.updateTokenControls();
-    return true;
   },
   updateTokenControls() {
     const saveButton = this.element("githubSaveToken");
