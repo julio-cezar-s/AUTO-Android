@@ -11,6 +11,7 @@ window.AUTO.githubMonitor = {
   hasSavedToken: false,
   savedTokenSuffix: "",
   tokenStorageError: false,
+  sessionToken: "",
   cacheTtl: 5 * 60 * 1000,
   cacheWarnings: [],
   owner: "julio-cezar-s",
