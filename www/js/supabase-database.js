@@ -544,8 +544,11 @@ window.AUTO.supabaseDatabase = {
     if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
     const column = String(this.el("supabaseExplorerFilterColumn")?.value || "");
     const term = String(this.el("supabaseExplorerFilterTerm")?.value || "");
+    const termTo = String(this.el("supabaseExplorerFilterTermTo")?.value || "");
     const mode = String(this.el("supabaseExplorerFilterMode")?.value || "contains");
-    const allowedModes = ["contains", "exact", "starts", "ends", "is_null", "not_null"];
+    const allowedModes = ["contains", "exact", "starts", "ends", "is_null", "not_null", "equal", "not_equal", "greater", "less", "between"];
+    const noValueModes = ["is_null", "not_null"];
+    const comparisonModes = ["equal", "not_equal", "greater", "less", "between"];
     if (!this.explorerState.columns.includes(column)) {
       this.explorerStatus("Carregue e selecione uma coluna válida para pesquisar.");
       return;
@@ -554,16 +557,24 @@ window.AUTO.supabaseDatabase = {
       this.explorerStatus("Tipo de filtro inválido.");
       return;
     }
-    if (!["is_null", "not_null"].includes(mode) && !term.trim()) {
-      this.explorerStatus("Digite um termo para pesquisar.");
+    if (!noValueModes.includes(mode) && !term.trim()) {
+      this.explorerStatus("Digite o valor de comparação.");
       return;
     }
-    if (term.length > 200) {
-      this.explorerStatus("O termo de pesquisa deve ter no máximo 200 caracteres.");
+    if (mode === "between" && !termTo.trim()) {
+      this.explorerStatus("Informe o segundo valor para completar o intervalo.");
+      return;
+    }
+    if (term.length > 200 || termTo.length > 200) {
+      this.explorerStatus("Cada valor de pesquisa deve ter no máximo 200 caracteres.");
+      return;
+    }
+    if (mode === "between" && term > termTo && /^-?\\d+(?:[.,]\\d+)?$/.test(term) && /^-?\\d+(?:[.,]\\d+)?$/.test(termTo)) {
+      this.explorerStatus("No intervalo numérico, o primeiro valor deve ser menor ou igual ao segundo.");
       return;
     }
     if (!window.confirm("A pesquisa consultará registros da tabela e pode acessar dados fora das políticas RLS habituais. Deseja continuar?")) return;
-    this.explorerState.activeFilter = { column, term, mode };
+    this.explorerState.activeFilter = { column, term, termTo, mode };
     this.explorerState.offset = 0;
     return this.loadExplorerRecordsPage("current");
   },
@@ -587,12 +598,19 @@ window.AUTO.supabaseDatabase = {
       if (state.activeFilter) {
         const filterColumn = this.sqlIdentifier(state.activeFilter.column);
         const mode = state.activeFilter.mode || "contains";
+        const term = String(state.activeFilter.term || "");
         if (mode === "is_null") {
           query += " WHERE " + filterColumn + " IS NULL";
         } else if (mode === "not_null") {
           query += " WHERE " + filterColumn + " IS NOT NULL";
+        } else if (mode === "equal" || mode === "not_equal" || mode === "greater" || mode === "less") {
+          const operator = mode === "equal" ? "=" : mode === "not_equal" ? "<>" : mode === "greater" ? ">" : "<";
+          query += " WHERE " + filterColumn + " " + operator + " $1";
+          parameters = [term];
+        } else if (mode === "between") {
+          query += " WHERE " + filterColumn + " BETWEEN $1 AND $2";
+          parameters = [term, String(state.activeFilter.termTo || "")];
         } else {
-          const term = String(state.activeFilter.term || "");
           const pattern = mode === "exact" ? term : mode === "starts" ? term + "%" : mode === "ends" ? "%" + term : "%" + term + "%";
           query += " WHERE " + filterColumn + "::text ILIKE $1";
           parameters = [pattern];
@@ -685,6 +703,14 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerSortColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerExportCsv")?.addEventListener("click", () => this.exportExplorerCsv());
     this.el("supabaseExplorerFilterColumn")?.addEventListener("change", () => this.setExplorerActionState());
+    this.el("supabaseExplorerFilterMode")?.addEventListener("change", event => {
+      const rangeEnd = this.el("supabaseExplorerFilterTermTo");
+      const noValue = ["is_null", "not_null"].includes(event.target.value);
+      const isRange = event.target.value === "between";
+      const term = this.el("supabaseExplorerFilterTerm");
+      if (term) { term.disabled = noValue; term.placeholder = noValue ? "Este filtro não precisa de valor" : "Digite o valor para localizar"; }
+      if (rangeEnd) { rangeEnd.hidden = !isRange; rangeEnd.disabled = !isRange; }
+    });
     this.el("supabaseExplorerRelations")?.addEventListener("click", () => this.inspectExplorerRelations());
     this.el("supabaseExplorerBrowse")?.addEventListener("click", () => {
       this.explorerState.offset = 0;
