@@ -33,6 +33,11 @@
         nodes: [body.querySelector("#githubMonitor")]
       },
       {
+        id: "code", icon: "⌨️", title: "AUTO Code",
+        description: "Análise estática do código do repositório selecionado no GitHub.",
+        nodes: [body.querySelector("#autoCode")]
+      },
+      {
         id: "diagnostics", icon: "📊", title: "Diagnóstico",
         description: "Saúde do aparelho, memória RAM e armazenamento.",
         nodes: [body.querySelector("#autoIntelligence")]
