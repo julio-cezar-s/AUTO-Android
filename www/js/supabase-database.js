@@ -329,6 +329,33 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     }
   },
+  async inspectExplorerRelations() {
+    const { schema, table } = this.explorerState;
+    if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
+    this.explorerState.busy = true;
+    this.setExplorerActionState();
+    try {
+      const schemaLiteral = this.sqlLiteral(schema);
+      const tableLiteral = this.sqlLiteral(table);
+      this.explorerStatus("Consultando chaves e relacionamentos...");
+      const constraints = await this.explorerQuery(
+        "SELECT tc.constraint_type, tc.constraint_name, kcu.column_name, ccu.table_schema AS referenced_schema, ccu.table_name AS referenced_table, ccu.column_name AS referenced_column, kcu.ordinal_position FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON kcu.constraint_catalog = tc.constraint_catalog AND kcu.constraint_schema = tc.constraint_schema AND kcu.constraint_name = tc.constraint_name LEFT JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_catalog = tc.constraint_catalog AND ccu.constraint_schema = tc.constraint_schema AND ccu.constraint_name = tc.constraint_name WHERE tc.table_schema = '" + schemaLiteral + "' AND tc.table_name = '" + tableLiteral + "' AND tc.constraint_type IN ('PRIMARY KEY','FOREIGN KEY','UNIQUE','CHECK') ORDER BY tc.constraint_type, tc.constraint_name, kcu.ordinal_position LIMIT 300",
+        "Carregando chaves e restrições..."
+      );
+      const indexes = await this.explorerQuery(
+        "SELECT indexname, indexdef FROM pg_catalog.pg_indexes WHERE schemaname = '" + schemaLiteral + "' AND tablename = '" + tableLiteral + "' ORDER BY indexname LIMIT 100",
+        "Carregando índices..."
+      );
+      this.renderExplorerRows("supabaseExplorerConstraintResults", this.explorerRows(constraints), "Nenhuma chave ou restrição encontrada.");
+      this.renderExplorerRows("supabaseExplorerIndexResults", this.explorerRows(indexes), "Nenhum índice encontrado.");
+      this.explorerStatus("Relacionamentos, chaves e índices consultados para " + schema + "." + table + ".");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível consultar relacionamentos e índices.");
+    } finally {
+      this.explorerState.busy = false;
+      this.setExplorerActionState();
+    }
+  },
   async browseExplorerRecords(direction) {
     const { schema, table } = this.explorerState;
     if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
@@ -389,6 +416,7 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     });
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
+    this.el("supabaseExplorerRelations")?.addEventListener("click", () => this.inspectExplorerRelations());
     this.el("supabaseExplorerBrowse")?.addEventListener("click", () => {
       this.explorerState.offset = 0;
       this.browseExplorerRecords("current");
