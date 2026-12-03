@@ -152,7 +152,7 @@ window.AUTO.githubUpload = {
       const token = await monitor.getToken();
       if (!token) throw new Error("Nenhum token GitHub salvo. Salve o token na seção Monitoramento.");
       const repo = review.target.repository.split("/").map(encodeURIComponent).join("/");
-      const branch = encodeURIComponent(review.target.branch);
+      const branch = review.target.branch.split("/").map(encodeURIComponent).join("/");
       this.setStatus("Verificando a branch e preparando o commit...");
       const ref = await this.api("/repos/" + repo + "/git/ref/heads/" + branch, "GET", null, token);
       const parentSha = ref.object?.sha;
