@@ -6,7 +6,6 @@
   const requiredScripts = ["js/app.js", "js/logs.js", "js/sections.js"];
   const moduleOrder = [
     ["status", "init", true],
-    ["device", "init", true],
     ["diagnostics", "init", false],
     ["githubMonitor", "init", false],
     ["codeAudit", "init", false],
@@ -80,7 +79,7 @@
     const method = module?.[methodName];
     if (typeof method !== "function") {
       const text = "Módulo não disponível: " + name;
-      AUTO.log?.(text, required ? "error" : "warn");
+      AUTO.log?.(text, required ? "error" : "warning");
       return !required;
     }
 
@@ -89,7 +88,7 @@
       return true;
     } catch (error) {
       const text = name + ": " + (error?.message || "falha na inicialização");
-      AUTO.log?.(text, required ? "error" : "warn");
+      AUTO.log?.(text, required ? "error" : "warning");
       return !required;
     }
   }
@@ -122,13 +121,13 @@
 
     if (typeof AUTO.persistence?.init === "function") {
       try { await Promise.resolve(AUTO.persistence.init()); }
-      catch (error) { AUTO.log?.("Persistência: " + (error?.message || "falha ao iniciar"), "warn"); }
+      catch (error) { AUTO.log?.("Persistência: " + (error?.message || "falha ao iniciar"), "warning"); }
     }
 
     update("Inicializando recursos…", "Aguardando os módulos e suas operações assíncronas.");
     if (AUTO.analytics?.init) {
       try { await Promise.resolve(AUTO.analytics.init()); }
-      catch (error) { AUTO.log?.("Analytics indisponível nesta inicialização.", "warn"); }
+      catch (error) { AUTO.log?.("Analytics indisponível nesta inicialização.", "warning"); }
     }
     AUTO.analytics?.capture?.("auto_app_opened");
 
@@ -146,7 +145,7 @@
 
     if (typeof AUTO.persistence?.restore === "function") {
       try { await Promise.resolve(AUTO.persistence.restore()); }
-      catch (error) { AUTO.log?.("Não foi possível restaurar algumas preferências.", "warn"); }
+      catch (error) { AUTO.log?.("Não foi possível restaurar algumas preferências.", "warning"); }
     }
 
     AUTO.log?.("Inicialização do painel concluída.");
