@@ -207,6 +207,8 @@ window.AUTO.supabaseDatabase = {
       this.explorerState.tables = [];
       this.explorerState.table = "";
       this.fillExplorerSelect("supabaseExplorerSchema", schemas, schemas.length ? "Selecione um esquema..." : "Nenhum esquema disponível");
+      const schemaSelect = this.el("supabaseExplorerSchema");
+      if (schemaSelect) schemaSelect.disabled = !schemas.length;
       const tableSelect = this.el("supabaseExplorerTable");
       if (tableSelect) tableSelect.disabled = true;
       this.setExplorerActionState();
@@ -216,6 +218,7 @@ window.AUTO.supabaseDatabase = {
     } finally {
       this.explorerState.busy = false;
       if (button) button.disabled = false;
+      this.setExplorerActionState();
     }
   },
   async loadExplorerTables(schema) {
