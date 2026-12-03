@@ -333,7 +333,7 @@ window.AUTO.supabaseDatabase = {
     fieldSelect.setAttribute("aria-label", "Selecionar campo para copiar");
     const fieldCopy = document.createElement("button");
     fieldCopy.type = "button";
-    fieldCopy.className = "btn-blue";
+    fieldCopy.className = "btn-blue supabase-record-field-copy";
     fieldCopy.textContent = "COPIAR CAMPO";
     fieldCopy.disabled = true;
     fieldSelect.addEventListener("change", () => { fieldCopy.disabled = !fieldSelect.value; });
@@ -374,7 +374,7 @@ window.AUTO.supabaseDatabase = {
         });
       }
       fieldSelect.value = "";
-      const fieldCopy = dialog.querySelector("button:last-child");
+      const fieldCopy = dialog.querySelector(".supabase-record-field-copy");
       if (fieldCopy) fieldCopy.disabled = true;
     }
     dialog.hidden = false;
