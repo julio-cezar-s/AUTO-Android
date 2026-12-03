@@ -26,9 +26,50 @@ window.AUTO.githubUpload = {
     const monitor = window.AUTO.githubMonitor;
     const repository = this.element("githubRepository")?.value || monitor?.defaultRepository || "";
     if (!repository || !repository.includes("/")) throw new Error("Selecione um repositório válido.");
-    const branch = this.element("githubBranch")?.value || localStorage.getItem(monitor.branchStorageKey) || "";
-    if (!branch) throw new Error("Abra a lista de branches e selecione uma branch antes de preparar o envio.");
+    const branch = this.element("githubUploadBranch")?.value || "";
+    if (!branch) throw new Error("Selecione a branch de destino para os arquivos.");
     return { repository, branch };
+  },
+  async loadUploadBranches() {
+    const monitor = window.AUTO.githubMonitor;
+    const select = this.element("githubUploadBranch");
+    const repository = this.element("githubRepository")?.value || "";
+    if (!monitor || !select || !repository) return;
+    select.disabled = true;
+    select.replaceChildren();
+    const loading = document.createElement("option");
+    loading.value = "";
+    loading.textContent = "Carregando branches...";
+    select.appendChild(loading);
+    try {
+      const encoded = repository.split("/").map(encodeURIComponent).join("/");
+      const [branches, details] = await Promise.all([
+        monitor.request("/repos/" + encoded + "/branches?per_page=100"),
+        monitor.request("/repos/" + encoded)
+      ]);
+      if (!Array.isArray(branches) || !branches.length) throw new Error("Nenhuma branch encontrada neste repositório.");
+      select.replaceChildren();
+      branches.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.name;
+        option.textContent = item.name + (item.name === details.default_branch ? " (principal)" : "");
+        select.appendChild(option);
+      });
+      const saved = localStorage.getItem(monitor.branchStorageKey) || "";
+      select.value = branches.some(item => item.name === saved) ? saved
+        : (branches.some(item => item.name === details.default_branch) ? details.default_branch : branches[0].name);
+      localStorage.setItem(monitor.branchStorageKey, select.value);
+      this.setStatus("Branches carregadas. Escolha onde os arquivos serão enviados.");
+    } catch (error) {
+      select.replaceChildren();
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "Falha ao carregar branches";
+      select.appendChild(option);
+      this.setStatus("Não foi possível carregar as branches: " + (error.message || error));
+    } finally {
+      select.disabled = false;
+    }
   },
   validateSelection() {
     const files = this.selectedFiles;
@@ -227,6 +268,15 @@ window.AUTO.githubUpload = {
   init() {
     if (this.initialized) return;
     this.initialized = true;
+    this.element("githubRepository")?.addEventListener("change", () => this.loadUploadBranches());
+    this.element("githubUploadBranch")?.addEventListener("change", event => {
+      const monitor = window.AUTO.githubMonitor;
+      if (event.target.value && monitor?.branchStorageKey) {
+        localStorage.setItem(monitor.branchStorageKey, event.target.value);
+      }
+      this.setStatus(event.target.value ? "Branch de destino: " + event.target.value : "Selecione uma branch de destino.");
+    });
+    this.loadUploadBranches();
     this.element("githubUploadFiles")?.addEventListener("change", event => {
       this.selectedFiles = Array.from(event.target.files || []);
       const total = this.selectedFiles.reduce((sum, file) => sum + Number(file.size || 0), 0);
