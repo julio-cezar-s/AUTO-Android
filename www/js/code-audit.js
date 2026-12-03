@@ -132,7 +132,13 @@ window.AUTO.codeAudit = {
       const hasPassword = /<input\b[^>]*\btype=["']?password\b/i.test(formMatch[0]);
       if (!hasPassword) continue;
       const formLine = this.lineAt(source, formMatch.index);
-      if (/\bmethod\s*=\s*["']?get\b/i.test(formTag)) {
+      const action = formTag.match(/\baction\s*=\s*["']([^"']+)["']/i)?.[1] || "";
+      if (/^http:\/\//i.test(action)) {
+        this.addFinding(findings, "error", path, formLine,
+          "Formulário envia dados para um endereço HTTP sem criptografia: " + action.slice(0, 160));
+      }
+      const method = formTag.match(/\bmethod\s*=\s*["']?([a-z]+)/i)?.[1]?.toLowerCase() || "get";
+      if (method === "get") {
         this.addFinding(findings, "error", path, formLine,
           "Formulário com campo de senha usa GET; dados sensíveis podem aparecer na URL. Prefira POST.");
       }
