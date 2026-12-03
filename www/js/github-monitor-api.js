@@ -7,7 +7,7 @@ Object.assign(window.AUTO.githubMonitor, {
 
     const headers = { "Accept": "application/vnd.github+json" };
     if (cached?.etag) headers["If-None-Match"] = cached.etag;
-    const token = await this.getToken();
+    const token = this.sessionToken || await this.getToken();
     if (token) headers.Authorization = "Bearer " + token;
 
     const response = await fetch("https://api.github.com" + path, { headers, cache: "no-store" });
@@ -15,7 +15,8 @@ Object.assign(window.AUTO.githubMonitor, {
       this.saveCache(path, cached.data, cached.etag, Date.now());
       return cached.data;
     }
-    if (response.status === 403 || response.status === 429) {
+
+    if (response.status === 429 || (response.status === 403 && response.headers.get("X-RateLimit-Remaining") === "0")) {
       if (cached) {
         const reset = Number(response.headers.get("X-RateLimit-Reset") || 0);
         const retryAt = reset > Date.now() / 1000 ? reset * 1000 : Date.now() + 60 * 60 * 1000;
@@ -23,9 +24,18 @@ Object.assign(window.AUTO.githubMonitor, {
         this.cacheWarnings.push("Dados salvos (limite do GitHub atingido, volta às " + when + ")");
         return cached.data;
       }
-      throw new Error("Limite do GitHub atingido. Tente novamente mais tarde ou configure um token somente leitura.");
+      throw new Error("Limite de consultas do GitHub atingido. Tente novamente após o horário informado.");
     }
-    if (response.status === 404) throw new Error("Repositório ou branch não encontrado. Repositórios privados exigem autenticação.");
+
+    if (response.status === 401) {
+      throw new Error("O GitHub recusou o token. Confira se ele está válido e não expirou.");
+    }
+    if (response.status === 403) {
+      throw new Error("Acesso negado pelo GitHub (403). Verifique se o token tem Metadata: Read e acesso aos repositórios.");
+    }
+    if (response.status === 404) {
+      throw new Error("Repositório ou branch não encontrado, ou o token não tem acesso a este recurso.");
+    }
     if (!response.ok) throw new Error("GitHub respondeu com HTTP " + response.status + ".");
     const data = await response.json();
     this.saveCache(path, data, response.headers.get("ETag"));
