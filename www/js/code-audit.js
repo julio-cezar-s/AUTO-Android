@@ -76,6 +76,12 @@ window.AUTO.codeAudit = {
         if (findings.length >= 150) break;
       }
     });
+    for (const match of source.matchAll(/http:\/\/[^\s"'<>]+/gi)) {
+      const url = match[0].replace(/[),;]+$/, "");
+      if (/^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(url)) continue;
+      this.addFinding(findings, "warning", path, this.lineAt(source, match.index),
+        "URL HTTP sem criptografia encontrada no JavaScript: " + url.slice(0, 180));
+    }
     const imports = [
       ...Array.from(source.matchAll(/\b(?:import|export)\s+(?:[^;]*?\s+from\s+)?["']([^"']+)["']/g), m => ({ value: m[1], index: m.index })),
       ...Array.from(source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g), m => ({ value: m[1], index: m.index })),
