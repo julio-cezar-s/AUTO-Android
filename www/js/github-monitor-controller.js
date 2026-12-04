@@ -79,6 +79,7 @@ Object.assign(window.AUTO.githubMonitor, {
     const openBranchesButton = this.element("githubOpenBranches");
     const closeBranchesButton = this.element("githubCloseBranches");
     const branchesRefreshButton = this.element("githubBranchesRefresh");
+    const branchSearchInput = this.element("githubBranchSearch");
     const branchesModal = this.element("githubBranchesModal");
     const closeButton = this.element("githubCloseCommits");
     const commitsModal = this.element("githubCommitsModal");
@@ -141,6 +142,7 @@ Object.assign(window.AUTO.githubMonitor, {
     if (openBranchesButton) openBranchesButton.addEventListener("click", () => this.openBranches());
     if (closeBranchesButton) closeBranchesButton.addEventListener("click", () => this.closeModal("githubBranchesModal"));
     if (branchesRefreshButton) branchesRefreshButton.addEventListener("click", () => this.loadBranchCatalog(true));
+    if (branchSearchInput) branchSearchInput.addEventListener("input", () => this.renderBranchCatalog());
     if (closeButton) closeButton.addEventListener("click", () => this.closeModal("githubCommitsModal"));
     if (openRunsButton) openRunsButton.addEventListener("click", () => this.openRuns());
     if (closeRunsButton) closeRunsButton.addEventListener("click", () => this.closeModal("githubRunsModal"));
