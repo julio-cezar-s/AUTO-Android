@@ -524,8 +524,22 @@ window.AUTO.supabaseDatabase = {
     thead.appendChild(header);
     table.appendChild(thead);
     const tbody = document.createElement("tbody");
-    rows.forEach(row => {
+    rows.forEach((row, index) => {
       const tr = document.createElement("tr");
+      if (targetId === "supabaseExplorerRecordResults") {
+        tr.classList.add("supabase-record-row");
+        tr.tabIndex = 0;
+        tr.setAttribute("role", "button");
+        tr.setAttribute("aria-label", "Abrir detalhes do registro " + (index + 1));
+        const openDetails = () => window.AUTO.supabaseProjects?.showDetails("Detalhes do registro", row);
+        tr.addEventListener("click", openDetails);
+        tr.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openDetails();
+          }
+        });
+      }
       keys.forEach(key => {
         const td = document.createElement("td");
         const value = row?.[key];

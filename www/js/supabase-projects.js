@@ -137,6 +137,49 @@ window.AUTO.supabaseProjects = {
       ? "Organização: " + project.organization_id
       : "Organização: não informada");
   },
+  showDetails(title, data) {
+    const modal = this.el("supabaseDetailsModal");
+    const heading = this.el("supabaseDetailsTitle");
+    const body = this.el("supabaseDetailsBody");
+    if (!modal || !heading || !body) return;
+    heading.textContent = String(title || "Detalhes");
+    body.replaceChildren();
+    const pre = document.createElement("pre");
+    try {
+      pre.textContent = JSON.stringify(data ?? {}, null, 2);
+    } catch (_) {
+      pre.textContent = String(data ?? "");
+    }
+    body.appendChild(pre);
+    modal.hidden = false;
+    modal.setAttribute("aria-hidden", "false");
+    this.el("supabaseDetailsClose")?.focus();
+  },
+  openProjectDetails() {
+    const select = this.el("supabaseProjectSelect");
+    const project = this.projects.find(item => item.id === select?.value);
+    if (!project) {
+      this.status("Selecione um projeto antes de abrir os detalhes.");
+      return;
+    }
+    const details = {
+      nome: project.name,
+      referencia: project.id,
+      status: project.status ?? null,
+      regiao: project.region ?? null,
+      organizacao: project.organization_id ?? null,
+      criado_em: project.created_at ?? null,
+      atualizado_em: project.updated_at ?? null
+    };
+    this.showDetails("Detalhes do projeto", details);
+  },
+  closeDetails() {
+    const modal = this.el("supabaseDetailsModal");
+    if (!modal) return;
+    modal.hidden = true;
+    modal.setAttribute("aria-hidden", "true");
+    this.el("supabaseProjectDetails")?.focus();
+  },
   updateSelected() {
     const select = this.el("supabaseProjectSelect");
     const chosen = this.projects.find(p => p.id === select?.value);
@@ -148,6 +191,8 @@ window.AUTO.supabaseProjects = {
       details.textContent = "Nenhum projeto selecionado.";
     }
     this.updateDashboard(chosen);
+    const detailsButton = this.el("supabaseProjectDetails");
+    if (detailsButton) detailsButton.disabled = !chosen;
   },
   async checkSavedToken() {
     const node = this.el("supabaseCredentialStatus");
@@ -186,6 +231,14 @@ window.AUTO.supabaseProjects = {
     this.el("supabaseSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("supabaseRemoveToken")?.addEventListener("click", () => this.removeToken());
     this.el("supabaseProjectSelect")?.addEventListener("change", () => this.updateSelected());
+    this.el("supabaseProjectDetails")?.addEventListener("click", () => this.openProjectDetails());
+    this.el("supabaseDetailsClose")?.addEventListener("click", () => this.closeDetails());
+    this.el("supabaseDetailsModal")?.addEventListener("click", event => {
+      if (event.target?.id === "supabaseDetailsModal") this.closeDetails();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !this.el("supabaseDetailsModal")?.hidden) this.closeDetails();
+    });
     const settings = this.el("supabaseSettings");
     settings?.addEventListener("click", async (event) => {
       if (!event.target.closest("summary")) return;

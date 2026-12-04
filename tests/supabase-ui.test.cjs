@@ -67,3 +67,28 @@ test("painel atualiza sem novas chamadas de rede ou consultas SQL", () => {
   assert.doesNotMatch(method, /fetch\(|requestReadOnly|CapacitorHttp/);
   assert.match(html, /Nenhuma consulta adicional é executada automaticamente/);
 });
+
+
+test("oferece janela acessível para detalhes do projeto e registros", () => {
+  for (const id of ["supabaseProjectDetails", "supabaseDetailsModal", "supabaseDetailsTitle", "supabaseDetailsClose", "supabaseDetailsBody"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /aria-modal="true"/);
+  const projects = read("www/js/supabase-projects.js");
+  assert.match(projects, /openProjectDetails\(\)/);
+  assert.match(projects, /showDetails\(title, data\)/);
+  assert.match(projects, /JSON\.stringify\(data/);
+  assert.match(projects, /event\.key === "Escape"/);
+  const database = read("www/js/supabase-database.js");
+  assert.match(database, /supabase-record-row/);
+  assert.match(database, /supabaseProjects\?\.showDetails/);
+  assert.match(css, /\.supabase-details-modal/);
+});
+
+test("a janela de detalhes não cria novas consultas nem altera dados", () => {
+  const projects = read("www/js/supabase-projects.js");
+  const method = projects.slice(projects.indexOf("  openProjectDetails()"), projects.indexOf("  closeDetails()"));
+  assert.doesNotMatch(method, /fetch\(|requestReadOnly|CapacitorHttp|\.post\(/);
+  assert.match(html, /VER DETALHES DO PROJETO/);
+});

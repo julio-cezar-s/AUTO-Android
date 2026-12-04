@@ -68,8 +68,17 @@
           <small id="supabaseDashboardOrganization">Organização: —</small>
         </article>
       </div>
+      <div class="supabase-dashboard-actions"><button type="button" id="supabaseProjectDetails" class="btn-blue" disabled>VER DETALHES DO PROJETO</button></div>
       <p class="supabase-dashboard-note">Informações exibidas a partir da lista de projetos já carregada. Nenhuma consulta adicional é executada automaticamente.</p>
     </section>
+
+    <div id="supabaseDetailsModal" class="supabase-details-modal" hidden aria-hidden="true">
+      <section class="supabase-details-dialog" role="dialog" aria-modal="true" aria-labelledby="supabaseDetailsTitle">
+        <div class="supabase-details-heading"><h3 id="supabaseDetailsTitle">Detalhes</h3><button type="button" id="supabaseDetailsClose" class="supabase-details-close" aria-label="Fechar detalhes">×</button></div>
+        <p class="supabase-details-note">Informações somente leitura do projeto ou registro selecionado.</p>
+        <div id="supabaseDetailsBody" class="supabase-details-body"></div>
+      </section>
+    </div>
 
     <div class="supabase-group-label">FERRAMENTAS DO BANCO</div>
   <details class="github-collapsible supabase-card" id="supabaseDatabasePanel">

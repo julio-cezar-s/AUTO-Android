@@ -59,3 +59,19 @@
 .supabase-dashboard-primary strong{font-size:16px}
 .supabase-dashboard-note{margin:10px 1px 0;color:var(--muted);font-size:9px;line-height:1.5}
 @media(min-width:700px){.supabase-dashboard{padding:17px}.supabase-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.supabase-dashboard-primary{grid-column:span 2}}
+
+/* Janelas de detalhes do Supabase */
+.supabase-dashboard-actions{display:flex;justify-content:flex-start;margin-top:12px}
+.supabase-dashboard-actions .btn-blue{background:#126044;border-color:#2da879}
+.supabase-details-modal{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.76);backdrop-filter:blur(5px)}
+.supabase-details-modal[hidden]{display:none}
+.supabase-details-dialog{width:min(100%,620px);max-height:min(82vh,760px);overflow:auto;padding:16px;border:1px solid rgba(62,207,142,.45);border-radius:14px;background:#071522;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+.supabase-details-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.supabase-details-heading h3{margin:0;color:#eafff3;font-size:16px}
+.supabase-details-close{flex:0 0 36px;width:36px;height:36px;border:1px solid rgba(62,207,142,.4);border-radius:10px;background:rgba(62,207,142,.1);color:#9cf3c5;font-size:25px;line-height:1;cursor:pointer}
+.supabase-details-note{margin:8px 0 12px;color:#9ab8aa;font-size:10px;line-height:1.5}
+.supabase-details-body pre{max-width:100%;margin:0;padding:12px;overflow:auto;border:1px solid rgba(62,207,142,.18);border-radius:9px;background:#030c14;color:#d7f8e6;font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.supabase-record-row{cursor:pointer}
+.supabase-record-row:focus{outline:2px solid rgba(62,207,142,.7);outline-offset:-2px}
+.supabase-record-row:hover td{background:rgba(62,207,142,.08)}
+@media(max-width:560px){.supabase-details-modal{padding:10px}.supabase-details-dialog{padding:13px;max-height:86vh}}
