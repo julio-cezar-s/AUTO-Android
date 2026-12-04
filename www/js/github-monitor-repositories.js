@@ -62,6 +62,7 @@ Object.assign(window.AUTO.githubMonitor, {
     const visibility = this.element("githubRepositoryVisibility")?.value || "all";
     const state = this.element("githubRepositoryState")?.value || "all";
     const current = select.value;
+    const currentOption = Array.from(select.options).find(option => option.value === current);
     const all = this.repositoryCatalog || [];
     const filtered = all.filter(repo => {
       const searchable = [repo.name, repo.full_name, repo.description].filter(Boolean).join(" ").toLocaleLowerCase("pt-BR");
@@ -75,10 +76,12 @@ Object.assign(window.AUTO.githubMonitor, {
     });
     select.replaceChildren();
     const selectedRepo = all.find(repo => repo.full_name === current);
-    if (selectedRepo && !filtered.some(repo => repo.full_name === current)) {
+    if ((selectedRepo || currentOption) && !filtered.some(repo => repo.full_name === current)) {
       const pinned = document.createElement("option");
-      pinned.value = selectedRepo.full_name;
-      pinned.textContent = selectedRepo.name + " (selecionado • fora dos filtros)";
+      pinned.value = current;
+      pinned.textContent = selectedRepo
+        ? selectedRepo.name + " (selecionado • fora dos filtros)"
+        : currentOption.textContent + " (selecionado)";
       select.appendChild(pinned);
     }
     filtered.forEach(repo => {
