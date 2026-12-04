@@ -6,6 +6,7 @@ window.AUTO.cloudflare = {
   accounts: [],
   resourceCache: { workers: {}, pages: {}, zones: {} },
   zoneView: null,
+  dnsView: null,
   overviewUpdatedAt: null,
   historyKey: "auto.cloudflare.diagnostics.v1",
   plugin() { return window.AUTO.nativePlugins?.AutoCloudflare; },
@@ -370,7 +371,14 @@ window.AUTO.cloudflare = {
         " • Plano: " + (zone.plan?.name || zone.plan?.legacy_id || "Não informado");
       const account = document.createElement("span");
       account.textContent = "Conta: " + (zone.account?.name || state.accountName) + (zone.paused ? " • Zona pausada" : "");
-      card.append(name, details, account);
+      const dnsButton = document.createElement("button");
+      dnsButton.type = "button";
+      dnsButton.className = "btn-blue cloudflare-resource-button";
+      dnsButton.dataset.cloudflareDnsZone = String(zone.id || "");
+      dnsButton.dataset.cloudflareDnsZoneName = String(zone.name || "");
+      dnsButton.textContent = "CONSULTAR REGISTROS DNS";
+      dnsButton.disabled = !zone.id;
+      card.append(name, details, account, dnsButton);
       if (Array.isArray(zone.name_servers) && zone.name_servers.length) {
         const nameservers = document.createElement("span");
         nameservers.textContent = "Nameservers: " + zone.name_servers.join(", ");
@@ -380,6 +388,143 @@ window.AUTO.cloudflare = {
         const activated = document.createElement("span");
         activated.textContent = "Ativado em: " + new Date(zone.activated_on).toLocaleString();
         card.appendChild(activated);
+      }
+      container.appendChild(card);
+    });
+  },
+  async loadDnsRecords(zoneId, zoneName, page = 1, type = "", search = "", proxied = "") {
+    if (!zoneId || !zoneName) return;
+    const container = this.el("cloudflareDns");
+    if (!container) return;
+    this.dnsView = { zoneId: String(zoneId), zoneName: String(zoneName), page, type, search, proxied, totalPages: 1, totalCount: null };
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Consultando registros DNS…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const params = ["page=" + page, "per_page=50", "order=name", "direction=asc"];
+      if (type) params.push("type=" + encodeURIComponent(type));
+      if (search) params.push("name.contains=" + encodeURIComponent(search));
+      if (proxied !== "") params.push("proxied=" + encodeURIComponent(proxied));
+      const response = await this.apiRequest("/zones/" + encodeURIComponent(String(zoneId)) + "/dns_records?" + params.join("&"), token);
+      if (!Array.isArray(response.data.result)) throw new Error("A Cloudflare retornou uma lista de registros DNS em formato inesperado.");
+      const info = response.data.result_info || {};
+      this.dnsView.totalPages = Math.max(1, Number(info.total_pages || 1));
+      this.dnsView.totalCount = Number.isFinite(Number(info.total_count)) ? Number(info.total_count) : null;
+      this.renderDnsRecords(response.data.result, info);
+      this.status(response.data.result.length + " registro(s) DNS encontrados para " + zoneName + " • página " + page + " de " + this.dnsView.totalPages + ".");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.status === 403
+        ? "Sem permissão para consultar registros DNS. No API Token, habilite Zone → DNS → Read (DNS Read) no escopo desta zona."
+        : (error?.message || "Não foi possível consultar os registros DNS.");
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderDnsRecords(items, info = {}) {
+    const container = this.el("cloudflareDns");
+    const state = this.dnsView;
+    if (!container || !state) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Registros DNS • " + state.zoneName;
+    container.appendChild(heading);
+    const note = document.createElement("p");
+    note.className = "github-monitor-note";
+    note.textContent = "Consulta somente leitura. Até 50 registros por página. Os valores exibidos são configurações DNS da zona.";
+    container.appendChild(note);
+
+    const filters = document.createElement("div");
+    filters.className = "cloudflare-dns-filters";
+    const search = document.createElement("input");
+    search.id = "cloudflareDnsSearch";
+    search.type = "search";
+    search.value = state.search;
+    search.placeholder = "Pesquisar nome do registro";
+    search.setAttribute("aria-label", "Pesquisar nome do registro DNS");
+    const type = document.createElement("select");
+    type.id = "cloudflareDnsType";
+    type.setAttribute("aria-label", "Filtrar por tipo de registro DNS");
+    [["", "Todos os tipos"], ...["A","AAAA","CAA","CERT","CNAME","DNSKEY","DS","HTTPS","LOC","MX","NAPTR","NS","OPENPGPKEY","PTR","SMIMEA","SRV","SSHFP","SVCB","TLSA","TXT","URI"].map(value => [value, value])].forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      option.selected = value === state.type;
+      type.appendChild(option);
+    });
+    const proxied = document.createElement("select");
+    proxied.id = "cloudflareDnsProxied";
+    proxied.setAttribute("aria-label", "Filtrar por proxy Cloudflare");
+    [["", "Proxy: todos"], ["true", "Com proxy"], ["false", "Sem proxy"]].forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      option.selected = value === state.proxied;
+      proxied.appendChild(option);
+    });
+    const apply = document.createElement("button");
+    apply.type = "button";
+    apply.className = "btn-blue";
+    apply.dataset.cloudflareDnsAction = "apply";
+    apply.textContent = "FILTRAR";
+    filters.append(search, type, proxied, apply);
+    container.appendChild(filters);
+
+    const pagination = document.createElement("div");
+    pagination.className = "cloudflare-zone-pagination";
+    const previous = document.createElement("button");
+    previous.type = "button";
+    previous.className = "btn-blue";
+    previous.dataset.cloudflareDnsAction = "previous";
+    previous.textContent = "ANTERIOR";
+    previous.disabled = state.page <= 1;
+    const pageLabel = document.createElement("span");
+    pageLabel.textContent = "Página " + state.page + " de " + state.totalPages + (state.totalCount === null ? "" : " • " + state.totalCount + " registros");
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "btn-blue";
+    next.dataset.cloudflareDnsAction = "next";
+    next.textContent = "PRÓXIMA";
+    next.disabled = state.page >= state.totalPages;
+    pagination.append(previous, pageLabel, next);
+    container.appendChild(pagination);
+
+    if (!items.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Nenhum registro DNS corresponde aos filtros.";
+      container.appendChild(empty);
+      return;
+    }
+    items.forEach(record => {
+      const card = document.createElement("article");
+      card.className = "cloudflare-account cloudflare-dns-card";
+      const title = document.createElement("strong");
+      title.textContent = (record.type || "DNS") + " • " + (record.name || "Nome não informado");
+      const content = document.createElement("span");
+      let recordContent = record.content;
+      if ((recordContent === undefined || recordContent === null || recordContent === "") && record.data) {
+        try { recordContent = JSON.stringify(record.data); } catch (_) { recordContent = ""; }
+      }
+      content.textContent = "Conteúdo: " + (recordContent === undefined || recordContent === null || recordContent === "" ? "Não informado" : String(recordContent));
+      const details = document.createElement("span");
+      const ttl = Number(record.ttl);
+      details.textContent = "TTL: " + (ttl === 1 ? "Automático" : (Number.isFinite(ttl) && ttl > 0 ? ttl + " s" : "Não informado")) +
+        " • Proxy: " + (record.proxied === true ? "Ativado" : record.proxied === false ? "Desativado" : "Não aplicável");
+      card.append(title, content, details);
+      const priority = record.priority ?? record.data?.priority;
+      if (priority !== undefined && priority !== null) {
+        const priorityNode = document.createElement("span");
+        priorityNode.textContent = "Prioridade: " + String(priority);
+        card.appendChild(priorityNode);
+      }
+      if (record.comment) {
+        const comment = document.createElement("span");
+        comment.textContent = "Comentário: " + String(record.comment);
+        card.appendChild(comment);
       }
       container.appendChild(card);
     });
@@ -488,6 +633,9 @@ window.AUTO.cloudflare = {
       this.accounts = [];
       this.resourceCache = { workers: {}, pages: {}, zones: {} };
       this.zoneView = null;
+      this.dnsView = null;
+      const dns = this.el("cloudflareDns");
+      if (dns) { dns.replaceChildren(); dns.hidden = true; }
       const zones = this.el("cloudflareZones");
       if (zones) { zones.replaceChildren(); zones.hidden = true; }
       this.overviewUpdatedAt = null;
@@ -506,7 +654,27 @@ window.AUTO.cloudflare = {
     this.el("cloudflareDiagnose")?.addEventListener("click", () => this.diagnose());
     this.el("cloudflareSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("cloudflareRemoveToken")?.addEventListener("click", () => this.removeToken());
+    this.el("cloudflareDns")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-cloudflare-dns-action]");
+      if (!button || !this.dnsView) return;
+      const state = this.dnsView;
+      if (button.dataset.cloudflareDnsAction === "apply") {
+        this.loadDnsRecords(state.zoneId, state.zoneName, 1,
+          this.el("cloudflareDnsType")?.value || "",
+          this.el("cloudflareDnsSearch")?.value?.trim() || "",
+          this.el("cloudflareDnsProxied")?.value || "");
+      } else if (button.dataset.cloudflareDnsAction === "previous" && state.page > 1) {
+        this.loadDnsRecords(state.zoneId, state.zoneName, state.page - 1, state.type, state.search, state.proxied);
+      } else if (button.dataset.cloudflareDnsAction === "next" && state.page < state.totalPages) {
+        this.loadDnsRecords(state.zoneId, state.zoneName, state.page + 1, state.type, state.search, state.proxied);
+      }
+    });
     this.el("cloudflareZones")?.addEventListener("click", event => {
+      const dnsButton = event.target.closest("[data-cloudflare-dns-zone]");
+      if (dnsButton && !dnsButton.disabled) {
+        this.loadDnsRecords(dnsButton.dataset.cloudflareDnsZone, dnsButton.dataset.cloudflareDnsZoneName);
+        return;
+      }
       const button = event.target.closest("[data-cloudflare-zone-action]");
       if (!button || !this.zoneView) return;
       const state = this.zoneView;
