@@ -251,6 +251,8 @@ window.AUTO.supabaseDatabase = {
     this.explorerState.schema = schema;
     this.explorerState.table = "";
     this.explorerState.tables = [];
+    this.explorerState.selectedColumns = null;
+    this.el("supabaseExplorerColumnOptions")?.replaceChildren();
     this.explorerState.offset = 0;
     this.explorerState.hasMore = false;
     const tableSelect = this.el("supabaseExplorerTable");
