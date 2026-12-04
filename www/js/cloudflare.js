@@ -8,6 +8,7 @@ window.AUTO.cloudflare = {
   zoneView: null,
   dnsView: null,
   sslView: null,
+  securityAuditView: null,
   overviewUpdatedAt: null,
   historyKey: "auto.cloudflare.diagnostics.v1",
   plugin() { return window.AUTO.nativePlugins?.AutoCloudflare; },
@@ -372,6 +373,13 @@ window.AUTO.cloudflare = {
         " • Plano: " + (zone.plan?.name || zone.plan?.legacy_id || "Não informado");
       const account = document.createElement("span");
       account.textContent = "Conta: " + (zone.account?.name || state.accountName) + (zone.paused ? " • Zona pausada" : "");
+      const auditButton = document.createElement("button");
+      auditButton.type = "button";
+      auditButton.className = "btn-blue cloudflare-resource-button";
+      auditButton.dataset.cloudflareAuditZone = String(zone.id || "");
+      auditButton.dataset.cloudflareAuditZoneName = String(zone.name || "");
+      auditButton.textContent = "AUDITAR SEGURANÇA";
+      auditButton.disabled = !zone.id;
       const sslButton = document.createElement("button");
       sslButton.type = "button";
       sslButton.className = "btn-blue cloudflare-resource-button";
@@ -386,7 +394,7 @@ window.AUTO.cloudflare = {
       dnsButton.dataset.cloudflareDnsZoneName = String(zone.name || "");
       dnsButton.textContent = "CONSULTAR REGISTROS DNS";
       dnsButton.disabled = !zone.id;
-      card.append(name, details, account, sslButton, dnsButton);
+      card.append(name, details, account, auditButton, sslButton, dnsButton);
       if (Array.isArray(zone.name_servers) && zone.name_servers.length) {
         const nameservers = document.createElement("span");
         nameservers.textContent = "Nameservers: " + zone.name_servers.join(", ");
@@ -399,6 +407,172 @@ window.AUTO.cloudflare = {
       }
       container.appendChild(card);
     });
+  },
+  async auditZoneSecurity(zoneId, zoneName) {
+    if (!zoneId || !zoneName) return;
+    const container = this.el("cloudflareSecurityAudit");
+    if (!container) return;
+    this.securityAuditView = { zoneId: String(zoneId), zoneName: String(zoneName) };
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Auditando configurações de segurança, firewall e WAF…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const base = "/zones/" + encodeURIComponent(String(zoneId));
+      const endpoints = [
+        ["settings", base + "/settings"],
+        ["firewall", base + "/firewall/rules?page=1&per_page=50"],
+        ["rulesets", base + "/rulesets?per_page=50"]
+      ];
+      const results = await Promise.allSettled(endpoints.map(([, path]) => this.apiRequest(path, token)));
+      const data = {};
+      const errors = {};
+      results.forEach((result, index) => {
+        const key = endpoints[index][0];
+        if (result.status === "fulfilled") data[key] = result.value.data;
+        else errors[key] = result.reason?.status === 403
+          ? (key === "settings" ? "Sem permissão Zone Settings Read."
+            : key === "firewall" ? "Sem permissão Firewall Services Read."
+            : "Sem permissão Zone WAF Read ou Rulesets Read.")
+          : (result.reason?.message || "Consulta indisponível.");
+      });
+      this.renderSecurityAudit(data, errors);
+      this.status("Auditoria de segurança de " + zoneName + ": " + Object.keys(data).length + " de 3 consultas concluídas.");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.message || "Não foi possível executar a auditoria de segurança.";
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderSecurityAudit(data = {}, errors = {}) {
+    const container = this.el("cloudflareSecurityAudit");
+    const state = this.securityAuditView;
+    if (!container || !state) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Auditoria de segurança • " + state.zoneName;
+    container.appendChild(heading);
+    const note = document.createElement("p");
+    note.className = "github-monitor-note";
+    note.textContent = "Somente leitura. A auditoria mostra configurações e metadados das regras; não testa ataques, não verifica falsos positivos e não altera proteções.";
+    container.appendChild(note);
+
+    const settings = Array.isArray(data.settings?.result) ? data.settings.result : [];
+    const settingMap = new Map(settings.filter(item => item && typeof item.id === "string").map(item => [item.id, item.value]));
+    const settingLabels = {
+      security_level: "Nível de segurança",
+      waf: "WAF",
+      browser_check: "Verificação de integridade do navegador",
+      bot_fight_mode: "Bot Fight Mode",
+      challenge_ttl: "Duração do desafio",
+      security_header: "Cabeçalho de segurança"
+    };
+    const formatValue = value => {
+      if (value === true) return "Ativado";
+      if (value === false) return "Desativado";
+      if (value === null || value === undefined || value === "") return "Não informado";
+      const map = { essentially_off: "Essencialmente desativado", low: "Baixo", medium: "Médio", high: "Alto", under_attack: "Sob ataque", on: "Ativado", off: "Desativado", strict: "Estrito", js_challenge: "Desafio JavaScript", managed_challenge: "Desafio gerenciado", block: "Bloquear", challenge: "Desafiar", log: "Registrar" };
+      return map[String(value).toLowerCase()] || String(value);
+    };
+    const settingsCard = document.createElement("article");
+    settingsCard.className = "cloudflare-account cloudflare-security-card";
+    const settingsTitle = document.createElement("strong");
+    settingsTitle.textContent = "Proteções da zona";
+    settingsCard.appendChild(settingsTitle);
+    if (data.settings) {
+      let found = 0;
+      Object.entries(settingLabels).forEach(([id, label]) => {
+        if (!settingMap.has(id)) return;
+        found++;
+        const line = document.createElement("span");
+        line.textContent = label + ": " + formatValue(settingMap.get(id));
+        settingsCard.appendChild(line);
+      });
+      if (!found) {
+        const empty = document.createElement("span");
+        empty.textContent = "A API não retornou os indicadores de segurança esperados.";
+        settingsCard.appendChild(empty);
+      }
+    } else {
+      const error = document.createElement("span");
+      error.textContent = errors.settings || "Configurações indisponíveis.";
+      settingsCard.appendChild(error);
+    }
+    container.appendChild(settingsCard);
+
+    const firewallRules = Array.isArray(data.firewall?.result) ? data.firewall.result : null;
+    const firewallCard = document.createElement("article");
+    firewallCard.className = "cloudflare-account cloudflare-security-card";
+    const firewallTitle = document.createElement("strong");
+    firewallTitle.textContent = "Regras de firewall (até 50)";
+    firewallCard.appendChild(firewallTitle);
+    if (firewallRules) {
+      const active = firewallRules.filter(rule => rule.paused !== true).length;
+      const paused = firewallRules.length - active;
+      const summary = document.createElement("span");
+      summary.textContent = firewallRules.length + " regra(s) listada(s) • " + active + " ativa(s) • " + paused + " pausada(s)";
+      firewallCard.appendChild(summary);
+      if (!firewallRules.length) {
+        const empty = document.createElement("span");
+        empty.textContent = "Nenhuma regra de firewall retornada nesta página.";
+        firewallCard.appendChild(empty);
+      }
+      firewallRules.forEach(rule => {
+        const item = document.createElement("div");
+        item.className = "cloudflare-security-rule";
+        const title = document.createElement("strong");
+        title.textContent = rule.description || "Regra sem descrição";
+        const details = document.createElement("span");
+        details.textContent = "Ação: " + formatValue(rule.action) + " • " + (rule.paused ? "Pausada" : "Ativa") +
+          (rule.priority === undefined ? "" : " • Prioridade: " + rule.priority);
+        item.append(title, details);
+        if (rule.filter?.expression) {
+          const expression = document.createElement("span");
+          expression.textContent = "Expressão: " + String(rule.filter.expression);
+          item.appendChild(expression);
+        }
+        firewallCard.appendChild(item);
+      });
+    } else {
+      const error = document.createElement("span");
+      error.textContent = errors.firewall || "Regras de firewall indisponíveis.";
+      firewallCard.appendChild(error);
+    }
+    container.appendChild(firewallCard);
+
+    const rulesets = Array.isArray(data.rulesets?.result) ? data.rulesets.result : null;
+    const wafCard = document.createElement("article");
+    wafCard.className = "cloudflare-account cloudflare-security-card";
+    const wafTitle = document.createElement("strong");
+    wafTitle.textContent = "WAF e Rulesets (até 50)";
+    wafCard.appendChild(wafTitle);
+    if (rulesets) {
+      const relevant = rulesets.filter(item => /firewall|ddos|sbfm|waf/i.test([item.phase, item.name, item.kind].join(" ")));
+      const summary = document.createElement("span");
+      summary.textContent = rulesets.length + " ruleset(s) listados • " + relevant.length + " relacionado(s) a WAF, firewall ou DDoS";
+      wafCard.appendChild(summary);
+      if (!rulesets.length) {
+        const empty = document.createElement("span");
+        empty.textContent = "Nenhum ruleset retornado para esta zona.";
+        wafCard.appendChild(empty);
+      }
+      rulesets.forEach(item => {
+        const line = document.createElement("span");
+        line.textContent = (item.name || "Ruleset sem nome") + " • Fase: " + (item.phase || "não informada") +
+          " • Tipo: " + (item.kind || "não informado") +
+          (item.last_updated ? " • Atualizado: " + new Date(item.last_updated).toLocaleString() : "");
+        wafCard.appendChild(line);
+      });
+    } else {
+      const error = document.createElement("span");
+      error.textContent = errors.rulesets || "Rulesets/WAF indisponíveis.";
+      wafCard.appendChild(error);
+    }
+    container.appendChild(wafCard);
   },
   async loadSslTls(zoneId, zoneName) {
     if (!zoneId || !zoneName) return;
@@ -800,6 +974,9 @@ window.AUTO.cloudflare = {
       this.zoneView = null;
       this.dnsView = null;
       this.sslView = null;
+      this.securityAuditView = null;
+      const securityAudit = this.el("cloudflareSecurityAudit");
+      if (securityAudit) { securityAudit.replaceChildren(); securityAudit.hidden = true; }
       const ssl = this.el("cloudflareSslTls");
       if (ssl) { ssl.replaceChildren(); ssl.hidden = true; }
       const dns = this.el("cloudflareDns");
@@ -838,6 +1015,11 @@ window.AUTO.cloudflare = {
       }
     });
     this.el("cloudflareZones")?.addEventListener("click", event => {
+      const auditButton = event.target.closest("[data-cloudflare-audit-zone]");
+      if (auditButton && !auditButton.disabled) {
+        this.auditZoneSecurity(auditButton.dataset.cloudflareAuditZone, auditButton.dataset.cloudflareAuditZoneName);
+        return;
+      }
       const sslButton = event.target.closest("[data-cloudflare-ssl-zone]");
       if (sslButton && !sslButton.disabled) {
         this.loadSslTls(sslButton.dataset.cloudflareSslZone, sslButton.dataset.cloudflareSslZoneName);
