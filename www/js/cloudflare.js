@@ -7,6 +7,7 @@ window.AUTO.cloudflare = {
   resourceCache: { workers: {}, pages: {}, zones: {} },
   zoneView: null,
   dnsView: null,
+  sslView: null,
   overviewUpdatedAt: null,
   historyKey: "auto.cloudflare.diagnostics.v1",
   plugin() { return window.AUTO.nativePlugins?.AutoCloudflare; },
@@ -371,6 +372,13 @@ window.AUTO.cloudflare = {
         " • Plano: " + (zone.plan?.name || zone.plan?.legacy_id || "Não informado");
       const account = document.createElement("span");
       account.textContent = "Conta: " + (zone.account?.name || state.accountName) + (zone.paused ? " • Zona pausada" : "");
+      const sslButton = document.createElement("button");
+      sslButton.type = "button";
+      sslButton.className = "btn-blue cloudflare-resource-button";
+      sslButton.dataset.cloudflareSslZone = String(zone.id || "");
+      sslButton.dataset.cloudflareSslZoneName = String(zone.name || "");
+      sslButton.textContent = "MONITORAR SSL/TLS";
+      sslButton.disabled = !zone.id;
       const dnsButton = document.createElement("button");
       dnsButton.type = "button";
       dnsButton.className = "btn-blue cloudflare-resource-button";
@@ -378,7 +386,7 @@ window.AUTO.cloudflare = {
       dnsButton.dataset.cloudflareDnsZoneName = String(zone.name || "");
       dnsButton.textContent = "CONSULTAR REGISTROS DNS";
       dnsButton.disabled = !zone.id;
-      card.append(name, details, account, dnsButton);
+      card.append(name, details, account, sslButton, dnsButton);
       if (Array.isArray(zone.name_servers) && zone.name_servers.length) {
         const nameservers = document.createElement("span");
         nameservers.textContent = "Nameservers: " + zone.name_servers.join(", ");
@@ -388,6 +396,163 @@ window.AUTO.cloudflare = {
         const activated = document.createElement("span");
         activated.textContent = "Ativado em: " + new Date(zone.activated_on).toLocaleString();
         card.appendChild(activated);
+      }
+      container.appendChild(card);
+    });
+  },
+  async loadSslTls(zoneId, zoneName) {
+    if (!zoneId || !zoneName) return;
+    const container = this.el("cloudflareSslTls");
+    if (!container) return;
+    this.sslView = { zoneId: String(zoneId), zoneName: String(zoneName) };
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Consultando configurações SSL/TLS e certificados…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const endpoints = [
+        ["settings", "/zones/" + encodeURIComponent(String(zoneId)) + "/settings"],
+        ["universal", "/zones/" + encodeURIComponent(String(zoneId)) + "/ssl/universal/settings"],
+        ["certificates", "/zones/" + encodeURIComponent(String(zoneId)) + "/ssl/certificate_packs?page=1&per_page=20"]
+      ];
+      const results = await Promise.allSettled(endpoints.map(([, path]) => this.apiRequest(path, token)));
+      const data = {};
+      const errors = {};
+      results.forEach((result, index) => {
+        const key = endpoints[index][0];
+        if (result.status === "fulfilled") data[key] = result.value.data.result;
+        else errors[key] = result.reason?.status === 403
+          ? (key === "settings"
+            ? "Sem permissão Zone Settings Read."
+            : "Sem permissão SSL and Certificates Read.")
+          : (result.reason?.message || "Consulta indisponível.");
+      });
+      this.renderSslTls(data, errors);
+      const successCount = Object.keys(data).length;
+      this.status("Monitoramento SSL/TLS de " + zoneName + ": " + successCount + " de 3 consultas concluídas.");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.message || "Não foi possível consultar SSL/TLS.";
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderSslTls(data = {}, errors = {}) {
+    const container = this.el("cloudflareSslTls");
+    const state = this.sslView;
+    if (!container || !state) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Monitoramento SSL/TLS • " + state.zoneName;
+    container.appendChild(heading);
+    const note = document.createElement("p");
+    note.className = "github-monitor-note";
+    note.textContent = "Somente leitura. Exibe as configurações da zona e os pacotes de certificados conhecidos pela Cloudflare. Não substitui uma verificação externa da validade do HTTPS no navegador.";
+    container.appendChild(note);
+
+    const settingMap = new Map();
+    if (Array.isArray(data.settings)) data.settings.forEach(item => {
+      if (item && typeof item.id === "string") settingMap.set(item.id, item.value);
+    });
+    const labels = {
+      ssl: "Modo SSL/TLS",
+      min_tls_version: "Versão mínima TLS",
+      tls_1_3: "TLS 1.3",
+      always_use_https: "Sempre usar HTTPS",
+      automatic_https_rewrites: "Reescrita automática HTTPS",
+      opportunistic_encryption: "Criptografia oportunista"
+    };
+    const displayValue = value => {
+      if (value === true) return "Ativado";
+      if (value === false) return "Desativado";
+      if (value === null || value === undefined || value === "") return "Não informado";
+      const normalized = String(value);
+      const modes = { off: "Desativado", flexible: "Flexível", full: "Completo", strict: "Completo (estrito)", auto: "Automático", custom: "Personalizado" };
+      return modes[normalized.toLowerCase()] || normalized;
+    };
+    const settingsCard = document.createElement("article");
+    settingsCard.className = "cloudflare-account cloudflare-ssl-card";
+    const settingsTitle = document.createElement("strong");
+    settingsTitle.textContent = "Configurações da zona";
+    settingsCard.appendChild(settingsTitle);
+    if (data.settings) {
+      Object.entries(labels).forEach(([id, label]) => {
+        if (!settingMap.has(id)) return;
+        const line = document.createElement("span");
+        line.textContent = label + ": " + displayValue(settingMap.get(id));
+        settingsCard.appendChild(line);
+      });
+      if (settingsCard.children.length === 1) {
+        const empty = document.createElement("span");
+        empty.textContent = "A API não retornou as configurações SSL/TLS esperadas.";
+        settingsCard.appendChild(empty);
+      }
+    } else {
+      const error = document.createElement("span");
+      error.textContent = errors.settings || "Configurações indisponíveis.";
+      settingsCard.appendChild(error);
+    }
+    container.appendChild(settingsCard);
+
+    const universalCard = document.createElement("article");
+    universalCard.className = "cloudflare-account cloudflare-ssl-card";
+    const universalTitle = document.createElement("strong");
+    universalTitle.textContent = "Universal SSL";
+    universalCard.appendChild(universalTitle);
+    if (data.universal) {
+      const enabled = document.createElement("span");
+      enabled.textContent = "Status: " + (data.universal.enabled === true ? "Ativado" : data.universal.enabled === false ? "Desativado" : "Não informado");
+      universalCard.appendChild(enabled);
+    } else {
+      const error = document.createElement("span");
+      error.textContent = errors.universal || "Status Universal SSL indisponível.";
+      universalCard.appendChild(error);
+    }
+    container.appendChild(universalCard);
+
+    const certificatesTitle = document.createElement("h3");
+    certificatesTitle.textContent = "Pacotes de certificados (até 20)";
+    container.appendChild(certificatesTitle);
+    if (!Array.isArray(data.certificates)) {
+      const error = document.createElement("p");
+      error.textContent = errors.certificates || "Não foi possível consultar os certificados.";
+      container.appendChild(error);
+      return;
+    }
+    if (!data.certificates.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Nenhum pacote de certificado foi retornado para esta zona.";
+      container.appendChild(empty);
+      return;
+    }
+    data.certificates.forEach(pack => {
+      const card = document.createElement("article");
+      card.className = "cloudflare-account cloudflare-ssl-card";
+      const title = document.createElement("strong");
+      title.textContent = (pack.type || "Certificado") + " • " + (pack.status || "Status não informado");
+      const hosts = document.createElement("span");
+      hosts.textContent = "Domínios: " + (Array.isArray(pack.hosts) ? pack.hosts.join(", ") : "Não informado");
+      card.append(title, hosts);
+      const certificates = Array.isArray(pack.certificates) ? pack.certificates : [];
+      if (certificates.length) certificates.forEach(cert => {
+        const line = document.createElement("span");
+        const expires = cert.expires_on ? new Date(cert.expires_on).toLocaleDateString() : "validade não informada";
+        line.textContent = "Certificado: " + (cert.status || "status não informado") +
+          " • Emissor: " + (cert.issuer || "não informado") + " • Expira: " + expires;
+        card.appendChild(line);
+      });
+      else {
+        const line = document.createElement("span");
+        line.textContent = "Detalhes dos certificados não retornados neste pacote.";
+        card.appendChild(line);
+      }
+      if (Array.isArray(pack.validation_errors) && pack.validation_errors.length) {
+        const warning = document.createElement("span");
+        warning.textContent = "Avisos de validação: " + pack.validation_errors.map(item => item.message || "").filter(Boolean).join(" • ");
+        card.appendChild(warning);
       }
       container.appendChild(card);
     });
@@ -634,6 +799,9 @@ window.AUTO.cloudflare = {
       this.resourceCache = { workers: {}, pages: {}, zones: {} };
       this.zoneView = null;
       this.dnsView = null;
+      this.sslView = null;
+      const ssl = this.el("cloudflareSslTls");
+      if (ssl) { ssl.replaceChildren(); ssl.hidden = true; }
       const dns = this.el("cloudflareDns");
       if (dns) { dns.replaceChildren(); dns.hidden = true; }
       const zones = this.el("cloudflareZones");
@@ -670,6 +838,11 @@ window.AUTO.cloudflare = {
       }
     });
     this.el("cloudflareZones")?.addEventListener("click", event => {
+      const sslButton = event.target.closest("[data-cloudflare-ssl-zone]");
+      if (sslButton && !sslButton.disabled) {
+        this.loadSslTls(sslButton.dataset.cloudflareSslZone, sslButton.dataset.cloudflareSslZoneName);
+        return;
+      }
       const dnsButton = event.target.closest("[data-cloudflare-dns-zone]");
       if (dnsButton && !dnsButton.disabled) {
         this.loadDnsRecords(dnsButton.dataset.cloudflareDnsZone, dnsButton.dataset.cloudflareDnsZoneName);
