@@ -754,3 +754,15 @@ body.github-modal-open{overflow:hidden}
 #githubMonitor .github-branch-item > span { color: #aebfd0; font-size: 10px; overflow-wrap: anywhere; }
 #githubMonitor .github-branch-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 #githubMonitor .github-branch-actions button { flex: 1 1 130px; min-height: 40px; margin: 0; }
+
+/* GitHub Actions: pesquisa, paginação e detalhamento de jobs */
+#githubMonitor #githubRunsSearch { margin: 7px 0 10px; }
+#githubMonitor #githubRunsStatusFilter { margin: 7px 0 10px; }
+#githubMonitor #githubRunsLoadMore { width: 100%; margin-top: 12px; }
+#githubMonitor #githubRunsLoadMore[hidden] { display: none !important; }
+#githubMonitor #githubRunJobs { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(226,184,107,.25); }
+#githubMonitor .github-action-run, #githubMonitor .github-action-job { min-width: 0; gap: 8px; }
+#githubMonitor .github-action-run > span, #githubMonitor .github-action-job > span { overflow-wrap: anywhere; line-height: 1.5; }
+#githubMonitor .github-action-run > button { width: 100%; margin: 4px 0 0; }
+#githubMonitor .github-action-run > a { display: block; padding: 10px; border: 1px solid rgba(226,184,107,.35); border-radius: 8px; color: #f4d69e; text-align: center; text-decoration: none; font-size: 11px; font-weight: 800; }
+#githubMonitor .github-action-step { display: block; padding: 6px 9px; border-left: 2px solid rgba(226,184,107,.4); color: #c0cede; font-size: 10px; }
