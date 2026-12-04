@@ -290,6 +290,8 @@ window.AUTO.supabaseDatabase = {
     if (clearFiltersButton) clearFiltersButton.disabled = !valid || this.explorerState.busy;
     const exportButton = this.el("supabaseExplorerExportCsv");
     if (exportButton) exportButton.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
+    const copyPageButton = this.el("supabaseExplorerCopyJson");
+    if (copyPageButton) copyPageButton.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
   },
   createExplorerDetailDialog() {
     if (this.explorerDetailDialog) return this.explorerDetailDialog;
@@ -474,6 +476,36 @@ window.AUTO.supabaseDatabase = {
       note.className = "result";
       note.textContent = "Exibindo as primeiras 30 colunas.";
       host.appendChild(note);
+    }
+  },
+  async copyExplorerPageJson() {
+    const state = this.explorerState;
+    const rows = Array.isArray(state.lastRows) ? state.lastRows : [];
+    if (!rows.length || state.busy) {
+      this.explorerStatus("Carregue uma página com registros antes de copiar o JSON.");
+      return;
+    }
+    let json;
+    try {
+      json = JSON.stringify(rows, null, 2);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(json);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = json;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("O aparelho não permitiu copiar o conteúdo.");
+      }
+      const page = Math.floor(state.offset / 50) + 1;
+      this.explorerStatus("JSON da página copiado • " + rows.length + " registro(s) • página " + page + ".");
+    } catch (error) {
+      this.explorerStatus(error?.message || "Não foi possível copiar o JSON desta página.");
     }
   },
   exportExplorerCsv() {
@@ -832,6 +864,7 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerApplySort")?.addEventListener("click", () => this.applyExplorerSort());
     this.el("supabaseExplorerSortColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerExportCsv")?.addEventListener("click", () => this.exportExplorerCsv());
+    this.el("supabaseExplorerCopyJson")?.addEventListener("click", () => this.copyExplorerPageJson());
     this.el("supabaseExplorerFilterColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerFilterMode")?.addEventListener("change", event => {
       const rangeEnd = this.el("supabaseExplorerFilterTermTo");
