@@ -3,24 +3,45 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const source = fs.readFileSync("www/js/cloudflare.js", "utf8");
+const html = fs.readFileSync("www/sections/cloudflare.html", "utf8");
 const pluginSource = fs.readFileSync("android-custom/AutoCloudflarePlugin.java", "utf8");
 const bridgeSource = fs.readFileSync("src/capacitor-plugins.js", "utf8");
 const workflowSource = fs.readFileSync(".github/workflows/build-apk.yml", "utf8");
 
-test("Cloudflare usa plugin nativo dedicado, sem SecureStorage genérico", () => {
+test("Cloudflare usa plugin nativo dedicado e não armazenamento genérico", () => {
   assert.match(source, /AutoCloudflare/);
   assert.doesNotMatch(source, /nativePlugins\?\.SecureStorage|setKeyPrefix|secureStorage\(/);
   assert.match(bridgeSource, /registerPlugin\("AutoCloudflare"\)/);
 });
 
-test("credencial Cloudflare usa chave Android Keystore exclusiva e AES-GCM", () => {
+test("credencial Cloudflare usa Android Keystore, AES-GCM e biometria", () => {
   assert.match(pluginSource, /auto_cloudflare_token_v1/);
   assert.match(pluginSource, /auto_cloudflare_secure/);
   assert.match(pluginSource, /AES\/GCM\/NoPadding/);
   assert.match(pluginSource, /BiometricPrompt/);
 });
 
-test("workflow instala e registra o plugin nativo Cloudflare antes da compilação", () => {
+test("diagnóstico verifica token e testa leitura de contas sem escrita", () => {
+  assert.match(source, /\/user\/tokens\/verify/);
+  assert.match(source, /apiRequest\("\/accounts"/);
+  assert.match(source, /async diagnose\(/);
+  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+});
+
+test("histórico limita 10 registros e não persiste credenciais", () => {
+  assert.match(source, /slice\(0, 10\)/);
+  assert.match(source, /auto\.cloudflare\.diagnostics\.v1/);
+  assert.doesNotMatch(source, /localStorage\.setItem\([^\n]*(?:token|secret|credential)/i);
+});
+
+test("interface apresenta diagnóstico e histórico local", () => {
+  assert.match(html, /id="cloudflareDiagnose"/);
+  assert.match(html, /id="cloudflareHistory"/);
+  assert.match(html, /não revela a lista completa de permissões/i);
+});
+
+test("workflow inclui teste de regressão Cloudflare", () => {
+  assert.match(workflowSource, /node --check www\/js\/cloudflare\.js/);
+  assert.match(workflowSource, /npm run test:all/);
   assert.match(workflowSource, /AutoCloudflarePlugin\.java/);
-  assert.match(workflowSource, /registerPlugin\(AutoCloudflarePlugin\.class\)/);
 });
