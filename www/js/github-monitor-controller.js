@@ -22,6 +22,7 @@ Object.assign(window.AUTO.githubMonitor, {
         this.request("/users/" + encodeURIComponent(this.owner)).catch(() => null)
       ]);
       this.renderAccountStats(repositories, profile);
+      this.currentRepositoryDetails = details;
       localStorage.setItem(this.storageKey, repository);
       if (branch) localStorage.setItem(this.branchStorageKey, branch);
       this.setText("githubRepoName", details.full_name || repository);
@@ -80,6 +81,9 @@ Object.assign(window.AUTO.githubMonitor, {
     const openRunsButton = this.element("githubOpenRuns");
     const closeRunsButton = this.element("githubCloseRuns");
     const runsModal = this.element("githubRunsModal");
+    const openRepoDetailsButton = this.element("githubOpenRepoDetails");
+    const closeDetailsButton = this.element("githubCloseDetails");
+    const detailsModal = this.element("githubDetailsModal");
     const tokenInput = this.element("githubToken");
     const tokenButton = this.element("githubSaveToken");
     const tokenRemoveButton = this.element("githubRemoveToken");
@@ -113,15 +117,43 @@ Object.assign(window.AUTO.githubMonitor, {
     if (closeButton) closeButton.addEventListener("click", () => this.closeModal("githubCommitsModal"));
     if (openRunsButton) openRunsButton.addEventListener("click", () => this.openRuns());
     if (closeRunsButton) closeRunsButton.addEventListener("click", () => this.closeModal("githubRunsModal"));
+    if (openRepoDetailsButton) openRepoDetailsButton.addEventListener("click", () => {
+      const repo = this.currentRepositoryDetails;
+      if (!repo) {
+        this.showDetails("Detalhes do repositório", [["Informação", "Atualize o GitHub para carregar os detalhes completos."]]);
+        return;
+      }
+      this.showDetails("Detalhes • " + (repo.full_name || "Repositório"), [
+        ["Nome completo", repo.full_name],
+        ["Descrição", repo.description],
+        ["Visibilidade", repo.private ? "Privado" : "Público"],
+        ["Branch principal", repo.default_branch],
+        ["Linguagem principal", repo.language],
+        ["Estrelas", repo.stargazers_count],
+        ["Forks", repo.forks_count],
+        ["Observadores", repo.subscribers_count],
+        ["Issues abertas", repo.open_issues_count],
+        ["Tamanho", Number.isFinite(Number(repo.size)) ? Number(repo.size) + " KB" : null],
+        ["Criado em", this.formatDate(repo.created_at)],
+        ["Atualizado em", this.formatDate(repo.updated_at)],
+        ["Último push", this.formatDate(repo.pushed_at)],
+        ["Licença", repo.license?.name],
+        ["URL GitHub", repo.html_url]
+      ], repo.html_url);
+    });
+    if (closeDetailsButton) closeDetailsButton.addEventListener("click", () => this.closeModal("githubDetailsModal"));
     if (commitsModal) {
       commitsModal.querySelectorAll("[data-close-github-commits]").forEach(node => node.addEventListener("click", () => this.closeModal("githubCommitsModal")));
     }
     if (runsModal) {
       runsModal.querySelectorAll("[data-close-github-modal]").forEach(node => node.addEventListener("click", () => this.closeModal("githubRunsModal")));
     }
+    if (detailsModal) {
+      detailsModal.querySelectorAll("[data-close-github-details]").forEach(node => node.addEventListener("click", () => this.closeModal("githubDetailsModal")));
+    }
     document.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;
-      ["githubCommitsModal", "githubRunsModal"].forEach(id => {
+      ["githubCommitsModal", "githubRunsModal", "githubDetailsModal"].forEach(id => {
         const modal = this.element(id);
         if (modal && !modal.hidden) this.closeModal(id);
       });
