@@ -264,7 +264,7 @@ window.AUTO.supabaseDatabase = {
   },
   setExplorerActionState() {
     const valid = this.explorerState.tables.includes(this.explorerState.table);
-    ["supabaseExplorerStructure", "supabaseExplorerBrowse", "supabaseExplorerRelations", "supabaseExplorerLoadColumns"].forEach(id => {
+    ["supabaseExplorerStructure", "supabaseExplorerBrowse", "supabaseExplorerRelations", "supabaseExplorerRls", "supabaseExplorerLoadColumns"].forEach(id => {
       const button = this.el(id);
       if (button) button.disabled = !valid || this.explorerState.busy;
     });
@@ -659,6 +659,58 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     }
   },
+  async inspectExplorerRls() {
+    const state = this.explorerState;
+    const { schema, table } = state;
+    if (!state.tables.includes(table) || state.busy) return;
+    const button = this.el("supabaseExplorerRls");
+    state.busy = true;
+    this.setExplorerActionState();
+    try {
+      this.explorerStatus("Consultando status e políticas RLS...");
+      const statusData = await this.explorerQuery(
+        "SELECT c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS force_rls FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r','p') LIMIT 1",
+        "Verificando configuração RLS...",
+        [schema, table]
+      );
+      const policyData = await this.explorerQuery(
+        "SELECT policyname, permissive, roles, cmd, qual, with_check FROM pg_catalog.pg_policies WHERE schemaname = $1 AND tablename = $2 ORDER BY policyname LIMIT 100",
+        "Carregando políticas RLS...",
+        [schema, table]
+      );
+      const statusRows = this.explorerRows(statusData);
+      const policies = this.explorerRows(policyData);
+      const host = this.el("supabaseExplorerRlsResults");
+      if (host) {
+        host.replaceChildren();
+        const summary = document.createElement("p");
+        summary.className = "result";
+        if (!statusRows.length) {
+          summary.textContent = "Não foi possível localizar a tabela nos metadados do PostgreSQL.";
+        } else {
+          const enabled = statusRows[0].rls_enabled === true || statusRows[0].rls_enabled === "true";
+          const forced = statusRows[0].force_rls === true || statusRows[0].force_rls === "true";
+          summary.textContent = "RLS: " + (enabled ? "HABILITADO" : "DESABILITADO") + " • FORCE RLS: " + (forced ? "ATIVADO" : "DESATIVADO");
+          summary.className += enabled ? " supabase-rls-enabled" : " supabase-rls-warning";
+        }
+        host.appendChild(summary);
+        const label = document.createElement("p");
+        label.className = "github-monitor-label";
+        label.textContent = "Políticas encontradas: " + policies.length + (policies.length >= 100 ? " (limite de 100)" : "");
+        host.appendChild(label);
+      }
+      this.renderExplorerRows("supabaseExplorerRlsResults", policies, "Nenhuma política RLS encontrada para esta tabela.");
+      this.explorerStatus("Verificação RLS concluída para " + schema + "." + table + ".");
+    } catch (error) {
+      const host = this.el("supabaseExplorerRlsResults");
+      if (host) host.textContent = error?.message || "Não foi possível consultar as políticas RLS.";
+      this.explorerStatus(error?.message || "Não foi possível consultar RLS.");
+    } finally {
+      state.busy = false;
+      if (button) button.disabled = false;
+      this.setExplorerActionState();
+    }
+  },
   async loadExplorerColumns() {
     const { schema, table } = this.explorerState;
     if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
@@ -926,6 +978,8 @@ window.AUTO.supabaseDatabase = {
       this.explorerState.hasMore = false;
       const structure = this.el("supabaseExplorerStructureResults");
       const records = this.el("supabaseExplorerRecordResults");
+      const rls = this.el("supabaseExplorerRlsResults");
+      if (rls) rls.textContent = "Selecione uma tabela e solicite a verificação de RLS.";
       if (structure) structure.textContent = "Toque em VER ESTRUTURA para consultar esta tabela.";
       if (records) records.textContent = "Toque em VER REGISTROS para consultar os dados, após a confirmação.";
       this.setExplorerActionState();
@@ -955,6 +1009,7 @@ window.AUTO.supabaseDatabase = {
       if (rangeEnd) { rangeEnd.hidden = !isRange; rangeEnd.disabled = !isRange; }
     });
     this.el("supabaseExplorerRelations")?.addEventListener("click", () => this.inspectExplorerRelations());
+    this.el("supabaseExplorerRls")?.addEventListener("click", () => this.inspectExplorerRls());
     this.el("supabaseExplorerBrowse")?.addEventListener("click", () => {
       this.explorerState.offset = 0;
       this.browseExplorerRecords("current");

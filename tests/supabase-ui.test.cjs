@@ -109,3 +109,18 @@ test("renderizador SQL não referencia targetId fora do explorador", () => {
   const renderer = database.slice(database.indexOf("  renderResults(data)"), database.indexOf("  async run(queryOverride)"));
   assert.doesNotMatch(renderer, /targetId/);
 });
+
+
+test("consulta status e políticas RLS sob demanda, com parâmetros e sem escrita", () => {
+  assert.match(html, /id="supabaseExplorerRls"/);
+  assert.match(html, /id="supabaseExplorerRlsResults"/);
+  const database = read("www/js/supabase-database.js");
+  const method = database.slice(database.indexOf("  async inspectExplorerRls()"), database.indexOf("  async loadExplorerColumns()"));
+  assert.match(method, /relrowsecurity/);
+  assert.match(method, /relforcerowsecurity/);
+  assert.match(method, /pg_catalog\.pg_policies/);
+  assert.match(method, /\[schema, table\]/);
+  assert.match(method, /renderExplorerRows\("supabaseExplorerRlsResults"/);
+  assert.doesNotMatch(method, /\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\b/i);
+  assert.match(css, /supabase-rls-enabled/);
+});
