@@ -130,7 +130,7 @@ test("mantém histórico SQL limitado à memória da sessão e separado por proj
   for (const id of ["supabaseSqlHistoryList", "supabaseClearSqlHistory", "supabaseSqlHistoryTitle"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(html, /apenas na memória enquanto esta sessão estiver aberta/);
+  assert.match(html, /apenas na memória desta sessão/);
   const database = read("www/js/supabase-database.js");
   assert.match(database, /sqlHistory: \[\]/);
   assert.match(database, /addSqlHistory\(ref, query\)/);
