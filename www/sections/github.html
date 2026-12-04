@@ -160,8 +160,20 @@
           <h3 id="githubRunsTitle">Compilações e publicações</h3>
           <button type="button" id="githubCloseRuns" class="github-commits-close" aria-label="Fechar">×</button>
         </div>
-        <h3 class="github-monitor-subtitle">Últimas compilações</h3>
+        <h3 class="github-monitor-subtitle">Histórico de execuções</h3>
+        <label class="github-monitor-label" for="githubRunsSearch">Pesquisar execução</label>
+        <input id="githubRunsSearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Workflow, branch, autor ou número">
+        <label class="github-monitor-label" for="githubRunsStatusFilter">Filtrar por situação</label>
+        <select id="githubRunsStatusFilter" class="github-monitor-input">
+          <option value="all">Todas as situações</option>
+          <option value="in_progress">Em execução</option>
+          <option value="completed">Concluídas</option>
+          <option value="queued">Na fila</option>
+        </select>
+        <p id="githubRunsCount" class="result" aria-live="polite">Aguardando consulta.</p>
         <div id="githubRuns" class="github-monitor-list">Toque em atualizar para consultar.</div>
+        <button type="button" id="githubRunsLoadMore" class="btn-blue" hidden>CARREGAR MAIS EXECUÇÕES</button>
+        <div id="githubRunJobs" class="github-monitor-list" hidden></div>
         <h3 class="github-monitor-subtitle">Últimas publicações</h3>
         <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
       </section>
