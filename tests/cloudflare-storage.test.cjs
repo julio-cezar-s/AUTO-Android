@@ -40,6 +40,18 @@ test("interface apresenta diagnóstico e histórico local", () => {
   assert.match(html, /não revela a lista completa de permissões/i);
 });
 
+test("consulta Workers e Pages usa somente endpoints GET e exige ação explícita", () => {
+  assert.match(source, /\/workers\/scripts/);
+  assert.match(source, /\/pages\/projects\?page=1&per_page=10/);
+  assert.match(source, /async loadResources\(/);
+  assert.match(source, /CONSULTAR WORKERS/);
+  assert.match(source, /CONSULTAR PAGES/);
+  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+  assert.match(html, /id="cloudflareResources"/);
+  assert.match(html, /Workers Scripts Read/);
+  assert.match(html, /Pages Read/);
+});
+
 test("workflow inclui teste de regressão Cloudflare", () => {
   assert.match(workflowSource, /node --check www\/js\/cloudflare\.js/);
   assert.match(workflowSource, /npm run test:all/);
