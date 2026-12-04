@@ -788,7 +788,7 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     }
   },
-  async loadComparisonTableMetadata(schema, table) {
+  async loadComparisonTableMetadata(ref, schema, table) {
     const parameters = [schema, table];
     const queries = [
       [
@@ -796,7 +796,7 @@ window.AUTO.supabaseDatabase = {
         "columns"
       ],
       [
-        "SELECT tc.constraint_name, tc.constraint_type, kcu.column_name, kcu.ordinal_position, kcu.position_in_unique_constraint, kcu.position_in_unique_constraint AS referenced_position, kcu.position_in_unique_constraint, ccu.table_schema AS referenced_table_schema, ccu.table_name AS referenced_table_name, ccu.column_name AS referenced_column_name FROM information_schema.table_constraints tc LEFT JOIN information_schema.key_column_usage kcu ON kcu.constraint_catalog = tc.constraint_catalog AND kcu.constraint_schema = tc.constraint_schema AND kcu.constraint_name = tc.constraint_name AND kcu.table_schema = tc.table_schema AND kcu.table_name = tc.table_name LEFT JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_catalog = tc.constraint_catalog AND ccu.constraint_schema = tc.constraint_schema AND ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema AND ccu.table_name = tc.table_name WHERE tc.table_schema = $1 AND tc.table_name = $2 ORDER BY tc.constraint_name, kcu.ordinal_position LIMIT 500",
+        "SELECT tc.constraint_name, tc.constraint_type, kcu.column_name, kcu.ordinal_position, kcu.position_in_unique_constraint, kcu.position_in_unique_constraint AS referenced_position, ccu.table_schema AS referenced_table_schema, ccu.table_name AS referenced_table_name, ccu.column_name AS referenced_column_name FROM information_schema.table_constraints tc LEFT JOIN information_schema.key_column_usage kcu ON kcu.constraint_catalog = tc.constraint_catalog AND kcu.constraint_schema = tc.constraint_schema AND kcu.constraint_name = tc.constraint_name AND kcu.table_schema = tc.table_schema AND kcu.table_name = tc.table_name LEFT JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_catalog = tc.constraint_catalog AND ccu.constraint_schema = tc.constraint_schema AND ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema AND ccu.table_name = tc.table_name WHERE tc.table_schema = $1 AND tc.table_name = $2 ORDER BY tc.constraint_name, kcu.ordinal_position LIMIT 500",
         "constraints"
       ],
       [
@@ -808,7 +808,7 @@ window.AUTO.supabaseDatabase = {
         "policies"
       ]
     ];
-    const results = await Promise.all(queries.map(([query]) => this.requestReadOnly(this.selectedProjectRef(), query, parameters)));
+    const results = await Promise.all(queries.map(([query]) => this.requestReadOnly(ref, query, parameters)));
     const metadata = {};
     queries.forEach(([, key], index) => { metadata[key] = this.explorerRows(results[index]); });
     return metadata;
@@ -888,14 +888,15 @@ window.AUTO.supabaseDatabase = {
       if (status) status.textContent = "Escolha duas tabelas diferentes para comparar.";
       return;
     }
+    const projectRef = this.selectedProjectRef();
     state.busy = true;
     this.setExplorerActionState();
     if (host) host.textContent = "Consultando metadados das duas tabelas...";
     if (status) status.textContent = "Comparando colunas, restrições, índices e políticas RLS...";
     try {
       const [metadataA, metadataB] = await Promise.all([
-        this.loadComparisonTableMetadata(schema, tableA),
-        this.loadComparisonTableMetadata(schema, tableB)
+        this.loadComparisonTableMetadata(projectRef, schema, tableA),
+        this.loadComparisonTableMetadata(projectRef, schema, tableB)
       ]);
       this.renderStructureComparison(tableA, tableB, metadataA, metadataB);
       if (status) status.textContent = "Comparação concluída. Foram consultados apenas metadados; nenhuma estrutura foi alterada.";
