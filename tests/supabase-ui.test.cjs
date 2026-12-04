@@ -152,3 +152,20 @@ test("histórico SQL registra metadados e mantém até 20 consultas por projeto"
   assert.match(database, /toLocaleString\(\)/);
   assert.match(html, /Até 20 consultas bem-sucedidas por projeto/);
 });
+
+ 
+test("auditoria de segurança do esquema verifica RLS, políticas e privilégios sem escrita", () => {
+  for (const id of ["supabaseExplorerSecurityAudit", "supabaseExplorerSecurityAuditStatus", "supabaseExplorerSecurityAuditResults"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  const database = read("www/js/supabase-database.js");
+  const method = database.slice(database.indexOf("  async auditSchemaSecurity()"), database.indexOf("  async inspectExplorerRls()"));
+  assert.match(method, /relrowsecurity/);
+  assert.match(method, /relforcerowsecurity/);
+  assert.match(method, /pg_catalog\\.pg_policies/);
+  assert.match(method, /has_table_privilege/);
+  assert.match(method, /current_user AS inspected_role/);
+  assert.match(method, /\\[schema\\]/);
+  assert.doesNotMatch(method, /\\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\\s+(INTO|SET|TABLE|SCHEMA|FROM)?\\b/i);
+  assert.match(database, /securityAuditButton/);
+});

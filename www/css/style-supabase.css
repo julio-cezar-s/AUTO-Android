@@ -97,3 +97,9 @@
 /* Metadados do histórico de consultas SQL */
 .supabase-sql-history-item{grid-template-columns:minmax(0,1fr) auto;}
 .supabase-sql-history-item small{grid-column:1/-1;color:#83b7a0;font-size:9px;line-height:1.4;overflow-wrap:anywhere}
+
+/* Auditoria de segurança do esquema Supabase */
+.supabase-section #supabaseExplorerSecurityAudit{border-color:rgba(255,189,131,.45);background:linear-gradient(110deg,#61401c,#3b2a19)}
+.supabase-section #supabaseExplorerSecurityAudit:disabled{opacity:.5}
+#supabaseExplorerSecurityAuditResults{max-width:100%;overflow-x:auto}
+#supabaseExplorerSecurityAuditResults table{min-width:760px}

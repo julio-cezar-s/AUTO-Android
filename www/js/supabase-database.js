@@ -338,6 +338,8 @@ window.AUTO.supabaseDatabase = {
       const button = this.el(id);
       if (button) button.disabled = !valid || this.explorerState.busy;
     });
+    const securityAuditButton = this.el("supabaseExplorerSecurityAudit");
+    if (securityAuditButton) securityAuditButton.disabled = !this.explorerState.schemas.includes(this.explorerState.schema) || this.explorerState.busy;
     const filterSelect = this.el("supabaseExplorerFilterColumn");
     const searchButton = this.el("supabaseExplorerSearch");
     if (searchButton) searchButton.disabled = !valid || this.explorerState.busy || !this.explorerState.columns.includes(String(filterSelect?.value || ""));
@@ -729,6 +731,50 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     }
   },
+  async auditSchemaSecurity() {
+    const state = this.explorerState;
+    const schema = state.schema;
+    if (!state.schemas.includes(schema) || state.busy) return;
+    state.busy = true;
+    this.setExplorerActionState();
+    const status = this.el("supabaseExplorerSecurityAuditStatus");
+    const host = this.el("supabaseExplorerSecurityAuditResults");
+    if (host) host.textContent = "Auditando tabelas, políticas e permissões efetivas...";
+    try {
+      const data = await this.explorerQuery(
+        "SELECT c.relname AS table_name, c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS force_rls, p.policyname AS policy_name, p.permissive, p.roles, p.cmd AS policy_command, p.qual AS using_expression, p.with_check AS check_expression, current_user AS inspected_role, has_table_privilege(current_user, c.oid, 'SELECT') AS can_select, has_table_privilege(current_user, c.oid, 'INSERT') AS can_insert, has_table_privilege(current_user, c.oid, 'UPDATE') AS can_update, has_table_privilege(current_user, c.oid, 'DELETE') AS can_delete, has_table_privilege(current_user, c.oid, 'TRUNCATE') AS can_truncate FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace LEFT JOIN pg_catalog.pg_policies p ON p.schemaname = n.nspname AND p.tablename = c.relname WHERE n.nspname = $1 AND c.relkind IN ('r','p') ORDER BY c.relname, p.policyname LIMIT 500",
+        "Auditando segurança do esquema " + schema + "...",
+        [schema]
+      );
+      const rows = this.explorerRows(data);
+      const tables = new Map();
+      rows.forEach(row => { if (!tables.has(row.table_name)) tables.set(row.table_name, row); });
+      const tableRows = Array.from(tables.values());
+      const enabled = tableRows.filter(row => row.rls_enabled === true || row.rls_enabled === "true").length;
+      const forced = tableRows.filter(row => row.force_rls === true || row.force_rls === "true").length;
+      const withoutRls = tableRows.length - enabled;
+      const policyCount = rows.filter(row => row.policy_name).length;
+      const noPolicy = tableRows.filter(row => !rows.some(policy => policy.table_name === row.table_name && policy.policy_name)).length;
+      const writeFlags = ["can_insert", "can_update", "can_delete", "can_truncate"];
+      const writeAccess = tableRows.filter(row => writeFlags.some(key => row[key] === true || row[key] === "true")).length;
+      if (status) {
+        status.textContent = tableRows.length + " tabela(s) • RLS ativo: " + enabled + " • RLS desativado: " + withoutRls + " • FORCE RLS: " + forced + " • Políticas: " + policyCount + " • Tabelas sem política: " + noPolicy + " • Papel inspecionado: " + (rows[0]?.inspected_role || "indisponível") + " • Tabelas com permissão de escrita para esse papel: " + writeAccess + (rows.length >= 500 ? " • Limite de 500 linhas atingido; auditoria pode estar incompleta." : "");
+        status.className = "result " + (withoutRls || noPolicy || writeAccess ? "supabase-rls-warning" : "supabase-rls-enabled");
+      }
+      this.renderExplorerRows("supabaseExplorerSecurityAuditResults", rows, "Nenhuma tabela comum ou particionada encontrada neste esquema.");
+      this.explorerStatus("Auditoria de segurança concluída para o esquema " + schema + ". Confira os alertas e as permissões do papel inspecionado.");
+    } catch (error) {
+      if (status) {
+        status.textContent = error?.message || "Não foi possível concluir a auditoria de segurança.";
+        status.className = "result supabase-rls-warning";
+      }
+      if (host) host.textContent = error?.message || "Falha na auditoria.";
+      this.explorerStatus(error?.message || "Não foi possível auditar a segurança.");
+    } finally {
+      state.busy = false;
+      this.setExplorerActionState();
+    }
+  },
   async inspectExplorerRls() {
     const state = this.explorerState;
     const { schema, table } = state;
@@ -1050,6 +1096,7 @@ window.AUTO.supabaseDatabase = {
       if (records) records.textContent = "Toque em VER REGISTROS para consultar os dados, após a confirmação.";
       this.setExplorerActionState();
     });
+    this.el("supabaseExplorerSecurityAudit")?.addEventListener("click", () => this.auditSchemaSecurity());
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
     this.el("supabaseExplorerLoadColumns")?.addEventListener("click", () => this.loadExplorerColumns());
     this.el("supabaseExplorerSearch")?.addEventListener("click", () => this.searchExplorerRecords());

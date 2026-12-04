@@ -121,6 +121,11 @@
     <div id="supabaseExplorerConstraintResults" class="github-monitor-list">Toque em VER CHAVES E ÍNDICES para consultar chaves primárias, estrangeiras e restrições.</div>
     <p class="github-monitor-label">Índices</p>
     <div id="supabaseExplorerIndexResults" class="github-monitor-list">Os índices serão exibidos após a consulta.</div>
+    <p class="github-monitor-label">Auditoria de segurança do esquema</p>
+    <p class="github-monitor-note">Analisa as tabelas comuns e particionadas do esquema selecionado: estado RLS, políticas e permissões efetivas do papel de consulta. A análise é somente leitura e pode revelar permissões concedidas ao papel técnico usado pela API.</p>
+    <button type="button" id="supabaseExplorerSecurityAudit" class="btn-blue" disabled>AUDITAR SEGURANÇA DO ESQUEMA</button>
+    <p id="supabaseExplorerSecurityAuditStatus" class="result" aria-live="polite">Carregue os esquemas e selecione um para iniciar a auditoria.</p>
+    <div id="supabaseExplorerSecurityAuditResults" class="github-monitor-list">O resultado completo aparecerá após sua confirmação.</div>
     <p class="github-monitor-label">Segurança da tabela (RLS)</p>
     <button type="button" id="supabaseExplorerRls" class="btn-blue" disabled>VER STATUS E POLÍTICAS RLS</button>
     <p id="supabaseExplorerRlsStatus" class="result" aria-live="polite">Selecione uma tabela e solicite a verificação de RLS.</p>
