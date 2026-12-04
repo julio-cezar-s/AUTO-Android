@@ -663,7 +663,6 @@ window.AUTO.supabaseDatabase = {
     const state = this.explorerState;
     const { schema, table } = state;
     if (!state.tables.includes(table) || state.busy) return;
-    const button = this.el("supabaseExplorerRls");
     state.busy = true;
     this.setExplorerActionState();
     try {
@@ -680,34 +679,33 @@ window.AUTO.supabaseDatabase = {
       );
       const statusRows = this.explorerRows(statusData);
       const policies = this.explorerRows(policyData);
-      const host = this.el("supabaseExplorerRlsResults");
-      if (host) {
-        host.replaceChildren();
-        const summary = document.createElement("p");
-        summary.className = "result";
+      const status = this.el("supabaseExplorerRlsStatus");
+      if (status) {
         if (!statusRows.length) {
-          summary.textContent = "Não foi possível localizar a tabela nos metadados do PostgreSQL.";
+          status.textContent = "Não foi possível localizar a tabela nos metadados do PostgreSQL.";
+          status.className = "result";
         } else {
           const enabled = statusRows[0].rls_enabled === true || statusRows[0].rls_enabled === "true";
           const forced = statusRows[0].force_rls === true || statusRows[0].force_rls === "true";
-          summary.textContent = "RLS: " + (enabled ? "HABILITADO" : "DESABILITADO") + " • FORCE RLS: " + (forced ? "ATIVADO" : "DESATIVADO");
-          summary.className += enabled ? " supabase-rls-enabled" : " supabase-rls-warning";
+          status.textContent = "RLS: " + (enabled ? "HABILITADO" : "DESABILITADO") + " • FORCE RLS: " + (forced ? "ATIVADO" : "DESATIVADO");
+          status.className = "result " + (enabled ? "supabase-rls-enabled" : "supabase-rls-warning");
         }
-        host.appendChild(summary);
+      }
+      const host = this.el("supabaseExplorerRlsResults");
+      if (host) {
         const label = document.createElement("p");
         label.className = "github-monitor-label";
         label.textContent = "Políticas encontradas: " + policies.length + (policies.length >= 100 ? " (limite de 100)" : "");
-        host.appendChild(label);
+        host.replaceChildren(label);
       }
       this.renderExplorerRows("supabaseExplorerRlsResults", policies, "Nenhuma política RLS encontrada para esta tabela.");
       this.explorerStatus("Verificação RLS concluída para " + schema + "." + table + ".");
     } catch (error) {
-      const host = this.el("supabaseExplorerRlsResults");
-      if (host) host.textContent = error?.message || "Não foi possível consultar as políticas RLS.";
+      const status = this.el("supabaseExplorerRlsStatus");
+      if (status) status.textContent = error?.message || "Não foi possível consultar as políticas RLS.";
       this.explorerStatus(error?.message || "Não foi possível consultar RLS.");
     } finally {
       state.busy = false;
-      if (button) button.disabled = false;
       this.setExplorerActionState();
     }
   },
