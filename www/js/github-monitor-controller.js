@@ -88,6 +88,22 @@ Object.assign(window.AUTO.githubMonitor, {
     const tokenButton = this.element("githubSaveToken");
     const tokenRemoveButton = this.element("githubRemoveToken");
     if (select) select.addEventListener("change", () => this.selectRepository());
+    const repositorySearch = this.element("githubRepositorySearch");
+    const repositoryLanguage = this.element("githubRepositoryLanguage");
+    const repositoryVisibility = this.element("githubRepositoryVisibility");
+    const repositoryState = this.element("githubRepositoryState");
+    const clearRepositoryFilters = this.element("githubRepositoryFiltersClear");
+    if (repositorySearch) repositorySearch.addEventListener("input", () => this.applyRepositoryFilters());
+    [repositoryLanguage, repositoryVisibility, repositoryState].forEach(control => {
+      if (control) control.addEventListener("change", () => this.applyRepositoryFilters());
+    });
+    if (clearRepositoryFilters) clearRepositoryFilters.addEventListener("click", () => {
+      if (repositorySearch) repositorySearch.value = "";
+      if (repositoryLanguage) repositoryLanguage.value = "";
+      if (repositoryVisibility) repositoryVisibility.value = "all";
+      if (repositoryState) repositoryState.value = "all";
+      this.applyRepositoryFilters();
+    });
     if (tokenButton) tokenButton.addEventListener("click", async () => {
       const token = tokenInput?.value.trim() || "";
       if (!token) {
