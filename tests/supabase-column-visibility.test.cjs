@@ -52,3 +52,8 @@ test("a tela contém os controles de seleção de colunas", () => {
   assert.match(html, /id="supabaseExplorerSelectAllColumns"/);
   assert.match(html, /id="supabaseExplorerClearColumns"/);
 });
+
+test("trata entradas inválidas como lista vazia", () => {
+  assert.deepEqual(Array.from(getVisible(null, null)), []);
+  assert.deepEqual(Array.from(getVisible(["id", "nome"], "id")), []);
+});
