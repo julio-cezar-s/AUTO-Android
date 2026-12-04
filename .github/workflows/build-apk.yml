@@ -31,6 +31,7 @@ jobs:
           node --check www/js/github-monitor-render.js
           node --check www/js/github-monitor-controller.js
           node --check www/js/github-monitor-commits.js
+          node --check www/js/github-monitor-render.js
           node --check www/js/github-monitor-repositories.js
 
       - name: Executar testes de regressão
