@@ -162,10 +162,10 @@ test("auditoria de segurança do esquema verifica RLS, políticas e privilégios
   const method = database.slice(database.indexOf("  async auditSchemaSecurity()"), database.indexOf("  async inspectExplorerRls()"));
   assert.match(method, /relrowsecurity/);
   assert.match(method, /relforcerowsecurity/);
-  assert.match(method, /pg_catalog\\.pg_policies/);
+  assert.match(method, /pg_catalog\.pg_policies/);
   assert.match(method, /has_table_privilege/);
   assert.match(method, /current_user AS inspected_role/);
-  assert.match(method, /\\[schema\\]/);
-  assert.doesNotMatch(method, /\\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\\s+(INTO|SET|TABLE|SCHEMA|FROM)?\\b/i);
+  assert.match(method, /\[schema\]/);
+  assert.doesNotMatch(method, /\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\s+(INTO|SET|TABLE|SCHEMA|FROM)?\b/i);
   assert.match(database, /securityAuditButton/);
 });
