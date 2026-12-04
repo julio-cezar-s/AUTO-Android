@@ -4,6 +4,8 @@ window.AUTO.cloudflare = {
   initialized: false,
   unlocked: false,
   accounts: [],
+  resourceCache: { workers: {}, pages: {} },
+  overviewUpdatedAt: null,
   historyKey: "auto.cloudflare.diagnostics.v1",
   plugin() { return window.AUTO.nativePlugins?.AutoCloudflare; },
   biometric() { return window.AUTO.nativePlugins?.BiometricAuth; },
@@ -194,8 +196,26 @@ window.AUTO.cloudflare = {
   async refresh() {
     return this.diagnose();
   },
+  renderOverview() {
+    const workers = Object.values(this.resourceCache.workers).reduce((total, items) => total + items.length, 0);
+    const pages = Object.values(this.resourceCache.pages).reduce((total, items) => total + items.length, 0);
+    const values = {
+      cloudflareOverviewAccounts: this.accounts.length ? String(this.accounts.length) : "—",
+      cloudflareOverviewWorkers: String(workers),
+      cloudflareOverviewPages: String(pages),
+      cloudflareOverviewUpdated: this.overviewUpdatedAt
+        ? "Última atualização: " + new Date(this.overviewUpdatedAt).toLocaleString()
+        : "Aguardando primeira consulta de recursos"
+    };
+    Object.entries(values).forEach(([id, value]) => {
+      const node = this.el(id);
+      if (node) node.textContent = value;
+    });
+  },
   renderAccounts(accounts) {
     this.accounts = Array.isArray(accounts) ? accounts : [];
+    this.resourceCache = { workers: {}, pages: {} };
+    this.overviewUpdatedAt = new Date().toISOString();
     const count = this.el("cloudflareAccountCount");
     const list = this.el("cloudflareAccounts");
     if (count) count.textContent = String(accounts.length);
@@ -231,6 +251,7 @@ window.AUTO.cloudflare = {
       list.appendChild(item);
     });
     list.hidden = accounts.length === 0;
+    this.renderOverview();
   },
   async loadResources(accountId, resource) {
     const account = this.accounts.find(item => String(item.id || "") === String(accountId));
@@ -252,6 +273,9 @@ window.AUTO.cloudflare = {
       if (!Array.isArray(response.data.result)) {
         throw new Error("A Cloudflare retornou uma lista de recursos em formato inesperado.");
       }
+      this.resourceCache[resource][String(accountId)] = response.data.result;
+      this.overviewUpdatedAt = new Date().toISOString();
+      this.renderOverview();
       this.renderResources(resource, response.data.result, account.name || "Conta Cloudflare");
       const label = resource === "workers" ? "Workers" : "projetos Pages";
       this.status(response.data.result.length + " " + label + " encontrados em " + (account.name || "sua conta") + ".");
@@ -330,6 +354,10 @@ window.AUTO.cloudflare = {
       const list = this.el("cloudflareAccounts");
       if (connection) connection.textContent = "Não conectada";
       if (count) count.textContent = "—";
+      this.accounts = [];
+      this.resourceCache = { workers: {}, pages: {} };
+      this.overviewUpdatedAt = null;
+      this.renderOverview();
       if (list) { list.replaceChildren(); list.hidden = true; }
       this.status("API Token removido do armazenamento seguro.");
       await this.checkSavedToken();
