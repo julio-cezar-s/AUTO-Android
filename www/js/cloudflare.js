@@ -9,6 +9,7 @@ window.AUTO.cloudflare = {
   dnsView: null,
   sslView: null,
   securityAuditView: null,
+  cacheCdnView: null,
   overviewUpdatedAt: null,
   historyKey: "auto.cloudflare.diagnostics.v1",
   plugin() { return window.AUTO.nativePlugins?.AutoCloudflare; },
@@ -574,6 +575,202 @@ window.AUTO.cloudflare = {
     }
     container.appendChild(wafCard);
   },
+  async loadCacheCdn(zoneId, zoneName) {
+    if (!zoneId || !zoneName) return;
+    const container = this.el("cloudflareCacheCdn");
+    if (!container) return;
+    this.cacheCdnView = { zoneId: String(zoneId), zoneName: String(zoneName) };
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Consultando cache, CDN e regras de cache…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const base = "/zones/" + encodeURIComponent(String(zoneId));
+      const endpoints = [
+        ["settings", base + "/settings"],
+        ["reserve", base + "/cache/cache_reserve"],
+        ["regional", base + "/cache/regional_tiered_cache"],
+        ["smart", base + "/cache/tiered_cache_smart_topology_enable"],
+        ["variants", base + "/cache/variants"],
+        ["rules", base + "/rulesets/phases/http_request_cache_settings/entrypoint"]
+      ];
+      const results = await Promise.allSettled(endpoints.map(([, path]) => this.apiRequest(path, token)));
+      const data = {};
+      const errors = {};
+      results.forEach((result, index) => {
+        const key = endpoints[index][0];
+        if (result.status === "fulfilled") data[key] = result.value.data.result;
+        else errors[key] = result.reason?.status === 403
+          ? (key === "rules" ? "Sem permissão Cache Settings Read." : "Sem permissão Zone Settings Read.")
+          : (result.reason?.message || "Consulta indisponível.");
+      });
+      this.renderCacheCdn(data, errors);
+      this.status("Monitoramento de cache/CDN de " + zoneName + ": " + Object.keys(data).length + " de 6 consultas concluídas.");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.message || "Não foi possível consultar cache e CDN.";
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderCacheCdn(data = {}, errors = {}) {
+    const container = this.el("cloudflareCacheCdn");
+    const state = this.cacheCdnView;
+    if (!container || !state) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Monitoramento de cache e CDN • " + state.zoneName;
+    container.appendChild(heading);
+    const note = document.createElement("p");
+    note.className = "github-monitor-note";
+    note.textContent = "Somente leitura. As configurações e regras são consultadas na Cloudflare; esta tela não executa purga de cache, não altera regras e não mede hit ratio ou tráfego em tempo real.";
+    container.appendChild(note);
+
+    const settingMap = new Map();
+    if (Array.isArray(data.settings)) data.settings.forEach(item => {
+      if (item && typeof item.id === "string") settingMap.set(item.id, item.value);
+    });
+    const labels = {
+      cache_level: "Nível de cache",
+      browser_cache_ttl: "TTL do cache do navegador",
+      development_mode: "Modo de desenvolvimento",
+      origin_cache_control: "Respeitar Cache-Control da origem",
+      always_online: "Always Online",
+      brotli: "Compressão Brotli",
+      polish: "Polish (otimização de imagens)",
+      mirage: "Mirage (otimização de imagens)",
+      rocket_loader: "Rocket Loader",
+      early_hints: "Early Hints",
+      sort_query_string_for_cache: "Ordenar parâmetros da URL para cache"
+    };
+    const formatValue = value => {
+      if (value === true) return "Ativado";
+      if (value === false) return "Desativado";
+      if (value === null || value === undefined || value === "") return "Não informado";
+      if (typeof value === "number") {
+        if (value >= 86400 && value % 86400 === 0) return (value / 86400) + " dia(s)";
+        if (value >= 3600 && value % 3600 === 0) return (value / 3600) + " hora(s)";
+        if (value >= 60 && value % 60 === 0) return (value / 60) + " minuto(s)";
+      }
+      const map = { basic: "Básico", simplified: "Simplificado", aggressive: "Agressivo", no_query_string: "Sem query string", ignore_query_string: "Ignorar query string", standard: "Padrão", on: "Ativado", off: "Desativado" };
+      return map[String(value).toLowerCase()] || String(value);
+    };
+    const settingsCard = document.createElement("article");
+    settingsCard.className = "cloudflare-account cloudflare-cache-card";
+    const settingsTitle = document.createElement("strong");
+    settingsTitle.textContent = "Configurações de cache e CDN";
+    settingsCard.appendChild(settingsTitle);
+    if (Array.isArray(data.settings)) {
+      let found = 0;
+      Object.entries(labels).forEach(([id, label]) => {
+        if (!settingMap.has(id)) return;
+        found++;
+        const line = document.createElement("span");
+        line.textContent = label + ": " + formatValue(settingMap.get(id));
+        settingsCard.appendChild(line);
+      });
+      if (!found) {
+        const empty = document.createElement("span");
+        empty.textContent = "A API não retornou as configurações de cache esperadas.";
+        settingsCard.appendChild(empty);
+      }
+    } else {
+      const error = document.createElement("span");
+      error.textContent = errors.settings || "Configurações indisponíveis.";
+      settingsCard.appendChild(error);
+    }
+    container.appendChild(settingsCard);
+
+    const featureLabels = [
+      ["reserve", "Cache Reserve"],
+      ["regional", "Regional Tiered Cache"],
+      ["smart", "Smart Tiered Cache"]
+    ];
+    featureLabels.forEach(([key, label]) => {
+      const card = document.createElement("article");
+      card.className = "cloudflare-account cloudflare-cache-card";
+      const title = document.createElement("strong");
+      title.textContent = label;
+      card.appendChild(title);
+      if (data[key] && typeof data[key] === "object") {
+        const line = document.createElement("span");
+        line.textContent = "Status: " + formatValue(data[key].value) +
+          (data[key].editable === false ? " • Gerenciado pela Cloudflare" : "");
+        card.appendChild(line);
+        if (data[key].modified_on) {
+          const modified = document.createElement("span");
+          modified.textContent = "Última alteração informada: " + new Date(data[key].modified_on).toLocaleString();
+          card.appendChild(modified);
+        }
+      } else {
+        const error = document.createElement("span");
+        error.textContent = errors[key] || "Informação indisponível.";
+        card.appendChild(error);
+      }
+      container.appendChild(card);
+    });
+
+    const variantsCard = document.createElement("article");
+    variantsCard.className = "cloudflare-account cloudflare-cache-card";
+    const variantsTitle = document.createElement("strong");
+    variantsTitle.textContent = "Cache de variantes de imagem";
+    variantsCard.appendChild(variantsTitle);
+    if (data.variants && typeof data.variants === "object") {
+      const value = data.variants.value || {};
+      const active = Object.entries(value).filter(([, types]) => Array.isArray(types) && types.length);
+      const line = document.createElement("span");
+      line.textContent = active.length
+        ? active.map(([extension, types]) => extension.toUpperCase() + ": " + types.join(", ")).join(" • ")
+        : "Nenhuma variante de imagem configurada.";
+      variantsCard.appendChild(line);
+    } else {
+      const error = document.createElement("span");
+      error.textContent = errors.variants || "Configuração de variantes indisponível.";
+      variantsCard.appendChild(error);
+    }
+    container.appendChild(variantsCard);
+
+    const rulesCard = document.createElement("article");
+    rulesCard.className = "cloudflare-account cloudflare-cache-card";
+    const rulesTitle = document.createElement("strong");
+    rulesTitle.textContent = "Regras de cache (Cache Rules)";
+    rulesCard.appendChild(rulesTitle);
+    if (data.rules && typeof data.rules === "object") {
+      const rules = Array.isArray(data.rules.rules) ? data.rules.rules : [];
+      const summary = document.createElement("span");
+      summary.textContent = rules.length + " regra(s) no ruleset de cache.";
+      rulesCard.appendChild(summary);
+      if (!rules.length) {
+        const empty = document.createElement("span");
+        empty.textContent = "Nenhuma regra retornada para esta fase.";
+        rulesCard.appendChild(empty);
+      }
+      rules.forEach(rule => {
+        const item = document.createElement("div");
+        item.className = "cloudflare-cache-rule";
+        const name = document.createElement("strong");
+        name.textContent = rule.description || "Regra sem descrição";
+        const details = document.createElement("span");
+        details.textContent = "Ação: " + (rule.action || "não informada") +
+          " • " + (rule.enabled === false ? "Desativada" : "Ativa");
+        item.append(name, details);
+        if (rule.expression) {
+          const expression = document.createElement("span");
+          expression.textContent = "Expressão: " + String(rule.expression);
+          item.appendChild(expression);
+        }
+        rulesCard.appendChild(item);
+      });
+    } else {
+      const error = document.createElement("span");
+      error.textContent = errors.rules || "Regras de cache indisponíveis.";
+      rulesCard.appendChild(error);
+    }
+    container.appendChild(rulesCard);
+  },
   async loadSslTls(zoneId, zoneName) {
     if (!zoneId || !zoneName) return;
     const container = this.el("cloudflareSslTls");
@@ -975,6 +1172,7 @@ window.AUTO.cloudflare = {
       this.dnsView = null;
       this.sslView = null;
       this.securityAuditView = null;
+      this.cacheCdnView = null;
       const securityAudit = this.el("cloudflareSecurityAudit");
       if (securityAudit) { securityAudit.replaceChildren(); securityAudit.hidden = true; }
       const ssl = this.el("cloudflareSslTls");
@@ -1018,6 +1216,11 @@ window.AUTO.cloudflare = {
       const auditButton = event.target.closest("[data-cloudflare-audit-zone]");
       if (auditButton && !auditButton.disabled) {
         this.auditZoneSecurity(auditButton.dataset.cloudflareAuditZone, auditButton.dataset.cloudflareAuditZoneName);
+        return;
+      }
+      const cacheButton = event.target.closest("[data-cloudflare-cache-zone]");
+      if (cacheButton && !cacheButton.disabled) {
+        this.loadCacheCdn(cacheButton.dataset.cloudflareCacheZone, cacheButton.dataset.cloudflareCacheZoneName);
         return;
       }
       const sslButton = event.target.closest("[data-cloudflare-ssl-zone]");
