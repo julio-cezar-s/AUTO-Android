@@ -1,0 +1,27 @@
+name: Supabase column visibility tests
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - feat/supabase-column-visibility
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test column visibility
+        run: npm run test:supabase-columns
+      - name: Check JavaScript syntax
+        run: node --check www/js/supabase-database.js

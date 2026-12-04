@@ -90,6 +90,15 @@
     </select>
     <button type="button" id="supabaseExplorerApplySort" class="btn-blue" disabled>APLICAR ORDENAÇÃO</button>
     <button type="button" id="supabaseExplorerCount" class="btn-blue" disabled>CONTAR REGISTROS</button>
+    <fieldset class="supabase-column-picker">
+      <legend>Colunas visíveis</legend>
+      <p class="github-monitor-note">Escolha quais colunas aparecem na tabela. Isso altera somente a visualização, não os dados nem as exportações.</p>
+      <div class="github-token-actions">
+        <button type="button" id="supabaseExplorerSelectAllColumns" class="btn-blue" disabled>MARCAR TODAS</button>
+        <button type="button" id="supabaseExplorerClearColumns" class="btn-red" disabled>LIMPAR SELEÇÃO</button>
+      </div>
+      <div id="supabaseExplorerColumnOptions" class="supabase-column-options" aria-label="Selecionar colunas visíveis">Carregue os registros para escolher as colunas.</div>
+    </fieldset>
     <p class="github-monitor-label">Registros (50 por página) • Toque em uma linha para ver todos os detalhes.</p>
     <div id="supabaseExplorerRecordResults" class="github-monitor-list">Os registros só serão carregados após sua confirmação.</div>
     <button type="button" id="supabaseExplorerExportCsv" class="btn-blue" disabled>EXPORTAR PÁGINA EM CSV</button>
