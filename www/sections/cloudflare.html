@@ -11,6 +11,7 @@
       <div><span>Contas encontradas</span><strong id="cloudflareAccountCount">—</strong></div>
     </div>
     <button type="button" id="cloudflareRefresh" class="btn-blue">CONECTAR / ATUALIZAR</button>
+    <button type="button" id="cloudflareDiagnose" class="btn-blue">EXECUTAR DIAGNÓSTICO</button>
     <p id="cloudflareStatus" class="result" aria-live="polite">Configure um API Token de leitura para começar.</p>
     <details class="github-collapsible" id="cloudflareSettings">
       <summary>🔐 Configurar acesso protegido</summary>
@@ -24,5 +25,11 @@
       <p id="cloudflareCredentialStatus" class="result">Verificando armazenamento protegido...</p>
     </details>
     <div id="cloudflareAccounts" class="cloudflare-list" hidden></div>
+    <details class="github-collapsible cloudflare-diagnostics">
+      <summary>📋 Histórico dos diagnósticos</summary>
+      <p class="github-monitor-note">Armazena somente data, resultado, duração e mensagem técnica. Nenhum token ou dado secreto é salvo.</p>
+      <div id="cloudflareHistory" aria-live="polite"><p>Nenhum diagnóstico realizado ainda.</p></div>
+    </details>
+    <p class="github-monitor-note">Nota: a Cloudflare informa o status do token pelo endpoint de verificação. O teste de leitura de contas confirma a permissão necessária para essa consulta, mas não revela a lista completa de permissões do token.</p>
   </div>
 </div>
