@@ -2,6 +2,19 @@
   <h2>GitHub • Projetos e compilações</h2>
   <div class="panel github-monitor">
     <h3>🐙 Monitoramento de repositório</h3>
+    <section class="github-stats-panel" aria-labelledby="githubStatsTitle">
+      <div class="github-stats-heading">
+        <div><h4 id="githubStatsTitle">Visão geral da conta</h4><p>Estatísticas atualizadas manualmente</p></div>
+        <span class="github-stats-indicator" aria-hidden="true">GH</span>
+      </div>
+      <div class="github-stats-grid">
+        <article class="github-stat-card"><span>Repositórios listados</span><strong id="githubStatRepos">—</strong></article>
+        <article class="github-stat-card"><span>Estrelas recebidas</span><strong id="githubStatStars">—</strong></article>
+        <article class="github-stat-card"><span>Forks</span><strong id="githubStatForks">—</strong></article>
+        <article class="github-stat-card"><span>Seguidores</span><strong id="githubStatFollowers">—</strong></article>
+      </div>
+      <p id="githubStatsNote" class="github-stats-note">Toque em ATUALIZAR GITHUB para carregar as estatísticas.</p>
+    </section>
     <label class="github-monitor-label" for="githubRepository">Escolha um repositório</label>
     <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
       <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
