@@ -3,7 +3,7 @@ window.AUTO = window.AUTO || {};
 window.AUTO.cloudflare = {
   initialized: false,
   unlocked: false,
-  storageKey: "cloudflare-api-token",
+  historyKey: "auto.cloudflare.diagnostics.v1",
   plugin() { return window.AUTO.nativePlugins?.AutoCloudflare; },
   biometric() { return window.AUTO.nativePlugins?.BiometricAuth; },
   capacitor() { return window.AUTO.nativePlugins?.Capacitor; },
@@ -13,12 +13,11 @@ window.AUTO.cloudflare = {
     const node = this.el("cloudflareStatus");
     if (node) node.textContent = message;
   },
-  async authenticate(reason) {
+  authenticate(reason) {
     const biometric = this.biometric();
     if (!biometric?.authenticate) throw new Error("Autenticação do Android indisponível. Atualize o APK.");
-    await biometric.authenticate({
-      reason,
-      allowDeviceCredential: true,
+    return biometric.authenticate({
+      reason, allowDeviceCredential: true,
       androidTitle: "Proteção da Cloudflare",
       androidSubtitle: "Use biometria ou a credencial do aparelho",
       androidConfirmationRequired: false
@@ -30,9 +29,7 @@ window.AUTO.cloudflare = {
     if (!token) return this.status("Informe o API Token antes de salvar. Campo vazio nunca apaga a credencial.");
     if (token.length < 20 || token.length > 500) return this.status("O token informado parece inválido. Confira e tente novamente.");
     const plugin = this.plugin();
-    if (!plugin?.saveToken || !plugin?.hasToken) {
-      return this.status("Armazenamento nativo da Cloudflare indisponível. Instale o APK atualizado.");
-    }
+    if (!plugin?.saveToken || !plugin?.hasToken) return this.status("Armazenamento nativo da Cloudflare indisponível. Instale o APK atualizado.");
     const button = this.el("cloudflareSaveToken");
     if (button) button.disabled = true;
     try {
@@ -61,56 +58,128 @@ window.AUTO.cloudflare = {
     try { return value ? JSON.parse(value) : null; }
     catch (_) { return value; }
   },
-  async requestAccounts(token) {
-    const url = "https://api.cloudflare.com/client/v4/accounts";
-    const headers = { "Authorization": "Bearer " + token, "Accept": "application/json" };
+  async apiRequest(path, token) {
+    const url = "https://api.cloudflare.com/client/v4" + path;
+    const headers = { Authorization: "Bearer " + token, Accept: "application/json" };
+    const started = globalThis.performance?.now ? performance.now() : Date.now();
+    let status, data;
     const capacitor = this.capacitor();
     const nativeHttp = this.nativeHttp();
-    let status;
-    let data;
     if (capacitor?.isNativePlatform?.() && nativeHttp?.get) {
-      const response = await nativeHttp.get({
-        url, headers, connectTimeout: 15000, readTimeout: 20000
-      });
+      const response = await nativeHttp.get({ url, headers, connectTimeout: 12000, readTimeout: 18000 });
       status = Number(response?.status || 0);
       data = this.parseResponseData(response?.data);
     } else {
       const response = await fetch(url, { method: "GET", headers, cache: "no-store" });
       status = response.status;
-      const body = await response.text();
-      data = this.parseResponseData(body);
+      data = this.parseResponseData(await response.text());
     }
-    if (status === 401) throw new Error("Cloudflare recusou a autenticação. Confira se o API Token está válido.");
-    if (status === 403) throw new Error("Acesso negado pela Cloudflare. Verifique se o token tem Account → Read.");
-    if (status < 200 || status >= 300) {
-      const detail = Array.isArray(data?.errors) ? data.errors.map(item => item?.message).filter(Boolean).join("; ") : "";
-      throw new Error("Cloudflare respondeu com HTTP " + status + (detail ? ": " + detail : "."));
-    }
-    if (!data || data.success !== true || !Array.isArray(data.result)) {
-      const detail = Array.isArray(data?.errors) ? data.errors.map(item => item?.message).filter(Boolean).join("; ") : "";
-      throw new Error(detail || "A Cloudflare retornou uma resposta inesperada.");
-    }
-    return data.result;
+    const elapsedMs = Math.max(0, Math.round((globalThis.performance?.now ? performance.now() : Date.now()) - started));
+    const detail = Array.isArray(data?.errors) ? data.errors.map(item => item?.message).filter(Boolean).join("; ") : "";
+    if (status === 401) throw Object.assign(new Error("Token inválido, expirado ou revogado. Gere um novo API Token."), { status, elapsedMs });
+    if (status === 403) throw Object.assign(new Error("Permissão insuficiente para esta consulta. Confira as permissões de leitura e o escopo de recursos do token."), { status, elapsedMs });
+    if (status === 429) throw Object.assign(new Error("Limite de requisições da Cloudflare atingido. Aguarde e tente novamente."), { status, elapsedMs });
+    if (status >= 500) throw Object.assign(new Error("Instabilidade temporária na API Cloudflare (HTTP " + status + "). Tente novamente mais tarde."), { status, elapsedMs });
+    if (status < 200 || status >= 300) throw Object.assign(new Error("Cloudflare respondeu com HTTP " + status + (detail ? ": " + detail : ".")), { status, elapsedMs });
+    if (!data || data.success !== true) throw Object.assign(new Error(detail || "A Cloudflare retornou uma resposta inesperada."), { status, elapsedMs });
+    return { data, status, elapsedMs };
   },
-  async refresh() {
-    const button = this.el("cloudflareRefresh");
+  async requestAccounts(token) {
+    const response = await this.apiRequest("/accounts", token);
+    if (!Array.isArray(response.data.result)) throw new Error("A Cloudflare retornou uma lista de contas em formato inesperado.");
+    return response.data.result;
+  },
+  readHistory() {
+    try {
+      const value = JSON.parse(localStorage.getItem(this.historyKey) || "[]");
+      return Array.isArray(value) ? value.slice(0, 10) : [];
+    } catch (_) { return []; }
+  },
+  saveHistory(entry) {
+    const safe = {
+      date: new Date().toISOString(),
+      outcome: String(entry.outcome || "unknown").slice(0, 24),
+      token: String(entry.token || "not_checked").slice(0, 24),
+      accountRead: String(entry.accountRead || "not_checked").slice(0, 24),
+      elapsedMs: Number.isFinite(entry.elapsedMs) ? Math.max(0, Math.round(entry.elapsedMs)) : null,
+      message: String(entry.message || "").slice(0, 180)
+    };
+    try {
+      const history = [safe, ...this.readHistory()].slice(0, 10);
+      localStorage.setItem(this.historyKey, JSON.stringify(history));
+      this.renderHistory();
+    } catch (_) {
+      const node = this.el("cloudflareHistory");
+      if (node) node.textContent = "Não foi possível salvar o histórico local neste aparelho.";
+    }
+  },
+  renderHistory() {
+    const list = this.el("cloudflareHistory");
+    if (!list) return;
+    list.replaceChildren();
+    const history = this.readHistory();
+    if (!history.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Nenhum diagnóstico realizado ainda.";
+      list.appendChild(empty);
+      return;
+    }
+    history.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "cloudflare-history-item";
+      const title = document.createElement("strong");
+      title.textContent = item.outcome === "success" ? "Diagnóstico aprovado" : "Diagnóstico com falha";
+      const detail = document.createElement("span");
+      const date = new Date(item.date);
+      detail.textContent = (Number.isNaN(date.getTime()) ? "Data desconhecida" : date.toLocaleString()) +
+        " • Token: " + item.token + " • Account Read: " + item.accountRead +
+        (item.elapsedMs === null ? "" : " • " + item.elapsedMs + " ms");
+      const message = document.createElement("p");
+      message.textContent = item.message;
+      row.append(title, detail, message);
+      list.appendChild(row);
+    });
+  },
+  async diagnose() {
+    const button = this.el("cloudflareDiagnose");
     if (button) button.disabled = true;
-    this.status("Aguardando autenticação...");
+    const connection = this.el("cloudflareConnection");
+    this.status("Aguardando autenticação para executar o diagnóstico...");
+    let tokenState = "not_checked";
+    let accountState = "not_checked";
+    let elapsed = 0;
     try {
       const token = await this.getToken();
-      this.status("Validando token e consultando contas...");
+      this.status("Verificando validade do API Token...");
+      const verified = await this.apiRequest("/user/tokens/verify", token);
+      tokenState = verified.data.result?.status || "unknown";
+      elapsed += verified.elapsedMs;
+      if (tokenState !== "active") throw Object.assign(new Error("O token foi reconhecido, mas seu status é " + tokenState + ". Gere ou reative um token."), { diagnosticToken: tokenState });
+      this.status("Token ativo. Testando acesso de leitura às contas...");
       const accounts = await this.requestAccounts(token);
+      accountState = "passed";
+      const total = verified.elapsedMs + 0;
+      elapsed += Math.max(0, Number(this.lastRequestElapsedMs || 0));
       this.renderAccounts(accounts);
-      const connection = this.el("cloudflareConnection");
       if (connection) connection.textContent = "Conectada";
-      this.status("Conexão validada. " + accounts.length + " conta(s) encontrada(s).");
+      const message = "Token ativo; leitura de contas aprovada (" + accounts.length + " conta(s)).";
+      this.status(message + " Tempo medido: " + elapsed + " ms.");
+      this.saveHistory({ outcome: "success", token: "active", accountRead: "passed", elapsedMs: elapsed, message });
     } catch (error) {
-      const connection = this.el("cloudflareConnection");
+      if (error?.diagnosticToken) tokenState = error.diagnosticToken;
+      if (error?.status === 401) tokenState = "invalid";
+      if (error?.status === 403) accountState = "denied";
+      if (Number.isFinite(error?.elapsedMs)) elapsed += error.elapsedMs;
       if (connection) connection.textContent = "Não conectada";
-      this.status(error?.message || "Falha ao consultar a Cloudflare. Verifique a conexão e as permissões do token.");
+      const message = error?.message || "Falha inesperada durante o diagnóstico.";
+      this.status(message);
+      this.saveHistory({ outcome: "failure", token: tokenState, accountRead: accountState, elapsedMs: elapsed || null, message });
     } finally {
       if (button) button.disabled = false;
     }
+  },
+  async refresh() {
+    return this.diagnose();
   },
   renderAccounts(accounts) {
     const count = this.el("cloudflareAccountCount");
@@ -164,10 +233,11 @@ window.AUTO.cloudflare = {
       this.status(error?.message || "Não foi possível remover o token.");
     }
   },
-  init() {
+  async init() {
     if (this.initialized) return;
     this.initialized = true;
     this.el("cloudflareRefresh")?.addEventListener("click", () => this.refresh());
+    this.el("cloudflareDiagnose")?.addEventListener("click", () => this.diagnose());
     this.el("cloudflareSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("cloudflareRemoveToken")?.addEventListener("click", () => this.removeToken());
     const settings = this.el("cloudflareSettings");
@@ -197,5 +267,6 @@ window.AUTO.cloudflare = {
       }
     });
     this.checkSavedToken();
+    this.renderHistory();
   }
 };
