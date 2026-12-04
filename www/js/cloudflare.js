@@ -70,9 +70,20 @@ window.AUTO.cloudflare = {
       status = Number(response?.status || 0);
       data = this.parseResponseData(response?.data);
     } else {
-      const response = await fetch(url, { method: "GET", headers, cache: "no-store" });
-      status = response.status;
-      data = this.parseResponseData(await response.text());
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timeout = controller ? setTimeout(() => controller.abort(), 18000) : null;
+      try {
+        const response = await fetch(url, { method: "GET", headers, cache: "no-store", signal: controller?.signal });
+        status = response.status;
+        data = this.parseResponseData(await response.text());
+      } catch (error) {
+        const message = error?.name === "AbortError"
+          ? "A Cloudflare demorou demais para responder. Verifique a conexão e tente novamente."
+          : "Não foi possível alcançar a API Cloudflare. Verifique a internet, DNS ou bloqueio de rede.";
+        throw Object.assign(new Error(message), { elapsedMs: Math.max(0, Math.round((globalThis.performance?.now ? performance.now() : Date.now()) - started)) });
+      } finally {
+        if (timeout !== null) clearTimeout(timeout);
+      }
     }
     const elapsedMs = Math.max(0, Math.round((globalThis.performance?.now ? performance.now() : Date.now()) - started));
     const detail = Array.isArray(data?.errors) ? data.errors.map(item => item?.message).filter(Boolean).join("; ") : "";
@@ -82,6 +93,7 @@ window.AUTO.cloudflare = {
     if (status >= 500) throw Object.assign(new Error("Instabilidade temporária na API Cloudflare (HTTP " + status + "). Tente novamente mais tarde."), { status, elapsedMs });
     if (status < 200 || status >= 300) throw Object.assign(new Error("Cloudflare respondeu com HTTP " + status + (detail ? ": " + detail : ".")), { status, elapsedMs });
     if (!data || data.success !== true) throw Object.assign(new Error(detail || "A Cloudflare retornou uma resposta inesperada."), { status, elapsedMs });
+    this.lastRequestElapsedMs = elapsedMs;
     return { data, status, elapsedMs };
   },
   async requestAccounts(token) {
@@ -156,9 +168,9 @@ window.AUTO.cloudflare = {
       elapsed += verified.elapsedMs;
       if (tokenState !== "active") throw Object.assign(new Error("O token foi reconhecido, mas seu status é " + tokenState + ". Gere ou reative um token."), { diagnosticToken: tokenState });
       this.status("Token ativo. Testando acesso de leitura às contas...");
+      this.lastRequestElapsedMs = 0;
       const accounts = await this.requestAccounts(token);
       accountState = "passed";
-      const total = verified.elapsedMs + 0;
       elapsed += Math.max(0, Number(this.lastRequestElapsedMs || 0));
       this.renderAccounts(accounts);
       if (connection) connection.textContent = "Conectada";
@@ -168,7 +180,7 @@ window.AUTO.cloudflare = {
     } catch (error) {
       if (error?.diagnosticToken) tokenState = error.diagnosticToken;
       if (error?.status === 401) tokenState = "invalid";
-      if (error?.status === 403) accountState = "denied";
+      if (error?.status === 403 && accountState === "not_checked") accountState = "denied";
       if (Number.isFinite(error?.elapsedMs)) elapsed += error.elapsedMs;
       if (connection) connection.textContent = "Não conectada";
       const message = error?.message || "Falha inesperada durante o diagnóstico.";
