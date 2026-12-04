@@ -46,6 +46,7 @@
     <p id="githubLastBuild" class="result">Última compilação: —</p>
     <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
     <button type="button" id="githubOpenCommits" class="btn-blue">VER COMMITS</button>
+    <button type="button" id="githubOpenBranches" class="btn-blue">GERENCIAR BRANCHES</button>
     <button type="button" id="githubOpenRuns" class="btn-blue">VER COMPILAÇÕES E PUBLICAÇÕES</button>
     <details class="github-collapsible">
       <summary>🔑 Token do GitHub</summary>
@@ -106,6 +107,20 @@
 
       </div>
     </details>
+    <div id="githubBranchesModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-branches></div>
+      <section class="github-commits-dialog github-branches-dialog" role="dialog" aria-modal="true" aria-labelledby="githubBranchesTitle">
+        <div class="github-commits-header">
+          <h3 id="githubBranchesTitle">Gerenciador de branches</h3>
+          <button type="button" id="githubCloseBranches" class="github-commits-close" aria-label="Fechar">×</button>
+        </div>
+        <p id="githubBranchesStatus" class="result" aria-live="polite">As branches serão consultadas somente quando você abrir esta janela.</p>
+        <label class="github-monitor-label" for="githubBranchSearch">Pesquisar branch</label>
+        <input id="githubBranchSearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Nome da branch">
+        <button type="button" id="githubBranchesRefresh" class="btn-blue">ATUALIZAR LISTA</button>
+        <div id="githubBranchesList" class="github-monitor-list">Abra o gerenciador para carregar as branches.</div>
+      </section>
+    </div>
     <div id="githubCommitsModal" class="github-commits-modal" hidden aria-hidden="true">
       <div class="github-commits-backdrop" data-close-github-commits></div>
       <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubCommitsTitle">
