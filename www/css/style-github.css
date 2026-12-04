@@ -219,3 +219,119 @@ body.github-modal-open{overflow:hidden}
     flex-basis: 100%;
   }
 }
+
+ 
+/* GitHub: cartões expansíveis de credenciais e ferramentas */
+#githubMonitor .github-collapsible {
+  position: relative;
+  margin-top: 13px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: 1px solid rgba(116, 157, 198, .22);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(17, 37, 60, .96), rgba(7, 19, 34, .98));
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .16), inset 0 1px rgba(255, 255, 255, .035);
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+#githubMonitor .github-collapsible summary {
+  position: relative;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 30px 12px 2px;
+  color: #f1f6fc;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: .01em;
+  cursor: pointer;
+  list-style: none;
+}
+#githubMonitor .github-collapsible summary::-webkit-details-marker { display: none; }
+#githubMonitor .github-collapsible summary::after {
+  content: "⌄";
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-58%);
+  border: 1px solid rgba(226, 184, 107, .3);
+  border-radius: 8px;
+  color: #e2b86b;
+  background: rgba(226, 184, 107, .08);
+  font-size: 18px;
+  transition: transform .18s ease, background .18s ease;
+}
+#githubMonitor .github-collapsible[open] {
+  padding-bottom: 15px;
+  border-color: rgba(226, 184, 107, .48);
+  background: linear-gradient(145deg, rgba(18, 41, 66, .98), rgba(7, 19, 34, .99));
+  box-shadow: 0 7px 20px rgba(0, 0, 0, .22), inset 0 1px rgba(255, 255, 255, .045);
+}
+#githubMonitor .github-collapsible[open] summary {
+  margin-bottom: 13px;
+  border-bottom: 1px solid rgba(116, 157, 198, .2);
+}
+#githubMonitor .github-collapsible[open] summary::after {
+  transform: translateY(-42%) rotate(180deg);
+  background: rgba(226, 184, 107, .15);
+}
+#githubMonitor .github-collapsible summary:focus-visible {
+  outline: 2px solid #9bd0ff;
+  outline-offset: -3px;
+  border-radius: 9px;
+}
+#githubMonitor .github-collapsible .github-monitor-label {
+  margin-top: 13px;
+  color: #a9bdd2;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+#githubMonitor .github-collapsible .github-monitor-input {
+  border-color: rgba(116, 157, 198, .3);
+  border-radius: 10px;
+  background-color: rgba(3, 12, 23, .88);
+}
+#githubMonitor .github-collapsible .github-monitor-input:focus {
+  outline: 2px solid rgba(76, 160, 235, .7);
+  outline-offset: 1px;
+  border-color: #65b5f5;
+}
+#githubMonitor .github-collapsible .github-monitor-note,
+#githubMonitor .github-collapsible .result {
+  line-height: 1.55;
+}
+#githubMonitor .github-collapsible .github-token-actions {
+  margin-top: 13px;
+}
+#githubMonitor .github-collapsible .github-repo-summary {
+  margin-top: 4px;
+  padding: 14px;
+  border-radius: 11px;
+  border-color: rgba(116, 157, 198, .24);
+  background: rgba(3, 12, 23, .65);
+}
+#githubMonitor .github-collapsible .github-repo-summary strong {
+  color: #f4f8fd;
+  font-size: 14px;
+}
+#githubMonitor .github-collapsible .github-repo-summary span {
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (hover: hover) {
+  #githubMonitor .github-collapsible:not([open]):hover {
+    border-color: rgba(116, 157, 198, .48);
+    box-shadow: 0 7px 18px rgba(0, 0, 0, .22);
+  }
+}
+@media (max-width: 380px) {
+  #githubMonitor .github-collapsible { padding-left: 11px; padding-right: 11px; }
+  #githubMonitor .github-collapsible summary { min-height: 58px; font-size: 12px; }
+}
