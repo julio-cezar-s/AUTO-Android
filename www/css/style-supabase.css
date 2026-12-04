@@ -103,3 +103,10 @@
 .supabase-section #supabaseExplorerSecurityAudit:disabled{opacity:.5}
 #supabaseExplorerSecurityAuditResults{max-width:100%;overflow-x:auto}
 #supabaseExplorerSecurityAuditResults table{min-width:760px}
+
+/* Monitoramento de logs Supabase */
+.supabase-monitor-card{margin:16px 0 8px;padding:0 12px}
+#supabaseMonitorResults{max-width:100%;overflow-x:auto}
+#supabaseMonitorResults table{width:100%;min-width:560px;border-collapse:collapse;font-size:10px}
+#supabaseMonitorResults th,#supabaseMonitorResults td{padding:8px;border-bottom:1px solid rgba(62,207,142,.14);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+#supabaseMonitorResults td:last-child{max-width:420px;white-space:pre-wrap}

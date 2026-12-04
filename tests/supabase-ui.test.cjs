@@ -169,3 +169,22 @@ test("auditoria de segurança do esquema verifica RLS, políticas e privilégios
   assert.doesNotMatch(method, /\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\s+(INTO|SET|TABLE|SCHEMA|FROM)?\b/i);
   assert.match(database, /securityAuditButton/);
 });
+
+ 
+test("monitoramento consulta logs oficiais sob demanda e em modo somente leitura", () => {
+  for (const id of ["supabaseProjectMonitor", "supabaseMonitorSource", "supabaseMonitorRange", "supabaseMonitorRefresh", "supabaseMonitorStatus", "supabaseMonitorResults"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  const projects = read("www/js/supabase-projects.js");
+  const method = projects.slice(projects.indexOf("  async loadProjectLogs()"), projects.indexOf("  renderProjectLogs(rows)"));
+  assert.match(method, /analytics\/endpoints\/logs/);
+  assert.match(method, /iso_timestamp_start/);
+  assert.match(method, /iso_timestamp_end/);
+  assert.match(method, /analytics_logs_read/);
+  assert.match(method, /LIMIT 100/);
+  assert.match(method, /allowedSources/);
+  assert.match(method, /nativeHttp\.get/);
+  assert.doesNotMatch(method, /\.post\(|\.put\(|\.delete\(|INSERT INTO|ALTER TABLE|DROP TABLE/i);
+  assert.match(projects, /supabaseMonitorRefresh.*addEventListener/);
+  assert.match(css, /supabaseMonitorResults table/);
+});

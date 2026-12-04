@@ -80,6 +80,37 @@
       </section>
     </div>
 
+    <details class="github-collapsible supabase-card supabase-monitor-card" id="supabaseProjectMonitor">
+      <summary>📈 Monitoramento e logs do projeto</summary>
+      <p class="github-monitor-note">Consulte eventos recentes da plataforma Supabase por fonte e período. A consulta é manual, somente leitura e limitada a 100 eventos por chamada.</p>
+      <p class="github-monitor-label">Fonte dos eventos</p>
+      <select id="supabaseMonitorSource" class="github-monitor-input">
+        <option value="all">Todas as fontes</option>
+        <option value="edge_logs">API / Edge</option>
+        <option value="postgres_logs">PostgreSQL</option>
+        <option value="postgrest_logs">PostgREST</option>
+        <option value="auth_logs">Autenticação</option>
+        <option value="auth_audit_logs">Auditoria de autenticação</option>
+        <option value="storage_logs">Storage</option>
+        <option value="realtime_logs">Realtime</option>
+        <option value="function_edge_logs">Chamadas de Edge Functions</option>
+        <option value="function_logs">Logs de Edge Functions</option>
+        <option value="supavisor_logs">Supavisor</option>
+        <option value="pgbouncer_logs">PgBouncer</option>
+      </select>
+      <p class="github-monitor-label">Período de consulta</p>
+      <select id="supabaseMonitorRange" class="github-monitor-input">
+        <option value="15m">Últimos 15 minutos</option>
+        <option value="1h" selected>Última 1 hora</option>
+        <option value="6h">Últimas 6 horas</option>
+        <option value="24h">Últimas 24 horas</option>
+      </select>
+      <button type="button" id="supabaseMonitorRefresh" class="btn-blue" disabled>CONSULTAR LOGS</button>
+      <p id="supabaseMonitorStatus" class="result" aria-live="polite">Selecione um projeto e toque em consultar logs.</p>
+      <div id="supabaseMonitorResults" class="github-monitor-list">Os eventos serão exibidos aqui após a consulta.</div>
+      <p class="supabase-dashboard-note">Requer permissão analytics_logs_read (Analytics → Logs Read). A disponibilidade depende do plano, da retenção e das permissões do token. O status do projeto acima é o status informado pela API de projetos, não um teste de disponibilidade em tempo real.</p>
+    </details>
+
     <div class="supabase-group-label">FERRAMENTAS DO BANCO</div>
   <details class="github-collapsible supabase-card" id="supabaseDatabasePanel">
     <summary>🗃️ Banco de dados e editor SQL (somente leitura)</summary>

@@ -224,13 +224,123 @@ window.AUTO.supabaseProjects = {
       this.status(error?.message || "Não foi possível remover o token.");
     }
   },
+  async loadProjectLogs() {
+    const projectSelect = this.el("supabaseProjectSelect");
+    const project = this.projects.find(item => item.id === projectSelect?.value);
+    if (!project) {
+      this.renderProjectLogsError("Selecione um projeto antes de consultar os logs.");
+      return;
+    }
+    const sourceSelect = this.el("supabaseMonitorSource");
+    const rangeSelect = this.el("supabaseMonitorRange");
+    const allowedSources = ["all", "edge_logs", "postgres_logs", "postgrest_logs", "auth_logs", "auth_audit_logs", "storage_logs", "realtime_logs", "function_edge_logs", "function_logs", "supavisor_logs", "pgbouncer_logs"];
+    const source = allowedSources.includes(sourceSelect?.value) ? sourceSelect.value : "all";
+    const ranges = { "15m": 15, "1h": 60, "6h": 360, "24h": 1440 };
+    const minutes = ranges[rangeSelect?.value] || 60;
+    const button = this.el("supabaseMonitorRefresh");
+    const status = this.el("supabaseMonitorStatus");
+    const host = this.el("supabaseMonitorResults");
+    if (button) button.disabled = true;
+    if (status) status.textContent = "Consultando logs do projeto...";
+    if (host) host.textContent = "Carregando eventos...";
+    try {
+      const token = await this.getToken();
+      const end = new Date();
+      const start = new Date(end.getTime() - minutes * 60000);
+      const iso = date => date.toISOString().replace(/\.\d{3}Z$/, "Z");
+      const sourceClause = source === "all" ? "" : " WHERE source = '" + source + "'";
+      const sql = "SELECT timestamp, source, event_message, log_attributes FROM logs" + sourceClause + " ORDER BY timestamp DESC LIMIT 100";
+      const query = new URLSearchParams({
+        sql,
+        iso_timestamp_start: iso(start),
+        iso_timestamp_end: iso(end)
+      });
+      const url = "https://api.supabase.com/v1/projects/" + encodeURIComponent(project.id) + "/analytics/endpoints/logs?" + query.toString();
+      const headers = { "Authorization": "Bearer " + token, "Accept": "application/json" };
+      const capacitor = window.AUTO.nativePlugins?.Capacitor;
+      const nativeHttp = window.AUTO.nativePlugins?.CapacitorHttp;
+      let httpStatus;
+      let data;
+      if (capacitor?.isNativePlatform?.() && nativeHttp?.get) {
+        const response = await nativeHttp.get({ url, headers, connectTimeout: 15000, readTimeout: 30000 });
+        httpStatus = Number(response?.status || 0);
+        data = response?.data;
+      } else {
+        const response = await fetch(url, { method: "GET", headers, cache: "no-store" });
+        httpStatus = response.status;
+        const body = await response.text();
+        try { data = body ? JSON.parse(body) : null; } catch (_) { data = body; }
+      }
+      if (typeof data === "string") { try { data = JSON.parse(data); } catch (_) {} }
+      if (httpStatus === 401) throw new Error("Token recusado. Confira a credencial salva.");
+      if (httpStatus === 402) throw new Error("O Supabase informou que este recurso exige plano ou faturamento compatível.");
+      if (httpStatus === 403) throw new Error("Acesso negado. O token precisa da permissão analytics_logs_read (Analytics → Logs Read).");
+      if (httpStatus === 404) throw new Error("Endpoint de logs ou projeto não encontrado.");
+      if (httpStatus === 429) throw new Error("Limite de consultas de logs atingido. Aguarde antes de tentar novamente.");
+      if (httpStatus < 200 || httpStatus >= 300) throw new Error("Supabase respondeu com HTTP " + httpStatus + ".");
+      if (data?.error) throw new Error(typeof data.error === "string" ? data.error : (data.error.message || "A API retornou um erro ao consultar os logs."));
+      const rows = Array.isArray(data?.result) ? data.result : (Array.isArray(data) ? data : []);
+      this.renderProjectLogs(rows);
+      if (status) status.textContent = rows.length + " evento(s) retornado(s) • janela de " + minutes + " minuto(s) • " + (source === "all" ? "todas as fontes" : source) + ".";
+    } catch (error) {
+      this.renderProjectLogsError(error?.message || "Não foi possível consultar os logs.");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  },
+  renderProjectLogs(rows) {
+    const host = this.el("supabaseMonitorResults");
+    if (!host) return;
+    host.replaceChildren();
+    if (!rows.length) {
+      host.textContent = "Nenhum evento encontrado no período selecionado. Isso não confirma ausência de falhas: verifique fontes, retenção e atividade do projeto.";
+      return;
+    }
+    const table = document.createElement("table");
+    const head = document.createElement("thead");
+    const header = document.createElement("tr");
+    ["Horário", "Fonte", "Evento"].forEach(label => {
+      const th = document.createElement("th");
+      th.textContent = label;
+      header.appendChild(th);
+    });
+    head.appendChild(header);
+    table.appendChild(head);
+    const body = document.createElement("tbody");
+    rows.slice(0, 100).forEach(row => {
+      const tr = document.createElement("tr");
+      const timestamp = document.createElement("td");
+      const date = row?.timestamp ? new Date(row.timestamp) : null;
+      timestamp.textContent = date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : String(row?.timestamp ?? "—");
+      const source = document.createElement("td");
+      source.textContent = String(row?.source ?? "—");
+      const message = document.createElement("td");
+      const attrs = row?.log_attributes && typeof row.log_attributes === "object" ? JSON.stringify(row.log_attributes) : "";
+      message.textContent = String(row?.event_message ?? attrs ?? "—").slice(0, 2000);
+      tr.append(timestamp, source, message);
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    host.appendChild(table);
+    const note = document.createElement("p");
+    note.className = "result";
+    note.textContent = "Exibindo até 100 eventos. Os logs podem conter dados operacionais ou pessoais; evite compartilhar capturas sem revisar o conteúdo.";
+    host.appendChild(note);
+  },
+  renderProjectLogsError(message) {
+    const status = this.el("supabaseMonitorStatus");
+    const host = this.el("supabaseMonitorResults");
+    if (status) status.textContent = message;
+    if (host) host.textContent = message;
+  },
   init() {
     if (this.initialized) return;
     this.initialized = true;
     this.el("supabaseRefresh")?.addEventListener("click", () => this.refreshProjects());
     this.el("supabaseSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("supabaseRemoveToken")?.addEventListener("click", () => this.removeToken());
-    this.el("supabaseProjectSelect")?.addEventListener("change", () => this.updateSelected());
+    this.el("supabaseProjectSelect")?.addEventListener("change", () => { this.updateSelected(); this.renderProjectLogsError("Projeto alterado. Atualize os logs para consultar o projeto selecionado."); });
+    this.el("supabaseMonitorRefresh")?.addEventListener("click", () => this.loadProjectLogs());
     this.el("supabaseProjectDetails")?.addEventListener("click", () => this.openProjectDetails());
     this.el("supabaseDetailsClose")?.addEventListener("click", () => this.closeDetails());
     this.el("supabaseDetailsModal")?.addEventListener("click", event => {
