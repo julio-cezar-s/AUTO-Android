@@ -2,6 +2,7 @@ window.AUTO = window.AUTO || {};
 
 window.AUTO.supabaseDatabase = {
   initialized: false,
+  sqlHistory: [],
   el(id) { return document.getElementById(id); },
   status(message) {
     const node = this.el("supabaseSqlStatus");
@@ -124,6 +125,56 @@ window.AUTO.supabaseDatabase = {
     note.textContent = "Exibindo " + Math.min(rows.length, 100) + " de " + rows.length + " linha(s)" + (keys.length >= 20 ? " • máximo de 20 colunas exibidas" : "") + ".";
     host.appendChild(note);
   },
+  renderSqlHistory() {
+    const host = this.el("supabaseSqlHistoryList");
+    const clearButton = this.el("supabaseClearSqlHistory");
+    if (!host) return;
+    let ref = "";
+    try { ref = this.selectedProjectRef(); } catch (_) {}
+    const entries = this.sqlHistory.filter(item => item.projectRef === ref).slice(0, 20);
+    host.replaceChildren();
+    if (!entries.length) {
+      host.textContent = ref ? "Ainda não há consultas nesta sessão para este projeto." : "Selecione um projeto para visualizar o histórico desta sessão.";
+      if (clearButton) clearButton.disabled = true;
+      return;
+    }
+    entries.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "supabase-sql-history-item";
+      const preview = document.createElement("code");
+      preview.textContent = item.query.replace(/\\s+/g, " ").slice(0, 180);
+      const load = document.createElement("button");
+      load.type = "button";
+      load.className = "btn-blue";
+      load.textContent = "CARREGAR";
+      load.setAttribute("aria-label", "Carregar consulta do histórico " + (index + 1));
+      load.addEventListener("click", () => {
+        const input = this.el("supabaseSqlQuery");
+        if (input) input.value = item.query;
+        this.status("Consulta carregada no editor. Revise antes de executar.");
+        input?.focus();
+      });
+      row.append(preview, load);
+      host.appendChild(row);
+    });
+    if (clearButton) clearButton.disabled = false;
+  },
+  addSqlHistory(projectRef, query) {
+    const normalized = String(query || "").trim();
+    if (!projectRef || !normalized) return;
+    this.sqlHistory = this.sqlHistory.filter(item => !(item.projectRef === projectRef && item.query === normalized));
+    this.sqlHistory.unshift({ projectRef, query: normalized });
+    this.sqlHistory = this.sqlHistory.slice(0, 20);
+    this.renderSqlHistory();
+  },
+  clearSqlHistory() {
+    let ref = "";
+    try { ref = this.selectedProjectRef(); } catch (_) {}
+    if (!ref) return;
+    this.sqlHistory = this.sqlHistory.filter(item => item.projectRef !== ref);
+    this.renderSqlHistory();
+    this.status("Histórico desta sessão apagado para o projeto selecionado.");
+  },
   async run(queryOverride) {
     const runButton = this.el("supabaseRunSql");
     const listButton = this.el("supabaseListTables");
@@ -136,6 +187,7 @@ window.AUTO.supabaseDatabase = {
       this.status("Confirme sua identidade para executar a consulta somente leitura...");
       if (host) host.textContent = "Consultando o banco de dados...";
       const data = await this.requestReadOnly(ref, query);
+      this.addSqlHistory(ref, query);
       this.renderResults(data);
       const count = Array.isArray(data) ? data.length : (Array.isArray(data?.rows) ? data.rows.length : null);
       this.status("Consulta concluída com sucesso" + (count === null ? "." : " • " + count + " linha(s) retornada(s)."));
@@ -934,6 +986,9 @@ window.AUTO.supabaseDatabase = {
     if (this.initialized) return;
     this.initialized = true;
     this.el("supabaseRunSql")?.addEventListener("click", () => this.run());
+    this.el("supabaseClearSqlHistory")?.addEventListener("click", () => this.clearSqlHistory());
+    this.el("supabaseProjectSelect")?.addEventListener("change", () => this.renderSqlHistory());
+    this.renderSqlHistory();
     this.el("supabaseListTables")?.addEventListener("click", () => this.listTables());
     this.el("supabaseClearSql")?.addEventListener("click", () => {
       const input = this.el("supabaseSqlQuery");

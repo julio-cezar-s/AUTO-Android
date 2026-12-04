@@ -82,3 +82,14 @@
 /* Indicadores da inspeção RLS */
 .supabase-rls-enabled{color:#8df0bd;font-weight:800}
 .supabase-rls-warning{color:#ffbd83;font-weight:800}
+
+
+/* Histórico SQL temporário da sessão */
+.supabase-sql-history{margin:14px 0;padding:11px;border:1px solid rgba(62,207,142,.2);border-radius:10px;background:rgba(2,12,22,.48)}
+.supabase-sql-history-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#e8fff3;font-size:11px}
+.supabase-sql-history-heading .btn-red{font-size:9px;padding:7px 9px}
+.supabase-sql-history-list{display:grid;gap:7px;margin-top:9px}
+.supabase-sql-history-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;border:1px solid rgba(62,207,142,.14);border-radius:8px;background:rgba(4,14,25,.72)}
+.supabase-sql-history-item code{min-width:0;overflow-wrap:anywhere;color:#b9e8d0;font-size:10px;line-height:1.5}
+.supabase-sql-history-item .btn-blue{padding:7px 9px;font-size:9px}
+@media(max-width:420px){.supabase-sql-history-item{grid-template-columns:1fr}.supabase-sql-history-item .btn-blue{justify-self:start}}

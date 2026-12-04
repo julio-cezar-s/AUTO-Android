@@ -124,3 +124,19 @@ test("consulta status e políticas RLS sob demanda, com parâmetros e sem escrit
   assert.doesNotMatch(method, /\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\b/i);
   assert.match(css, /supabase-rls-enabled/);
 });
+
+
+test("mantém histórico SQL limitado à memória da sessão e separado por projeto", () => {
+  for (const id of ["supabaseSqlHistoryList", "supabaseClearSqlHistory", "supabaseSqlHistoryTitle"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /apenas na memória enquanto esta sessão estiver aberta/);
+  const database = read("www/js/supabase-database.js");
+  assert.match(database, /sqlHistory: \[\]/);
+  assert.match(database, /addSqlHistory\(ref, query\)/);
+  assert.match(database, /slice\(0, 20\)/);
+  assert.match(database, /item\.projectRef === ref/);
+  assert.match(database, /clearSqlHistory\(\)/);
+  assert.match(database, /supabaseClearSqlHistory.*addEventListener/);
+  assert.doesNotMatch(database, /localStorage|sessionStorage|IndexedDB|Capacitor Preferences/);
+});

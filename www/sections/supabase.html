@@ -94,6 +94,14 @@
       <button type="button" id="supabaseClearSql" class="btn-red">LIMPAR</button>
     </div>
     <p id="supabaseSqlStatus" class="result" aria-live="polite">Selecione um projeto para habilitar as consultas.</p>
+    <section class="supabase-sql-history" aria-labelledby="supabaseSqlHistoryTitle">
+      <div class="supabase-sql-history-heading">
+        <strong id="supabaseSqlHistoryTitle">Histórico desta sessão</strong>
+        <button type="button" id="supabaseClearSqlHistory" class="btn-red" disabled>APAGAR HISTÓRICO</button>
+      </div>
+      <p class="github-monitor-note">Até 20 consultas executadas com sucesso, separadas por projeto. Ficam apenas na memória enquanto esta sessão estiver aberta; não são gravadas no aparelho. O texto SQL pode conter valores sensíveis.</p>
+      <div id="supabaseSqlHistoryList" class="supabase-sql-history-list" aria-live="polite">Selecione um projeto para visualizar o histórico desta sessão.</div>
+    </section>
     <div id="supabaseSqlResults" class="github-monitor-list" aria-live="polite">Os resultados aparecerão aqui.</div>
   </details>
   <details class="github-collapsible supabase-card" id="supabaseExplorerPanel">
