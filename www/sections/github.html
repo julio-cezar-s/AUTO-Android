@@ -108,6 +108,7 @@
         <span id="githubRepoStars">—</span>
         <span id="githubRepoUpdated">—</span>
       </div>
+      <button type="button" id="githubOpenRepoDetails" class="btn-blue">VER DETALHES COMPLETOS</button>
       <p class="github-monitor-note">Com a credencial protegida desbloqueada, o AUTO lista repositórios públicos e privados aos quais o token tem acesso. Ao bloquear a área ou sair do aplicativo, o token é retirado da memória. Sem desbloquear, a lista fica limitada aos repositórios públicos. As consultas são manuais para respeitar o limite da API do GitHub.</p>
     </details>
     <div id="githubRunsModal" class="github-commits-modal" hidden aria-hidden="true">
@@ -122,6 +123,16 @@
         <h3 class="github-monitor-subtitle">Últimas publicações</h3>
         <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
       </section>
+      <div id="githubDetailsModal" class="github-commits-modal" hidden aria-hidden="true">
+        <div class="github-commits-backdrop" data-close-github-details></div>
+        <section class="github-commits-dialog github-details-dialog" role="dialog" aria-modal="true" aria-labelledby="githubDetailsTitle">
+          <div class="github-commits-header">
+            <h3 id="githubDetailsTitle">Detalhes</h3>
+            <button type="button" id="githubCloseDetails" class="github-commits-close" aria-label="Fechar">×</button>
+          </div>
+          <div id="githubDetailsContent" class="github-details-content">Selecione um item para ver os detalhes.</div>
+        </section>
+      </div>
     </div>
   </div>
 </div>
