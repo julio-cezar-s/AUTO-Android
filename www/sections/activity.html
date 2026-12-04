@@ -1,3 +1,16 @@
+<div class="section" id="settingsBackup">
+  <h2>Backup e restauração</h2>
+  <div class="panel">
+    <h3>🛡️ Proteção das configurações</h3>
+    <p>Exporte suas preferências para um arquivo JSON ou restaure um backup anterior. Tokens GitHub/Supabase, senhas, credenciais e sessões ficam fora do backup.</p>
+    <button type="button" id="settingsBackupExport" class="btn-blue">EXPORTAR BACKUP</button>
+    <label for="settingsBackupFile" class="result">Selecionar arquivo de backup (.json)</label>
+    <input type="file" id="settingsBackupFile" accept=".json,application/json" class="github-monitor-input">
+    <button type="button" id="settingsBackupRestore" class="btn-green" disabled>RESTAURAR CONFIGURAÇÕES</button>
+    <p id="settingsBackupStatus" class="result" aria-live="polite">Aguardando ação.</p>
+    <p class="result">A restauração substitui as preferências salvas atualmente após sua confirmação. O backup é manual e permanece sob seu controle.</p>
+  </div>
+</div>
 <div class="section">
   <h2>Registro de atividades</h2>
   <div class="log" id="activity">AUTO aguardando inicialização.</div>
