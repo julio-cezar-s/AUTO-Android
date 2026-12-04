@@ -6,6 +6,7 @@
   const requiredScripts = ["js/app.js", "js/logs.js", "js/sections.js"];
   const moduleOrder = [
     ["status", "init", true],
+    ["settingsBackup", "init", false],
     ["diagnostics", "init", false],
     ["githubMonitor", "init", false],
     ["codeAudit", "init", false],
