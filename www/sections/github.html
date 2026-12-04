@@ -15,6 +15,30 @@
       </div>
       <p id="githubStatsNote" class="github-stats-note">Toque em ATUALIZAR GITHUB para carregar as estatísticas.</p>
     </section>
+    <section class="github-repository-filters" aria-label="Pesquisar e filtrar repositórios">
+      <label class="github-monitor-label" for="githubRepositorySearch">Pesquisar repositório</label>
+      <input id="githubRepositorySearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Nome, proprietário ou descrição">
+      <div class="github-repository-filter-grid">
+        <div>
+          <label class="github-monitor-label" for="githubRepositoryLanguage">Linguagem</label>
+          <select id="githubRepositoryLanguage" class="github-monitor-input"><option value="">Todas as linguagens</option></select>
+        </div>
+        <div>
+          <label class="github-monitor-label" for="githubRepositoryVisibility">Visibilidade</label>
+          <select id="githubRepositoryVisibility" class="github-monitor-input">
+            <option value="all">Todas</option><option value="public">Públicos</option><option value="private">Privados</option>
+          </select>
+        </div>
+        <div>
+          <label class="github-monitor-label" for="githubRepositoryState">Situação</label>
+          <select id="githubRepositoryState" class="github-monitor-input">
+            <option value="all">Ativos e arquivados</option><option value="active">Ativos</option><option value="archived">Arquivados</option>
+          </select>
+        </div>
+      </div>
+      <p id="githubRepositoryFilterCount" class="github-repository-filter-count" aria-live="polite">Os filtros serão aplicados aos repositórios carregados.</p>
+      <button type="button" id="githubRepositoryFiltersClear" class="btn-blue">LIMPAR PESQUISA E FILTROS</button>
+    </section>
     <label class="github-monitor-label" for="githubRepository">Escolha um repositório</label>
     <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
       <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
