@@ -62,3 +62,18 @@ test("workflow inclui teste de regressão Cloudflare", () => {
   assert.match(workflowSource, /npm run test:all/);
   assert.match(workflowSource, /AutoCloudflarePlugin\.java/);
 });
+
+test("gerenciador de domínios e zonas consulta somente leitura, por conta e com paginação", () => {
+  assert.match(source, /async loadZones\(/);
+  assert.match(source, /\/zones\?/);
+  assert.match(source, /account\.id=/);
+  assert.match(source, /per_page=50/);
+  assert.match(source, /cloudflareZoneSearch/);
+  assert.match(source, /cloudflareZoneStatus/);
+  assert.match(source, /cloudflareZoneAction/);
+  assert.match(source, /Zone Zone Read/);
+  assert.match(html, /id="cloudflareZones"/);
+  assert.match(html, /id="cloudflareOverviewZones"/);
+  assert.match(html, /CONSULTAR DOMÍNIOS \/ ZONAS/);
+  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+});
