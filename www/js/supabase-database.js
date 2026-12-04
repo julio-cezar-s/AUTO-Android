@@ -298,6 +298,12 @@ window.AUTO.supabaseDatabase = {
     if (exportButton) exportButton.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
     const copyPageButton = this.el("supabaseExplorerCopyJson");
     if (copyPageButton) copyPageButton.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
+    const selectAllColumns = this.el("supabaseExplorerSelectAllColumns");
+    if (selectAllColumns) selectAllColumns.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
+    const clearColumns = this.el("supabaseExplorerClearColumns");
+    if (clearColumns) clearColumns.disabled = this.explorerState.busy || !this.explorerState.lastRows.length;
+    const columnOptions = this.el("supabaseExplorerColumnOptions");
+    if (columnOptions) columnOptions.querySelectorAll("input").forEach(input => { input.disabled = this.explorerState.busy; });
   },
   createExplorerDetailDialog() {
     if (this.explorerDetailDialog) return this.explorerDetailDialog;
@@ -440,6 +446,53 @@ window.AUTO.supabaseDatabase = {
       this.explorerStatus(error?.message || "Não foi possível copiar o JSON neste aparelho.");
     }
   },
+  renderExplorerColumnOptions(keys) {
+    const host = this.el("supabaseExplorerColumnOptions");
+    if (!host) return;
+    host.replaceChildren();
+    const columns = Array.isArray(keys) ? keys.slice(0, 30) : [];
+    if (!columns.length) {
+      host.textContent = "Carregue uma página com registros para escolher as colunas.";
+      return;
+    }
+    const selected = this.explorerState.selectedColumns;
+    columns.forEach(key => {
+      const label = document.createElement("label");
+      label.className = "supabase-column-option";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = key;
+      checkbox.checked = selected === null || selected.includes(key);
+      checkbox.disabled = this.explorerState.busy;
+      checkbox.addEventListener("change", () => this.updateExplorerColumnSelection());
+      const name = document.createElement("span");
+      name.textContent = key;
+      label.append(checkbox, name);
+      host.appendChild(label);
+    });
+  },
+  updateExplorerColumnSelection() {
+    const host = this.el("supabaseExplorerColumnOptions");
+    if (!host) return;
+    const selected = Array.from(host.querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value);
+    this.explorerState.selectedColumns = selected;
+    this.renderExplorerRows(
+      "supabaseExplorerRecordResults",
+      this.explorerState.lastRows,
+      "Nenhum registro encontrado nesta página."
+    );
+    if (!selected.length) this.explorerStatus("Nenhuma coluna selecionada. Marque ao menos uma para exibir os registros.");
+  },
+  setExplorerSelectedColumns(keys) {
+    this.explorerState.selectedColumns = Array.from(keys || []);
+    const host = this.el("supabaseExplorerColumnOptions");
+    if (host) {
+      host.querySelectorAll('input[type="checkbox"]').forEach(input => {
+        input.checked = this.explorerState.selectedColumns.includes(input.value);
+      });
+    }
+    this.updateExplorerColumnSelection();
+  },
   renderExplorerRows(targetId, rows, emptyMessage) {
     const host = this.el(targetId);
     if (!host) return;
@@ -448,7 +501,14 @@ window.AUTO.supabaseDatabase = {
       host.textContent = emptyMessage || "Nenhum resultado encontrado.";
       return;
     }
-    const keys = Object.keys(rows[0] || {}).slice(0, 30);
+    const availableKeys = Object.keys(rows[0] || {}).slice(0, 30);
+    const keys = targetId === "supabaseExplorerRecordResults"
+      ? this.getVisibleExplorerColumns(availableKeys, this.explorerState.selectedColumns)
+      : availableKeys;
+    if (!keys.length) {
+      host.textContent = "Nenhuma coluna selecionada. Marque ao menos uma coluna acima para visualizar os registros.";
+      return;
+    }
     const wrap = document.createElement("div");
     wrap.className = "supabase-sql-results";
     const table = document.createElement("table");
@@ -796,7 +856,9 @@ window.AUTO.supabaseDatabase = {
       const rows = this.explorerRows(data);
       state.hasMore = rows.length > 50;
       state.lastRows = rows.slice(0, 50);
-      this.renderExplorerRows("supabaseExplorerRecordResults", rows.slice(0, 50), state.activeFilter ? "Nenhum registro corresponde ao filtro informado." : "A tabela não possui registros nesta página.");
+      const pageColumns = Object.keys(state.lastRows[0] || {}).slice(0, 30);
+      this.renderExplorerColumnOptions(pageColumns);
+      this.renderExplorerRows("supabaseExplorerRecordResults", state.lastRows, state.activeFilter ? "Nenhum registro corresponde ao filtro informado." : "A tabela não possui registros nesta página.");
       const page = Math.floor(state.offset / 50) + 1;
       const label = state.activeFilter ? "Pesquisa • " + state.activeFilter.column : "Registros";
       this.explorerStatus(label + " • Página " + page + " • " + Math.min(rows.length, 50) + " registro(s) exibido(s).");
@@ -842,6 +904,8 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerTable")?.addEventListener("change", event => {
       this.explorerState.table = event.target.value;
       this.explorerState.lastRows = [];
+      this.explorerState.selectedColumns = null;
+      this.el("supabaseExplorerColumnOptions")?.replaceChildren();
       this.explorerState.columns = [];
       this.explorerState.sortColumn = "";
       this.explorerState.sortDirection = "ASC";
@@ -871,6 +935,11 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerSortColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerExportCsv")?.addEventListener("click", () => this.exportExplorerCsv());
     this.el("supabaseExplorerCopyJson")?.addEventListener("click", () => this.copyExplorerPageJson());
+    this.el("supabaseExplorerSelectAllColumns")?.addEventListener("click", () => {
+      const keys = Object.keys(this.explorerState.lastRows[0] || {}).slice(0, 30);
+      this.setExplorerSelectedColumns(keys);
+    });
+    this.el("supabaseExplorerClearColumns")?.addEventListener("click", () => this.setExplorerSelectedColumns([]));
     this.el("supabaseExplorerFilterColumn")?.addEventListener("change", () => this.setExplorerActionState());
     this.el("supabaseExplorerFilterMode")?.addEventListener("change", event => {
       const rangeEnd = this.el("supabaseExplorerFilterTermTo");
