@@ -10,7 +10,8 @@
     "build:plugins": "esbuild src/capacitor-plugins.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/js/capacitor-plugins.js",
     "test:supabase-columns": "node --test tests/supabase-column-visibility.test.cjs",
     "test:backup": "node --test tests/settings-backup.test.cjs",
-    "test:all": "npm run test:supabase-columns && npm run test:backup"
+    "test:all": "npm run test:supabase-columns && npm run test:backup && npm run test:cloudflare",
+    "test:cloudflare": "node --test tests/cloudflare-storage.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
