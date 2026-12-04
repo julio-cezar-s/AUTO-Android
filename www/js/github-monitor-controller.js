@@ -76,6 +76,10 @@ Object.assign(window.AUTO.githubMonitor, {
     const branch = this.element("githubBranch");
     const button = this.element("githubRefresh");
     const openButton = this.element("githubOpenCommits");
+    const openBranchesButton = this.element("githubOpenBranches");
+    const closeBranchesButton = this.element("githubCloseBranches");
+    const branchesRefreshButton = this.element("githubBranchesRefresh");
+    const branchesModal = this.element("githubBranchesModal");
     const closeButton = this.element("githubCloseCommits");
     const commitsModal = this.element("githubCommitsModal");
     const openRunsButton = this.element("githubOpenRuns");
@@ -134,6 +138,9 @@ Object.assign(window.AUTO.githubMonitor, {
     if (loadMoreCommits) loadMoreCommits.addEventListener("click", () => this.loadMoreCommits());
     if (button) button.addEventListener("click", () => this.refresh());
     if (openButton) openButton.addEventListener("click", () => this.openCommits());
+    if (openBranchesButton) openBranchesButton.addEventListener("click", () => this.openBranches());
+    if (closeBranchesButton) closeBranchesButton.addEventListener("click", () => this.closeModal("githubBranchesModal"));
+    if (branchesRefreshButton) branchesRefreshButton.addEventListener("click", () => this.loadBranchCatalog(true));
     if (closeButton) closeButton.addEventListener("click", () => this.closeModal("githubCommitsModal"));
     if (openRunsButton) openRunsButton.addEventListener("click", () => this.openRuns());
     if (closeRunsButton) closeRunsButton.addEventListener("click", () => this.closeModal("githubRunsModal"));
@@ -162,6 +169,9 @@ Object.assign(window.AUTO.githubMonitor, {
       ], repo.html_url);
     });
     if (closeDetailsButton) closeDetailsButton.addEventListener("click", () => this.closeModal("githubDetailsModal"));
+    if (branchesModal) {
+      branchesModal.querySelectorAll("[data-close-github-branches]").forEach(node => node.addEventListener("click", () => this.closeModal("githubBranchesModal")));
+    }
     if (commitsModal) {
       commitsModal.querySelectorAll("[data-close-github-commits]").forEach(node => node.addEventListener("click", () => this.closeModal("githubCommitsModal")));
     }
@@ -173,7 +183,7 @@ Object.assign(window.AUTO.githubMonitor, {
     }
     document.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;
-      ["githubCommitsModal", "githubRunsModal", "githubDetailsModal"].forEach(id => {
+      ["githubBranchesModal", "githubCommitsModal", "githubRunsModal", "githubDetailsModal"].forEach(id => {
         const modal = this.element(id);
         if (modal && !modal.hidden) this.closeModal(id);
       });
