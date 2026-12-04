@@ -22,10 +22,11 @@ test("explorer offers editing only for files and enforces the size limit",()=>{
 });
 test("editor reads text and saves with file SHA, branch and commit message",()=>{
   assert.match(editor,/TextDecoder\("utf-8", \{ fatal: true \}\)/);
-  assert.match(editor,/method: "PUT"/);
+  assert.match(editor,/this\.api\(endpoint, "PUT"/);
   assert.match(editor,/sha: current\.sha/);
   assert.match(editor,/branch: current\.branch/);
   assert.match(editor,/message,/);
+  assert.match(editor,/content: this\.encodeBase64\(content\)/);
 });
 test("writing requires confirmation and device authentication",()=>{
   assert.match(editor,/window\.confirm/);
@@ -34,7 +35,7 @@ test("writing requires confirmation and device authentication",()=>{
 });
 test("editor has bounded size and does not expose create or delete operations",()=>{
   assert.match(editor,/maxBytes: 512 \* 1024/);
-  assert.doesNotMatch(editor,/method: "(POST|DELETE)"/);
+  assert.doesNotMatch(editor,/this\.api\([^)]*, "(POST|DELETE)"/);
 });
 test("editor syntax and regression test run in build",()=>{
   assert.match(workflow,/node --check www\/js\/github-editor\.js/);
