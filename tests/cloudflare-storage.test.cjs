@@ -74,6 +74,6 @@ test("gerenciador de domínios e zonas consulta somente leitura, por conta e com
   assert.match(source, /Zone Zone Read/);
   assert.match(html, /id="cloudflareZones"/);
   assert.match(html, /id="cloudflareOverviewZones"/);
-  assert.match(html, /CONSULTAR DOMÍNIOS \/ ZONAS/);
+  assert.match(source, /CONSULTAR DOMÍNIOS \/ ZONAS/);
   assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
 });
