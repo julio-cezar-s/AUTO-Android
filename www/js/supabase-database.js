@@ -176,7 +176,13 @@ window.AUTO.supabaseDatabase = {
     const node = this.el("supabaseExplorerStatus");
     if (node) node.textContent = message;
   },
-  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, activeFilter: null, sortColumn: "", sortDirection: "ASC", lastRows: [], busy: false },
+  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, activeFilter: null, sortColumn: "", sortDirection: "ASC", selectedColumns: null, lastRows: [], busy: false },
+  getVisibleExplorerColumns(keys, selectedColumns) {
+    const available = Array.isArray(keys) ? keys.slice(0, 30) : [];
+    if (selectedColumns === null || selectedColumns === undefined) return available;
+    const selected = new Set(Array.isArray(selectedColumns) ? selectedColumns : []);
+    return available.filter(key => selected.has(key));
+  },
   explorerDetailDialog: null,
   sqlLiteral(value) {
     return String(value).replace(/'/g, "''");
