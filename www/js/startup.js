@@ -15,6 +15,7 @@
     ["cloudflare", "init", false],
     ["whatsapp", "init", false],
     ["githubFiles", "init", false],
+    ["githubFileCompare", "init", false],
     ["githubUpload", "init", false],
     ["githubSecure", "initialize", false],
     ["automations", "init", false],

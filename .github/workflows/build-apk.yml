@@ -33,6 +33,7 @@ jobs:
           node --check www/js/github-monitor-commits.js
           node --check www/js/github-monitor-branches.js
           node --check www/js/github-monitor-actions.js
+          node --check www/js/github-file-compare.js
           node --check www/js/github-monitor-render.js
           node --check www/js/github-monitor-repositories.js
 
@@ -419,12 +420,12 @@ jobs:
 
       - name: Calcular versão automática
         env:
-          AUTO_BASE_RUN_NUMBER: "287"
+          AUTO_BASE_RUN_NUMBER: "398"
         run: |
           set -euo pipefail
           PATCH=$((GITHUB_RUN_NUMBER - AUTO_BASE_RUN_NUMBER))
           if [ "$PATCH" -lt 0 ]; then PATCH=0; fi
-          VERSION_NAME="1.2.$PATCH"
+          VERSION_NAME="1.3.$PATCH"
           echo "AUTO_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "Versão desta compilação: $VERSION_NAME"
 

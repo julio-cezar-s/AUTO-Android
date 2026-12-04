@@ -778,3 +778,17 @@ body.github-modal-open{overflow:hidden}
 #githubMonitor .github-action-run > button { width: 100%; margin: 4px 0 0; }
 #githubMonitor .github-action-run > a { display: block; padding: 10px; border: 1px solid rgba(226,184,107,.35); border-radius: 8px; color: #f4d69e; text-align: center; text-decoration: none; font-size: 11px; font-weight: 800; }
 #githubMonitor .github-action-step { display: block; padding: 6px 9px; border-left: 2px solid rgba(226,184,107,.4); color: #c0cede; font-size: 10px; }
+
+
+/* Comparador de arquivos GitHub */
+.github-file-compare-dialog{max-width:680px}
+.github-file-compare-dialog h4{margin:16px 0 4px;font-size:12px;color:#e2b86b}
+.github-compare-summary{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.github-compare-summary span{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:#10243d;font-size:11px}
+.github-compare-results{display:grid;gap:2px;max-height:48dvh;overflow:auto;margin-top:12px;padding:8px;border:1px solid var(--border);border-radius:9px;background:#030a12;overscroll-behavior:contain}
+.github-diff-row{display:grid;grid-template-columns:28px 42px minmax(0,1fr);gap:6px;align-items:start;padding:3px 5px;border-radius:4px;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.github-diff-row .github-diff-mark{font-weight:800;text-align:center}
+.github-diff-row .github-diff-number{color:#8294a9;text-align:right;user-select:none}
+.github-diff-row.added{background:rgba(35,145,88,.18);color:#a8f0c4}
+.github-diff-row.removed{background:rgba(190,65,65,.18);color:#ffb3b3}
+.github-diff-row.same{color:#b9c5d4}

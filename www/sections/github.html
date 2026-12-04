@@ -58,6 +58,7 @@
       </div>
       <p id="githubTokenStatus" class="result">Campo vazio não altera o token salvo. No Android, ele fica protegido pelo Android Keystore.</p>
     </details>
+    <button type="button" id="githubOpenFileCompare" class="btn-blue">COMPARAR ARQUIVOS</button>
     <details class="github-collapsible" id="githubFileManager">
       <summary>📁 Explorar arquivos do repositório</summary>
       <p class="github-monitor-note">Navegue pelas pastas da branch selecionada. O envio de arquivos fica disponível na seção abaixo e exige confirmação biométrica.</p>
@@ -107,6 +108,27 @@
 
       </div>
     </details>
+    <div id="githubFileCompareModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-file-compare></div>
+      <section class="github-commits-dialog github-file-compare-dialog" role="dialog" aria-modal="true" aria-labelledby="githubFileCompareTitle">
+        <div class="github-commits-header"><h3 id="githubFileCompareTitle">Comparador de arquivos</h3><button type="button" id="githubCloseFileCompare" class="github-commits-close" aria-label="Fechar">×</button></div>
+        <p class="github-monitor-note">Compare arquivos do repositório entre branches. A comparação é somente leitura e não altera o GitHub.</p>
+        <h4>Arquivo A (base)</h4>
+        <label class="github-monitor-label" for="githubCompareBranchA">Branch</label>
+        <select id="githubCompareBranchA" class="github-monitor-input"><option value="">Carregando branches...</option></select>
+        <label class="github-monitor-label" for="githubComparePathA">Caminho do arquivo</label>
+        <input id="githubComparePathA" class="github-monitor-input" type="text" autocomplete="off" placeholder="Ex.: www/js/app.js">
+        <h4>Arquivo B (comparar)</h4>
+        <label class="github-monitor-label" for="githubCompareBranchB">Branch</label>
+        <select id="githubCompareBranchB" class="github-monitor-input"><option value="">Carregando branches...</option></select>
+        <label class="github-monitor-label" for="githubComparePathB">Caminho do arquivo</label>
+        <input id="githubComparePathB" class="github-monitor-input" type="text" autocomplete="off" placeholder="Ex.: www/js/app.js">
+        <button type="button" id="githubCompareRun" class="btn-blue">COMPARAR AGORA</button>
+        <p id="githubCompareStatus" class="result" aria-live="polite">Informe os dois caminhos e escolha as branches.</p>
+        <div id="githubCompareSummary" class="github-compare-summary" hidden></div>
+        <div id="githubCompareResults" class="github-compare-results" aria-live="polite">As diferenças aparecerão aqui.</div>
+      </section>
+    </div>
     <div id="githubBranchesModal" class="github-commits-modal" hidden aria-hidden="true">
       <div class="github-commits-backdrop" data-close-github-branches></div>
       <section class="github-commits-dialog github-branches-dialog" role="dialog" aria-modal="true" aria-labelledby="githubBranchesTitle">
