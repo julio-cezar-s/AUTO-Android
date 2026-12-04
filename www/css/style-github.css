@@ -633,3 +633,52 @@ body.github-modal-open{overflow:hidden}
   #githubMonitor .github-stat-card { padding: 10px; }
   #githubMonitor .github-stat-card strong { font-size: 20px; }
 }
+
+
+/* GitHub: janela reutilizável de detalhes */
+#githubMonitor .github-details-dialog { max-width: 600px; }
+#githubMonitor .github-details-content {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  max-height: 68dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#githubMonitor .github-details-row {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(130,169,207,.22);
+  border-radius: 9px;
+  background: rgba(3,12,23,.58);
+}
+#githubMonitor .github-details-row strong {
+  color: #e2b86b;
+  font-size: 10px;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+#githubMonitor .github-details-row span {
+  color: #e6eff8;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#githubMonitor .github-item-details {
+  min-height: 40px !important;
+  margin-top: 7px !important;
+}
+#githubMonitor .github-details-external {
+  display: block;
+  padding: 12px;
+  border: 1px solid rgba(226,184,107,.42);
+  border-radius: 9px;
+  color: #f4d69e;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+}
