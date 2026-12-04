@@ -1,8 +1,21 @@
-<div class="section" id="supabaseIntegration">
-  <h2>Supabase • Projetos e banco de dados</h2>
-  <div class="panel github-monitor">
-    <h3>🟢 Selecionar projeto Supabase</h3>
-    <details class="github-collapsible" id="supabaseProjectPicker">
+<div class="section supabase-section" id="supabaseIntegration">
+  <div class="supabase-heading">
+    <div>
+      <span class="supabase-eyebrow">INTEGRAÇÃO • BACKEND</span>
+      <h2>Supabase</h2>
+      <p>Gerencie projetos, consulte estruturas e explore seus dados em um só lugar.</p>
+    </div>
+    <span class="supabase-brand-mark" aria-hidden="true">S</span>
+  </div>
+  <div class="panel github-monitor supabase-workspace">
+    <div class="supabase-overview" aria-label="Recursos da integração Supabase">
+      <div class="supabase-overview-item"><span>01</span><strong>Projetos</strong><small>Seleção e conexão</small></div>
+      <div class="supabase-overview-item"><span>02</span><strong>Banco de dados</strong><small>Consultas somente leitura</small></div>
+      <div class="supabase-overview-item"><span>03</span><strong>Explorador</strong><small>Estruturas e registros</small></div>
+    </div>
+    <div class="supabase-group-label">CONEXÃO DO PROJETO</div>
+    <div class="supabase-connection-grid">
+    <details class="github-collapsible supabase-card" id="supabaseProjectPicker">
       <summary>🗄️ Escolher projeto <span aria-hidden="true">▾</span></summary>
       <label class="github-monitor-label" for="supabaseProjectSelect">Seus projetos Supabase</label>
       <select id="supabaseProjectSelect" class="github-monitor-input" aria-label="Selecionar projeto Supabase" disabled>
@@ -12,7 +25,7 @@
       <button type="button" id="supabaseRefresh" class="btn-blue">ATUALIZAR PROJETOS</button>
       <p id="supabaseStatus" class="result" aria-live="polite">Configure o acesso para carregar os projetos da sua conta.</p>
     </details>
-    <details class="github-collapsible" id="supabaseSettings">
+    <details class="github-collapsible supabase-card" id="supabaseSettings">
       <summary>🔐 Configurar acesso protegido</summary>
       <p class="github-monitor-note">Use um Personal Access Token do Supabase com o menor escopo disponível para consultar seus projetos. O token será armazenado pelo Android em armazenamento seguro, após confirmação por biometria ou credencial do aparelho. Não use uma chave sb_secret ou service_role.</p>
       <label class="github-monitor-label" for="supabaseToken">Token de acesso pessoal do Supabase</label>
@@ -23,8 +36,10 @@
       </div>
       <p id="supabaseCredentialStatus" class="result">Verificando armazenamento protegido...</p>
     </details>
+    </div>
 
-  <details class="github-collapsible" id="supabaseDatabasePanel">
+    <div class="supabase-group-label">FERRAMENTAS DO BANCO</div>
+  <details class="github-collapsible supabase-card" id="supabaseDatabasePanel">
     <summary>🗃️ Banco de dados e editor SQL (somente leitura)</summary>
     <p class="github-monitor-note">As consultas são executadas pelo endpoint oficial Beta do Supabase como usuário de banco somente leitura. Mesmo assim, os resultados podem conter dados pessoais e informações privadas do projeto. Use apenas em projetos que você administra.</p>
     <div class="github-token-actions">
@@ -39,7 +54,7 @@
     <p id="supabaseSqlStatus" class="result" aria-live="polite">Selecione um projeto para habilitar as consultas.</p>
     <div id="supabaseSqlResults" class="github-monitor-list" aria-live="polite">Os resultados aparecerão aqui.</div>
   </details>
-  <details class="github-collapsible" id="supabaseExplorerPanel">
+  <details class="github-collapsible supabase-card" id="supabaseExplorerPanel">
     <summary>🧭 Explorador visual do banco de dados</summary>
     <p class="github-monitor-note">Visualização somente leitura. A permissão database_read pode permitir acesso a dados fora das políticas RLS habituais. Consulte apenas dados que você está autorizado a visualizar. Esquemas internos são ocultados nesta tela, mas isso não é uma barreira de segurança.</p>
     <button type="button" id="supabaseExplorerLoadSchemas" class="btn-blue">CARREGAR ESQUEMAS</button>
