@@ -60,7 +60,7 @@ Object.assign(window.AUTO.githubMonitor, {
     if (!modal) return;
     modal.hidden = true;
     modal.setAttribute("aria-hidden", "true");
-    const anotherOpen = ["githubCommitsModal", "githubRunsModal", "githubDetailsModal"].some(modalId => {
+    const anotherOpen = ["githubBranchesModal", "githubCommitsModal", "githubRunsModal", "githubDetailsModal"].some(modalId => {
       const node = this.element(modalId);
       return node && !node.hidden;
     });
