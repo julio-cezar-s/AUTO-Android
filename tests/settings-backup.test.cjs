@@ -59,11 +59,10 @@ test("rejeita estrutura de configurações inválida", () => {
 
 test("descarta valores com tipo incompatível ou excessivamente longos", () => {
   const controls = new Map([["theme", "text"], ["volume", "number"]]);
-  const result = backup.sanitizeSettings({
+  assert.throws(() => backup.sanitizeSettings({
     theme: { type: "checkbox", value: true },
     volume: { type: "number", value: "1".repeat(10001) }
-  }, controls);
-  assert.deepEqual(JSON.parse(JSON.stringify(result)), {});
+  }, controls), /Nenhuma configuração compatível/);
 });
 
 test("limita a quantidade de configurações aceitas", () => {
