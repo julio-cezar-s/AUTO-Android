@@ -81,6 +81,7 @@ Object.assign(window.AUTO.githubMonitor, {
     const runs = this.getCached("/repos/" + encoded + "/actions/runs?per_page=5")?.data;
     const releases = this.getCached("/repos/" + encoded + "/releases?per_page=3")?.data;
     if (details) {
+      this.currentRepositoryDetails = details;
       this.setText("githubRepoName", details.full_name || repository);
       this.setText("githubRepoDescription", details.description || "Sem descrição cadastrada.");
       this.setText("githubRepoBranch", "Branch principal: " + (details.default_branch || "não informada"));
