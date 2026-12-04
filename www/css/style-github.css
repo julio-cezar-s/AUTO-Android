@@ -74,3 +74,148 @@ body.github-modal-open{overflow:hidden}
 #supabaseExplorerPanel .supabase-sql-results{max-height:48vh;overflow:auto;overscroll-behavior:contain}
 #supabaseExplorerPanel .supabase-sql-results td{max-width:220px;white-space:pre-wrap;overflow-wrap:anywhere}
 #supabaseExplorerPanel .supabase-sql-results th{white-space:nowrap}
+
+
+/* GitHub: botões com hierarquia visual e toque confortável */
+#githubMonitor .github-monitor button:not(.github-commits-close) {
+  min-height: 48px;
+  padding: 12px 15px;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .045em;
+  line-height: 1.35;
+  white-space: normal;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+#githubMonitor .github-monitor > button {
+  margin-top: 11px;
+}
+
+#githubMonitor .github-monitor button.btn-blue {
+  color: #f4f9ff;
+  border: 1px solid rgba(91, 174, 255, .7);
+  background: linear-gradient(145deg, #1c65a4 0%, #123c68 100%);
+}
+
+#githubMonitor .github-monitor button.btn-green {
+  color: #f2fff9;
+  border: 1px solid rgba(65, 218, 157, .72);
+  background: linear-gradient(145deg, #0b9362 0%, #07583f 100%);
+}
+
+#githubMonitor .github-monitor button.btn-red {
+  color: #fff5f5;
+  border: 1px solid rgba(255, 111, 125, .72);
+  background: linear-gradient(145deg, #bd3549 0%, #762131 100%);
+}
+
+#githubMonitor .github-monitor button:not(.github-commits-close):active {
+  transform: translateY(1px) scale(.985);
+  filter: brightness(1.12);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .24);
+}
+
+#githubMonitor .github-monitor button:not(.github-commits-close):focus-visible {
+  outline: 2px solid #9bd0ff;
+  outline-offset: 3px;
+}
+
+#githubMonitor .github-monitor button:disabled {
+  filter: grayscale(.35);
+  box-shadow: none;
+}
+
+#githubMonitor #githubRefresh {
+  min-height: 52px;
+  border-color: #69c4ff;
+  background: linear-gradient(110deg, #247fc1 0%, #15518a 55%, #12365f 100%);
+  box-shadow: 0 5px 16px rgba(24, 111, 184, .25), inset 0 1px rgba(255, 255, 255, .13);
+}
+
+#githubMonitor .github-token-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+#githubMonitor .github-token-actions button {
+  flex: 1 1 145px;
+  min-width: 0;
+  margin: 0;
+}
+
+#githubMonitor .github-monitor-item button {
+  min-height: 40px;
+  margin-top: 5px;
+  padding: 9px 12px;
+}
+
+#githubMonitor .github-commits-dialog .github-commits-close {
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+  color: #eaf4ff;
+  background: linear-gradient(145deg, #183b60, #0d223a);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+#githubMonitor #githubRefresh::before,
+#githubMonitor #githubOpenCommits::before,
+#githubMonitor #githubOpenRuns::before,
+#githubMonitor #githubSaveToken::before,
+#githubMonitor #githubFilesOpen::before,
+#githubMonitor #githubFilesGo::before,
+#githubMonitor #githubFilesUp::before,
+#githubMonitor #githubUploadReview::before,
+#githubMonitor #githubUploadSend::before,
+#githubMonitor #githubUploadClear::before,
+#githubMonitor #githubSecureSave::before,
+#githubMonitor #githubSecureRemove::before,
+#githubMonitor #githubRemoveToken::before {
+  display: inline-block;
+  margin-right: 8px;
+  font-size: 14px;
+  line-height: 1;
+  vertical-align: -1px;
+}
+
+#githubMonitor #githubRefresh::before { content: "↻"; font-size: 17px; }
+#githubMonitor #githubOpenCommits::before { content: "⑂"; }
+#githubMonitor #githubOpenRuns::before { content: "◷"; }
+#githubMonitor #githubSaveToken::before { content: "🔑"; }
+#githubMonitor #githubFilesOpen::before { content: "⌕"; }
+#githubMonitor #githubFilesGo::before { content: "↪"; }
+#githubMonitor #githubFilesUp::before { content: "↑"; }
+#githubMonitor #githubUploadReview::before { content: "✓"; }
+#githubMonitor #githubUploadSend::before { content: "↑"; }
+#githubMonitor #githubUploadClear::before { content: "×"; }
+#githubMonitor #githubSecureSave::before { content: "♙"; }
+#githubMonitor #githubSecureRemove::before,
+#githubMonitor #githubRemoveToken::before { content: "⊖"; }
+
+@media (hover: hover) {
+  #githubMonitor .github-monitor button:not(:disabled):not(.github-commits-close):hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+    box-shadow: 0 7px 16px rgba(0, 0, 0, .27);
+  }
+}
+
+@media (max-width: 380px) {
+  #githubMonitor .github-token-actions {
+    gap: 7px;
+  }
+  #githubMonitor .github-token-actions button {
+    flex-basis: 100%;
+  }
+}
