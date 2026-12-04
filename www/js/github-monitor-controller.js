@@ -128,6 +128,10 @@ Object.assign(window.AUTO.githubMonitor, {
     });
     if (tokenRemoveButton) tokenRemoveButton.addEventListener("click", () => this.removeToken());
     if (branch) branch.addEventListener("change", () => this.selectBranch());
+    const commitSearch = this.element("githubCommitSearch");
+    const loadMoreCommits = this.element("githubCommitsLoadMore");
+    if (commitSearch) commitSearch.addEventListener("input", () => this.filterCommits());
+    if (loadMoreCommits) loadMoreCommits.addEventListener("click", () => this.loadMoreCommits());
     if (button) button.addEventListener("click", () => this.refresh());
     if (openButton) openButton.addEventListener("click", () => this.openCommits());
     if (closeButton) closeButton.addEventListener("click", () => this.closeModal("githubCommitsModal"));
