@@ -551,3 +551,85 @@ body.github-modal-open{overflow:hidden}
     width: 100%;
   }
 }
+
+
+/* GitHub: painel compacto de estatísticas da conta */
+#githubMonitor .github-stats-panel {
+  margin: 15px 0 18px;
+  padding: 15px;
+  border: 1px solid rgba(226, 184, 107, .3);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(226, 184, 107, .09), transparent 55%),
+    linear-gradient(145deg, #10243a 0%, #081624 100%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18), inset 0 1px rgba(255,255,255,.04);
+}
+#githubMonitor .github-stats-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+#githubMonitor .github-stats-heading h4 {
+  margin: 0;
+  color: #f4d69e;
+  font-size: 14px;
+  font-weight: 850;
+}
+#githubMonitor .github-stats-heading p {
+  margin: 4px 0 0;
+  color: #9fb2c6;
+  font-size: 10px;
+}
+#githubMonitor .github-stats-indicator {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
+  border: 1px solid rgba(226,184,107,.34);
+  border-radius: 10px;
+  color: #f0c879;
+  background: rgba(226,184,107,.08);
+  font-size: 11px;
+  font-weight: 900;
+}
+#githubMonitor .github-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#githubMonitor .github-stat-card {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(130,169,207,.2);
+  border-radius: 10px;
+  background: rgba(3,12,23,.58);
+}
+#githubMonitor .github-stat-card span {
+  color: #aebfd0;
+  font-size: 10px;
+  line-height: 1.35;
+}
+#githubMonitor .github-stat-card strong {
+  color: #f5f8fc;
+  font-size: 23px;
+  line-height: 1.1;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#githubMonitor .github-stats-note {
+  margin: 11px 0 0;
+  color: #9fb2c6;
+  font-size: 10px;
+  line-height: 1.5;
+}
+@media (max-width: 340px) {
+  #githubMonitor .github-stats-grid { gap: 7px; }
+  #githubMonitor .github-stat-card { padding: 10px; }
+  #githubMonitor .github-stat-card strong { font-size: 20px; }
+}
