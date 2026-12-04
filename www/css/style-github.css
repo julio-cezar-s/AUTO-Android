@@ -682,3 +682,44 @@ body.github-modal-open{overflow:hidden}
   font-weight: 800;
   text-decoration: none;
 }
+
+
+/* GitHub: pesquisa e filtros compactos de repositórios */
+#githubMonitor .github-repository-filters {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 14px;
+  padding: 13px;
+  border: 1px solid rgba(130,169,207,.24);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(13,32,52,.92), rgba(5,16,29,.94));
+}
+#githubMonitor .github-repository-filters .github-monitor-label {
+  margin: 2px 0 6px;
+}
+#githubMonitor .github-repository-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 8px;
+}
+#githubMonitor .github-repository-filter-grid > div:last-child {
+  grid-column: 1 / -1;
+}
+#githubMonitor .github-repository-filter-count {
+  margin: 0;
+  color: #aebfd0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+#githubMonitor #githubRepositoryFiltersClear {
+  min-height: 42px;
+  margin: 0;
+}
+@media (max-width: 360px) {
+  #githubMonitor .github-repository-filter-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+  #githubMonitor .github-repository-filter-grid > div:last-child {
+    grid-column: auto;
+  }
+}
