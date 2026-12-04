@@ -792,3 +792,10 @@ body.github-modal-open{overflow:hidden}
 .github-diff-row.added{background:rgba(35,145,88,.18);color:#a8f0c4}
 .github-diff-row.removed{background:rgba(190,65,65,.18);color:#ffb3b3}
 .github-diff-row.same{color:#b9c5d4}
+
+
+/* Explorador de arquivos GitHub */
+.github-files-count{margin:6px 0;color:#aebdd0;font-size:11px}
+.github-file-entry{gap:6px}
+.github-file-entry strong{overflow-wrap:anywhere}
+.github-file-entry a{display:inline-block;width:fit-content;font-size:11px}

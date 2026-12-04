@@ -63,12 +63,18 @@
       <summary>📁 Explorar arquivos do repositório</summary>
       <p class="github-monitor-note">Navegue pelas pastas da branch selecionada. O envio de arquivos fica disponível na seção abaixo e exige confirmação biométrica.</p>
       <button type="button" id="githubFilesOpen" class="btn-blue">ABRIR EXPLORADOR</button>
+      <label class="github-monitor-label" for="githubFilesBranch">Branch para explorar</label>
+      <select id="githubFilesBranch" class="github-monitor-input" disabled><option value="">Abra o explorador para carregar branches</option></select>
       <label class="github-monitor-label" for="githubFilesPath">Caminho da pasta</label>
       <input id="githubFilesPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Raiz do repositório">
       <div class="github-token-actions">
         <button type="button" id="githubFilesGo" class="btn-blue">IR PARA PASTA</button>
         <button type="button" id="githubFilesUp" class="btn-blue" disabled>VOLTAR</button>
+        <button type="button" id="githubFilesRefresh" class="btn-blue">ATUALIZAR</button>
       </div>
+      <label class="github-monitor-label" for="githubFilesSearch">Pesquisar nesta pasta</label>
+      <input id="githubFilesSearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Nome do arquivo ou pasta">
+      <p id="githubFilesCount" class="github-files-count" aria-live="polite">Nenhum item carregado.</p>
       <p id="githubFilesStatus" class="result" aria-live="polite">O explorador consulta os arquivos somente quando você abrir.</p>
       <div id="githubFilesList" class="github-monitor-list">Nenhuma pasta carregada.</div>
     </details>
