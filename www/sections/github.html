@@ -118,7 +118,10 @@
           <option value="">Abra para carregar as branches</option>
         </select>
         <p id="githubCommitsStatus" class="result">As branches serão consultadas somente quando você abrir esta janela.</p>
+        <label class="github-monitor-label" for="githubCommitSearch">Pesquisar no histórico carregado</label>
+        <input id="githubCommitSearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Mensagem, autor ou SHA">
         <div id="githubCommits" class="github-monitor-list">Selecione uma branch para ver os commits.</div>
+        <button type="button" id="githubCommitsLoadMore" class="btn-blue" hidden>CARREGAR MAIS COMMITS</button>
       </section>
     </div>
     <p id="githubMonitorStatus" class="result" aria-live="polite">Aguardando consulta.</p>
