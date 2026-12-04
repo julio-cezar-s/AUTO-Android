@@ -4,7 +4,8 @@ window.AUTO.cloudflare = {
   initialized: false,
   unlocked: false,
   accounts: [],
-  resourceCache: { workers: {}, pages: {} },
+  resourceCache: { workers: {}, pages: {}, zones: {} },
+  zoneView: null,
   overviewUpdatedAt: null,
   historyKey: "auto.cloudflare.diagnostics.v1",
   plugin() { return window.AUTO.nativePlugins?.AutoCloudflare; },
@@ -203,6 +204,7 @@ window.AUTO.cloudflare = {
       cloudflareOverviewAccounts: this.accounts.length ? String(this.accounts.length) : "—",
       cloudflareOverviewWorkers: String(workers),
       cloudflareOverviewPages: String(pages),
+      cloudflareOverviewZones: String(Object.values(this.resourceCache.zones).reduce((total, items) => total + items.length, 0)),
       cloudflareOverviewUpdated: this.overviewUpdatedAt
         ? "Última atualização: " + new Date(this.overviewUpdatedAt).toLocaleString()
         : "Aguardando primeira consulta de recursos"
@@ -214,7 +216,7 @@ window.AUTO.cloudflare = {
   },
   renderAccounts(accounts) {
     this.accounts = Array.isArray(accounts) ? accounts : [];
-    this.resourceCache = { workers: {}, pages: {} };
+    this.resourceCache = { workers: {}, pages: {}, zones: {} };
     this.overviewUpdatedAt = new Date().toISOString();
     const count = this.el("cloudflareAccountCount");
     const list = this.el("cloudflareAccounts");
@@ -236,7 +238,8 @@ window.AUTO.cloudflare = {
       actions.className = "cloudflare-account-actions";
       [
         ["workers", "CONSULTAR WORKERS"],
-        ["pages", "CONSULTAR PAGES"]
+        ["pages", "CONSULTAR PAGES"],
+        ["zones", "CONSULTAR DOMÍNIOS / ZONAS"]
       ].forEach(([resource, label]) => {
         const button = document.createElement("button");
         button.type = "button";
@@ -252,6 +255,131 @@ window.AUTO.cloudflare = {
     });
     list.hidden = accounts.length === 0;
     this.renderOverview();
+  },
+  async loadZones(accountId, page = 1, search = "", status = "") {
+    const account = this.accounts.find(item => String(item.id || "") === String(accountId));
+    if (!account) return;
+    const container = this.el("cloudflareZones");
+    if (!container) return;
+    this.zoneView = { accountId: String(accountId), accountName: account.name || "Conta Cloudflare", page, search, status, totalPages: 1 };
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Consultando domínios e zonas…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const params = ["account.id=" + encodeURIComponent(String(accountId)), "page=" + page, "per_page=50", "order=name", "direction=asc"];
+      if (search) params.push("name=" + encodeURIComponent(search));
+      if (status) params.push("status=" + encodeURIComponent(status));
+      const response = await this.apiRequest("/zones?" + params.join("&"), token);
+      if (!Array.isArray(response.data.result)) throw new Error("A Cloudflare retornou uma lista de zonas em formato inesperado.");
+      const info = response.data.result_info || {};
+      this.zoneView.totalPages = Math.max(1, Number(info.total_pages || 1));
+      this.resourceCache.zones[String(accountId)] = response.data.result;
+      this.overviewUpdatedAt = new Date().toISOString();
+      this.renderOverview();
+      this.renderZones(response.data.result, info);
+      this.status(response.data.result.length + " domínio(s)/zona(s) encontrados na página " + page + " de " + this.zoneView.totalPages + ".");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.status === 403
+        ? "Sem permissão para listar domínios e zonas. No API Token, habilite Zone → Zone → Read (Zone Zone Read) no escopo das zonas desejadas."
+        : (error?.message || "Não foi possível consultar domínios e zonas.");
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderZones(items, info = {}) {
+    const container = this.el("cloudflareZones");
+    const state = this.zoneView;
+    if (!container || !state) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Domínios e zonas • " + state.accountName;
+    container.appendChild(heading);
+    const note = document.createElement("p");
+    note.className = "github-monitor-note";
+    note.textContent = "Consulta somente leitura. Exibindo até 50 zonas por página.";
+    container.appendChild(note);
+
+    const filters = document.createElement("div");
+    filters.className = "cloudflare-zone-filters";
+    const search = document.createElement("input");
+    search.id = "cloudflareZoneSearch";
+    search.type = "search";
+    search.value = state.search;
+    search.placeholder = "Pesquisar domínio";
+    search.setAttribute("aria-label", "Pesquisar domínio");
+    const status = document.createElement("select");
+    status.id = "cloudflareZoneStatus";
+    status.setAttribute("aria-label", "Filtrar por status");
+    [["", "Todos os status"], ["active", "Ativo"], ["pending", "Pendente"], ["initializing", "Inicializando"], ["moved", "Movido"]].forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      option.selected = value === state.status;
+      status.appendChild(option);
+    });
+    const apply = document.createElement("button");
+    apply.type = "button";
+    apply.className = "btn-blue";
+    apply.dataset.cloudflareZoneAction = "apply";
+    apply.textContent = "FILTRAR";
+    filters.append(search, status, apply);
+    container.appendChild(filters);
+
+    const pagination = document.createElement("div");
+    pagination.className = "cloudflare-zone-pagination";
+    const previous = document.createElement("button");
+    previous.type = "button";
+    previous.className = "btn-blue";
+    previous.dataset.cloudflareZoneAction = "previous";
+    previous.textContent = "ANTERIOR";
+    previous.disabled = state.page <= 1;
+    const pageLabel = document.createElement("span");
+    pageLabel.textContent = "Página " + state.page + " de " + state.totalPages + (Number.isFinite(Number(info.total_count)) ? " • " + info.total_count + " zonas" : "");
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "btn-blue";
+    next.dataset.cloudflareZoneAction = "next";
+    next.textContent = "PRÓXIMA";
+    next.disabled = state.page >= state.totalPages;
+    pagination.append(previous, pageLabel, next);
+    container.appendChild(pagination);
+
+    if (!items.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Nenhum domínio ou zona corresponde aos filtros.";
+      container.appendChild(empty);
+      return;
+    }
+    items.forEach(zone => {
+      const card = document.createElement("article");
+      card.className = "cloudflare-account cloudflare-zone-card";
+      const name = document.createElement("strong");
+      name.textContent = zone.name || "Domínio sem nome";
+      const details = document.createElement("span");
+      const statusLabels = { active: "Ativo", pending: "Pendente", initializing: "Inicializando", moved: "Movido" };
+      details.textContent = "Status: " + (statusLabels[zone.status] || zone.status || "Não informado") +
+        " • Tipo: " + (zone.type || "Não informado") +
+        " • Plano: " + (zone.plan?.name || zone.plan?.legacy_id || "Não informado");
+      const account = document.createElement("span");
+      account.textContent = "Conta: " + (zone.account?.name || state.accountName) + (zone.paused ? " • Zona pausada" : "");
+      card.append(name, details, account);
+      if (Array.isArray(zone.name_servers) && zone.name_servers.length) {
+        const nameservers = document.createElement("span");
+        nameservers.textContent = "Nameservers: " + zone.name_servers.join(", ");
+        card.appendChild(nameservers);
+      }
+      if (zone.activated_on) {
+        const activated = document.createElement("span");
+        activated.textContent = "Ativado em: " + new Date(zone.activated_on).toLocaleString();
+        card.appendChild(activated);
+      }
+      container.appendChild(card);
+    });
   },
   async loadResources(accountId, resource) {
     const account = this.accounts.find(item => String(item.id || "") === String(accountId));
@@ -372,10 +500,23 @@ window.AUTO.cloudflare = {
     this.el("cloudflareDiagnose")?.addEventListener("click", () => this.diagnose());
     this.el("cloudflareSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("cloudflareRemoveToken")?.addEventListener("click", () => this.removeToken());
+    this.el("cloudflareZones")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-cloudflare-zone-action]");
+      if (!button || !this.zoneView) return;
+      const state = this.zoneView;
+      if (button.dataset.cloudflareZoneAction === "apply") {
+        this.loadZones(state.accountId, 1, this.el("cloudflareZoneSearch")?.value?.trim() || "", this.el("cloudflareZoneStatus")?.value || "");
+      } else if (button.dataset.cloudflareZoneAction === "previous" && state.page > 1) {
+        this.loadZones(state.accountId, state.page - 1, state.search, state.status);
+      } else if (button.dataset.cloudflareZoneAction === "next" && state.page < state.totalPages) {
+        this.loadZones(state.accountId, state.page + 1, state.search, state.status);
+      }
+    });
     this.el("cloudflareAccounts")?.addEventListener("click", event => {
       const button = event.target.closest("[data-cloudflare-resource]");
       if (!button || button.disabled) return;
-      this.loadResources(button.dataset.accountId, button.dataset.cloudflareResource);
+      if (button.dataset.cloudflareResource === "zones") this.loadZones(button.dataset.accountId);
+      else this.loadResources(button.dataset.accountId, button.dataset.cloudflareResource);
     });
     const settings = this.el("cloudflareSettings");
     settings?.addEventListener("click", async event => {
