@@ -157,6 +157,15 @@
     <button type="button" id="supabaseExplorerSecurityAudit" class="btn-blue" disabled>AUDITAR SEGURANÇA DO ESQUEMA</button>
     <p id="supabaseExplorerSecurityAuditStatus" class="result" aria-live="polite">Carregue os esquemas e selecione um para iniciar a auditoria.</p>
     <div id="supabaseExplorerSecurityAuditResults" class="github-monitor-list">O resultado completo aparecerá após sua confirmação.</div>
+    <p class="github-monitor-label">Comparador de estrutura de tabelas</p>
+    <p class="github-monitor-note">Compare duas tabelas do mesmo esquema e projeto. O AUTO verifica colunas, tipos, nulabilidade, valores padrão, chaves/restrições, índices e políticas RLS. Somente metadados; nenhuma alteração é aplicada.</p>
+    <label class="github-monitor-label" for="supabaseCompareTableA">Tabela de referência</label>
+    <select id="supabaseCompareTableA" class="github-monitor-input" disabled><option value="">Carregue um esquema primeiro...</option></select>
+    <label class="github-monitor-label" for="supabaseCompareTableB">Tabela para comparar</label>
+    <select id="supabaseCompareTableB" class="github-monitor-input" disabled><option value="">Carregue um esquema primeiro...</option></select>
+    <button type="button" id="supabaseCompareStructures" class="btn-blue" disabled>COMPARAR ESTRUTURAS</button>
+    <p id="supabaseCompareStatus" class="result" aria-live="polite">Selecione um esquema e duas tabelas diferentes.</p>
+    <div id="supabaseCompareResults" class="github-monitor-list">As diferenças serão exibidas aqui após a comparação.</div>
     <p class="github-monitor-label">Segurança da tabela (RLS)</p>
     <button type="button" id="supabaseExplorerRls" class="btn-blue" disabled>VER STATUS E POLÍTICAS RLS</button>
     <p id="supabaseExplorerRlsStatus" class="result" aria-live="polite">Selecione uma tabela e solicite a verificação de RLS.</p>

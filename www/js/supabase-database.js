@@ -323,6 +323,15 @@ window.AUTO.supabaseDatabase = {
       const tables = this.explorerRows(data).map(row => String(row.table_name || "")).filter(Boolean);
       this.explorerState.tables = tables;
       this.fillExplorerSelect("supabaseExplorerTable", tables, tables.length ? "Selecione uma tabela..." : "Nenhuma tabela encontrada");
+      this.fillExplorerSelect("supabaseCompareTableA", tables, tables.length ? "Escolha a tabela A..." : "Nenhuma tabela encontrada");
+      this.fillExplorerSelect("supabaseCompareTableB", tables, tables.length ? "Escolha a tabela B..." : "Nenhuma tabela encontrada");
+      const compareA = this.el("supabaseCompareTableA");
+      const compareB = this.el("supabaseCompareTableB");
+      if (compareA) compareA.disabled = !tables.length;
+      if (compareB) compareB.disabled = !tables.length;
+      const compareStatus = this.el("supabaseCompareStatus");
+      if (compareStatus) compareStatus.textContent = tables.length ? "Escolha duas tabelas diferentes para comparar." : "Nenhuma tabela disponível neste esquema.";
+      this.el("supabaseCompareResults")?.replaceChildren();
       this.explorerStatus(tables.length + " tabela(s) encontrada(s) no esquema " + schema + ".");
     } catch (error) {
       this.explorerStatus(error?.message || "Não foi possível carregar as tabelas.");
@@ -340,6 +349,10 @@ window.AUTO.supabaseDatabase = {
     });
     const securityAuditButton = this.el("supabaseExplorerSecurityAudit");
     if (securityAuditButton) securityAuditButton.disabled = !this.explorerState.schemas.includes(this.explorerState.schema) || this.explorerState.busy;
+    const compareA = String(this.el("supabaseCompareTableA")?.value || "");
+    const compareB = String(this.el("supabaseCompareTableB")?.value || "");
+    const compareButton = this.el("supabaseCompareStructures");
+    if (compareButton) compareButton.disabled = this.explorerState.busy || !this.explorerState.schemas.includes(this.explorerState.schema) || !this.explorerState.tables.includes(compareA) || !this.explorerState.tables.includes(compareB) || compareA === compareB;
     const filterSelect = this.el("supabaseExplorerFilterColumn");
     const searchButton = this.el("supabaseExplorerSearch");
     if (searchButton) searchButton.disabled = !valid || this.explorerState.busy || !this.explorerState.columns.includes(String(filterSelect?.value || ""));
@@ -775,6 +788,125 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     }
   },
+  async loadComparisonTableMetadata(schema, table) {
+    const parameters = [schema, table];
+    const queries = [
+      [
+        "SELECT column_name, ordinal_position, data_type, udt_name, is_nullable, column_default, character_maximum_length, numeric_precision, numeric_scale FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position LIMIT 300",
+        "columns"
+      ],
+      [
+        "SELECT tc.constraint_name, tc.constraint_type, kcu.column_name, kcu.ordinal_position, kcu.position_in_unique_constraint, kcu.position_in_unique_constraint AS referenced_position, kcu.position_in_unique_constraint, ccu.table_schema AS referenced_table_schema, ccu.table_name AS referenced_table_name, ccu.column_name AS referenced_column_name FROM information_schema.table_constraints tc LEFT JOIN information_schema.key_column_usage kcu ON kcu.constraint_catalog = tc.constraint_catalog AND kcu.constraint_schema = tc.constraint_schema AND kcu.constraint_name = tc.constraint_name AND kcu.table_schema = tc.table_schema AND kcu.table_name = tc.table_name LEFT JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_catalog = tc.constraint_catalog AND ccu.constraint_schema = tc.constraint_schema AND ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema AND ccu.table_name = tc.table_name WHERE tc.table_schema = $1 AND tc.table_name = $2 ORDER BY tc.constraint_name, kcu.ordinal_position LIMIT 500",
+        "constraints"
+      ],
+      [
+        "SELECT indexname, indexdef FROM pg_catalog.pg_indexes WHERE schemaname = $1 AND tablename = $2 ORDER BY indexname LIMIT 200",
+        "indexes"
+      ],
+      [
+        "SELECT policyname, permissive, roles, cmd, qual, with_check FROM pg_catalog.pg_policies WHERE schemaname = $1 AND tablename = $2 ORDER BY policyname LIMIT 200",
+        "policies"
+      ]
+    ];
+    const results = await Promise.all(queries.map(([query]) => this.requestReadOnly(this.selectedProjectRef(), query, parameters)));
+    const metadata = {};
+    queries.forEach(([, key], index) => { metadata[key] = this.explorerRows(results[index]); });
+    return metadata;
+  },
+  compareMetadataRows(leftRows, rightRows, keyFields, valueFields) {
+    const keyOf = row => keyFields.map(key => String(row?.[key] ?? "")).join("|");
+    const left = new Map(leftRows.map(row => [keyOf(row), row]));
+    const right = new Map(rightRows.map(row => [keyOf(row), row]));
+    const changes = [];
+    for (const [key, row] of left) {
+      if (!right.has(key)) changes.push({ status: "REMOVIDO NA TABELA B", name: key, left: row, right: null, type: "removed" });
+      else {
+        const other = right.get(key);
+        const changed = valueFields.some(field => JSON.stringify(row?.[field] ?? null) !== JSON.stringify(other?.[field] ?? null));
+        if (changed) changes.push({ status: "DIFERENTE", name: key, left: row, right: other, type: "changed" });
+      }
+    }
+    for (const [key, row] of right) {
+      if (!left.has(key)) changes.push({ status: "NOVO NA TABELA B", name: key, left: null, right: row, type: "added" });
+    }
+    return changes;
+  },
+  renderStructureComparison(tableA, tableB, metadataA, metadataB) {
+    const host = this.el("supabaseCompareResults");
+    if (!host) return;
+    host.replaceChildren();
+    const categories = [
+      { key: "columns", title: "Colunas", keys: ["column_name"], values: ["ordinal_position", "data_type", "udt_name", "is_nullable", "column_default", "character_maximum_length", "numeric_precision", "numeric_scale"] },
+      { key: "constraints", title: "Chaves e restrições", keys: ["constraint_name", "column_name"], values: ["constraint_type", "ordinal_position", "referenced_table_schema", "referenced_table_name", "referenced_column_name"] },
+      { key: "indexes", title: "Índices", keys: ["indexname"], values: ["indexdef"] },
+      { key: "policies", title: "Políticas RLS", keys: ["policyname"], values: ["permissive", "roles", "cmd", "qual", "with_check"] }
+    ];
+    let total = 0;
+    categories.forEach(category => {
+      const changes = this.compareMetadataRows(metadataA[category.key] || [], metadataB[category.key] || [], category.keys, category.values);
+      total += changes.length;
+      const section = document.createElement("section");
+      section.className = "supabase-compare-category";
+      const title = document.createElement("h4");
+      title.textContent = category.title;
+      const summary = document.createElement("p");
+      summary.textContent = changes.length ? changes.length + " diferença(s) encontrada(s)." : "Sem diferenças detectadas.";
+      section.append(title, summary);
+      if (changes.length) {
+        const list = document.createElement("ul");
+        list.className = "supabase-compare-list";
+        changes.forEach(change => {
+          const item = document.createElement("li");
+          item.className = "supabase-compare-" + change.type;
+          const leftText = change.left ? JSON.stringify(change.left) : "ausente";
+          const rightText = change.right ? JSON.stringify(change.right) : "ausente";
+          item.textContent = change.status + " • " + change.name + "\nA: " + leftText + "\nB: " + rightText;
+          list.appendChild(item);
+        });
+        section.appendChild(list);
+      }
+      host.appendChild(section);
+    });
+    const summary = document.createElement("p");
+    summary.className = "result";
+    summary.textContent = total ? "Comparação concluída: " + total + " diferença(s) entre " + tableA + " e " + tableB + "." : "Comparação concluída: nenhuma diferença detectada entre " + tableA + " e " + tableB + ".";
+    host.prepend(summary);
+  },
+  async compareStructures() {
+    const state = this.explorerState;
+    const schema = state.schema;
+    const tableA = String(this.el("supabaseCompareTableA")?.value || "");
+    const tableB = String(this.el("supabaseCompareTableB")?.value || "");
+    const status = this.el("supabaseCompareStatus");
+    const host = this.el("supabaseCompareResults");
+    if (state.busy) return;
+    if (!state.schemas.includes(schema) || !state.tables.includes(tableA) || !state.tables.includes(tableB)) {
+      if (status) status.textContent = "Selecione duas tabelas válidas do esquema carregado.";
+      return;
+    }
+    if (tableA === tableB) {
+      if (status) status.textContent = "Escolha duas tabelas diferentes para comparar.";
+      return;
+    }
+    state.busy = true;
+    this.setExplorerActionState();
+    if (host) host.textContent = "Consultando metadados das duas tabelas...";
+    if (status) status.textContent = "Comparando colunas, restrições, índices e políticas RLS...";
+    try {
+      const [metadataA, metadataB] = await Promise.all([
+        this.loadComparisonTableMetadata(schema, tableA),
+        this.loadComparisonTableMetadata(schema, tableB)
+      ]);
+      this.renderStructureComparison(tableA, tableB, metadataA, metadataB);
+      if (status) status.textContent = "Comparação concluída. Foram consultados apenas metadados; nenhuma estrutura foi alterada.";
+    } catch (error) {
+      if (status) status.textContent = error?.message || "Não foi possível comparar as estruturas.";
+      if (host) host.textContent = error?.message || "Falha na comparação.";
+    } finally {
+      state.busy = false;
+      this.setExplorerActionState();
+    }
+  },
   async inspectExplorerRls() {
     const state = this.explorerState;
     const { schema, table } = state;
@@ -1097,6 +1229,9 @@ window.AUTO.supabaseDatabase = {
       this.setExplorerActionState();
     });
     this.el("supabaseExplorerSecurityAudit")?.addEventListener("click", () => this.auditSchemaSecurity());
+    this.el("supabaseCompareTableA")?.addEventListener("change", () => this.setExplorerActionState());
+    this.el("supabaseCompareTableB")?.addEventListener("change", () => this.setExplorerActionState());
+    this.el("supabaseCompareStructures")?.addEventListener("click", () => this.compareStructures());
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
     this.el("supabaseExplorerLoadColumns")?.addEventListener("click", () => this.loadExplorerColumns());
     this.el("supabaseExplorerSearch")?.addEventListener("click", () => this.searchExplorerRecords());

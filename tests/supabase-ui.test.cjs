@@ -188,3 +188,23 @@ test("monitoramento consulta logs oficiais sob demanda e em modo somente leitura
   assert.match(projects, /supabaseMonitorRefresh.*addEventListener/);
   assert.match(css, /supabaseMonitorResults table/);
 });
+
+ 
+test("comparador compara metadados de duas tabelas sem executar alterações", () => {
+  for (const id of ["supabaseCompareTableA", "supabaseCompareTableB", "supabaseCompareStructures", "supabaseCompareStatus", "supabaseCompareResults"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /duas tabelas do mesmo esquema e projeto/);
+  const database = read("www/js/supabase-database.js");
+  const method = database.slice(database.indexOf("  async loadComparisonTableMetadata("), database.indexOf("  async inspectExplorerRls()"));
+  assert.match(method, /information_schema\.columns/);
+  assert.match(method, /information_schema\.table_constraints/);
+  assert.match(method, /pg_catalog\.pg_indexes/);
+  assert.match(method, /pg_catalog\.pg_policies/);
+  assert.match(method, /Promise\.all/);
+  assert.match(method, /compareMetadataRows/);
+  assert.match(method, /textContent/);
+  assert.doesNotMatch(method, /\.post\(|\.put\(|\.delete\(|INSERT INTO|UPDATE\s+\w+|ALTER TABLE|DROP TABLE|CREATE TABLE/i);
+  assert.match(database, /supabaseCompareStructures.*addEventListener/);
+  assert.match(css, /supabase-compare-category/);
+});
