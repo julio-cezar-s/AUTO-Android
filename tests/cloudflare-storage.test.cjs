@@ -48,6 +48,11 @@ test("consulta Workers e Pages usa somente endpoints GET e exige ação explíci
   assert.match(source, /CONSULTAR PAGES/);
   assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
   assert.match(html, /id="cloudflareResources"/);
+  assert.match(html, /id="cloudflareOverviewAccounts"/);
+  assert.match(html, /id="cloudflareOverviewWorkers"/);
+  assert.match(html, /id="cloudflareOverviewPages"/);
+  assert.match(source, /renderOverview\(\)/);
+  assert.match(source, /resourceCache/);
   assert.match(html, /Workers Scripts Read/);
   assert.match(html, /Pages Read/);
 });
