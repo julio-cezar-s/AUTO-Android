@@ -335,3 +335,129 @@ body.github-modal-open{overflow:hidden}
   #githubMonitor .github-collapsible { padding-left: 11px; padding-right: 11px; }
   #githubMonitor .github-collapsible summary { min-height: 58px; font-size: 12px; }
 }
+
+/* GitHub: acabamento visual refinado dos painéis expansíveis */
+#githubMonitor .github-collapsible {
+  border-color: rgba(130, 169, 207, .25);
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(50, 111, 164, .13), transparent 62%),
+    linear-gradient(150deg, #10243a 0%, #091827 58%, #071321 100%);
+}
+#githubMonitor .github-collapsible::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin: 0 0 -3px 1px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, #e2b86b, rgba(226, 184, 107, .12));
+  opacity: .72;
+}
+#githubMonitor .github-collapsible summary {
+  min-height: 66px;
+  padding-left: 5px;
+  color: #f5f8fc;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .22);
+}
+#githubMonitor .github-collapsible summary::after {
+  right: 1px;
+  width: 27px;
+  height: 27px;
+  border-color: rgba(226, 184, 107, .38);
+  background: linear-gradient(145deg, rgba(226, 184, 107, .15), rgba(226, 184, 107, .045));
+  box-shadow: inset 0 1px rgba(255,255,255,.07);
+}
+#githubMonitor .github-collapsible[open] {
+  border-color: rgba(226, 184, 107, .58);
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(226, 184, 107, .09), transparent 58%),
+    linear-gradient(150deg, #122943 0%, #0a1b2d 58%, #071321 100%);
+  box-shadow: 0 9px 24px rgba(0, 0, 0, .25), 0 0 0 1px rgba(226, 184, 107, .06), inset 0 1px rgba(255,255,255,.055);
+}
+#githubMonitor .github-collapsible[open] summary {
+  border-bottom-color: rgba(226, 184, 107, .22);
+}
+#githubMonitor .github-collapsible > p.github-monitor-note {
+  margin: 9px 0 13px;
+  padding: 10px 11px;
+  border: 1px solid rgba(226, 184, 107, .2);
+  border-left: 3px solid rgba(226, 184, 107, .72);
+  border-radius: 8px;
+  background: rgba(226, 184, 107, .055);
+  color: #d7c49e !important;
+  font-size: 10px !important;
+  line-height: 1.6;
+}
+#githubMonitor .github-collapsible .github-monitor-list {
+  gap: 8px;
+}
+#githubMonitor .github-collapsible .github-monitor-item {
+  padding: 12px;
+  border-color: rgba(130, 169, 207, .22);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(15, 35, 56, .92), rgba(5, 16, 29, .94));
+}
+#githubMonitor .github-collapsible .github-monitor-item strong {
+  color: #f1f6fc;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#githubMonitor .github-collapsible .github-monitor-item span {
+  line-height: 1.5;
+}
+#githubMonitor .github-collapsible .github-repo-summary {
+  gap: 9px;
+  padding: 15px;
+  border-color: rgba(226, 184, 107, .23);
+  background: linear-gradient(145deg, rgba(4, 15, 27, .86), rgba(10, 27, 44, .76));
+}
+#githubMonitor .github-collapsible .github-repo-summary strong {
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(226, 184, 107, .2);
+  color: #f4d69e;
+  font-size: 15px;
+}
+#githubMonitor .github-collapsible .github-repo-summary span {
+  overflow-wrap: anywhere;
+}
+#githubMonitor .github-collapsible .github-token-actions button {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .2), inset 0 1px rgba(255,255,255,.08);
+}
+#githubMonitor .github-collapsible .github-monitor-input {
+  min-height: 49px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .18);
+}
+#githubMonitor .github-collapsible .github-monitor-input::placeholder {
+  color: #73869b;
+  opacity: 1;
+}
+#githubMonitor .github-collapsible .result {
+  color: #c0cede;
+  font-size: 11px;
+  line-height: 1.55;
+}
+@media (hover: hover) {
+  #githubMonitor .github-collapsible:not([open]):hover {
+    transform: translateY(-1px);
+    border-color: rgba(226, 184, 107, .42);
+    background:
+      radial-gradient(ellipse at 0% 0%, rgba(226, 184, 107, .075), transparent 62%),
+      linear-gradient(150deg, #112840 0%, #091827 58%, #071321 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #githubMonitor .github-collapsible,
+  #githubMonitor .github-collapsible summary::after {
+    transition: none;
+  }
+}
+@media (max-width: 380px) {
+  #githubMonitor .github-collapsible summary {
+    min-height: 62px;
+    padding-right: 34px;
+  }
+  #githubMonitor .github-collapsible > p.github-monitor-note {
+    padding: 9px;
+  }
+}
+
