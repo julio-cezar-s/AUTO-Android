@@ -77,3 +77,20 @@ test("gerenciador de domínios e zonas consulta somente leitura, por conta e com
   assert.match(source, /CONSULTAR DOMÍNIOS \/ ZONAS/);
   assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
 });
+
+
+test("explorador DNS consulta registros somente leitura por zona, com filtros e paginação", () => {
+  assert.match(source, /async loadDnsRecords\(/);
+  assert.match(source, /\/dns_records\?/);
+  assert.match(source, /per_page=50/);
+  assert.match(source, /name\.contains=/);
+  assert.match(source, /cloudflareDnsType/);
+  assert.match(source, /cloudflareDnsProxied/);
+  assert.match(source, /cloudflareDnsAction/);
+  assert.match(source, /CONSULTAR REGISTROS DNS/);
+  assert.match(source, /DNS Read/);
+  assert.match(source, /renderDnsRecords\(/);
+  assert.match(html, /id="cloudflareDns"/);
+  assert.match(html, /Zone → DNS → Read/);
+  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+});
