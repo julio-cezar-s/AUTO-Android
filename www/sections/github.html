@@ -114,7 +114,22 @@
 
       </div>
     </details>
-    <div id="githubFileCompareModal" class="github-commits-modal" hidden aria-hidden="true">
+<div id="githubEditorModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-editor></div>
+      <section class="github-commits-dialog github-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="githubEditorTitle">
+        <div class="github-commits-header"><h3 id="githubEditorTitle">Editor de arquivos</h3><button type="button" id="githubEditorClose" class="github-commits-close" aria-label="Fechar">×</button></div>
+        <p class="github-monitor-note">Editor de texto para arquivos de até 512 KB. Salvar cria um commit na branch selecionada; exclusão e criação de arquivos não fazem parte deste editor.</p>
+        <label class="github-monitor-label" for="githubEditorContent">Conteúdo do arquivo</label>
+        <textarea id="githubEditorContent" class="github-monitor-input github-editor-content" spellcheck="false" disabled placeholder="Selecione EDITAR ARQUIVO no explorador."></textarea>
+        <label class="github-monitor-label" for="githubEditorCommitMessage">Mensagem do commit</label>
+        <input id="githubEditorCommitMessage" class="github-monitor-input" type="text" maxlength="120" value="Editar arquivo">
+        <div class="github-token-actions">
+          <button type="button" id="githubEditorSave" class="btn-blue">SALVAR NO GITHUB</button>
+        </div>
+        <p id="githubEditorStatus" class="result" aria-live="polite">Nenhum arquivo aberto.</p>
+      </section>
+    </div>
+        <div id="githubFileCompareModal" class="github-commits-modal" hidden aria-hidden="true">
       <div class="github-commits-backdrop" data-close-file-compare></div>
       <section class="github-commits-dialog github-file-compare-dialog" role="dialog" aria-modal="true" aria-labelledby="githubFileCompareTitle">
         <div class="github-commits-header"><h3 id="githubFileCompareTitle">Comparador de arquivos</h3><button type="button" id="githubCloseFileCompare" class="github-commits-close" aria-label="Fechar">×</button></div>

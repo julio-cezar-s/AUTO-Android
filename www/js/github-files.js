@@ -143,7 +143,17 @@ window.AUTO.githubFiles = {
         button.textContent = "ABRIR PASTA";
         button.addEventListener("click", () => this.browse(entry.path));
         item.appendChild(button);
-      } else if (entry.html_url) {
+      } else {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "btn-blue";
+        edit.textContent = "EDITAR ARQUIVO";
+        edit.disabled = Number(entry.size || 0) > 512 * 1024;
+        edit.title = edit.disabled ? "O editor aceita arquivos de até 512 KB." : "Abrir no editor de texto";
+        edit.addEventListener("click", () => window.AUTO.githubEditor?.openFile(entry.path, entry.size));
+        item.appendChild(edit);
+      }
+      if (entry.type !== "dir" && entry.html_url) {
         const link = document.createElement("a");
         link.href = entry.html_url;
         link.target = "_blank";

@@ -799,3 +799,9 @@ body.github-modal-open{overflow:hidden}
 .github-file-entry{gap:6px}
 .github-file-entry strong{overflow-wrap:anywhere}
 .github-file-entry a{display:inline-block;width:fit-content;font-size:11px}
+
+
+/* Editor de arquivos GitHub */
+.github-editor-dialog{max-width:760px}
+.github-editor-content{min-height:42dvh;max-height:58dvh;resize:vertical;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:2;overflow:auto}
+.github-editor-content:disabled{opacity:.7}

@@ -35,6 +35,7 @@ jobs:
           node --check www/js/github-monitor-actions.js
           node --check www/js/github-file-compare.js
           node --check www/js/github-files.js
+          node --check www/js/github-editor.js
           node --check www/js/github-monitor-render.js
           node --check www/js/github-monitor-repositories.js
 
