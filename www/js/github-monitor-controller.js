@@ -11,14 +11,17 @@ Object.assign(window.AUTO.githubMonitor, {
     this.cacheWarnings = [];
     if (status) status.textContent = "Consultando resumo, compilações e publicações...";
     try {
-      try { await this.loadRepositories(); } catch (_) {}
+      let repositories = [];
+      try { repositories = await this.loadRepositories(); } catch (_) {}
       const repository = select.value || this.defaultRepository;
       const encoded = repository.split("/").map(encodeURIComponent).join("/");
-      const [details, runs, releases] = await Promise.all([
+      const [details, runs, releases, profile] = await Promise.all([
         this.request("/repos/" + encoded),
         this.request("/repos/" + encoded + "/actions/runs?per_page=5"),
-        this.request("/repos/" + encoded + "/releases?per_page=3")
+        this.request("/repos/" + encoded + "/releases?per_page=3"),
+        this.request("/users/" + encodeURIComponent(this.owner)).catch(() => null)
       ]);
+      this.renderAccountStats(repositories, profile);
       localStorage.setItem(this.storageKey, repository);
       if (branch) localStorage.setItem(this.branchStorageKey, branch);
       this.setText("githubRepoName", details.full_name || repository);
