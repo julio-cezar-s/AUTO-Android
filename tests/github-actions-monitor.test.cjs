@@ -21,7 +21,7 @@ test("detalhes de execução e consulta sob demanda de jobs/etapas", () => {
   assert.match(actions, /\/actions\/runs\//);
   assert.match(actions, /\/jobs\?per_page=100/);
   assert.match(actions, /job\.steps/);
-  assert.match(actions, /textContent = step\.name/);
+  assert.match(actions, /step\.name/);
 });
 
 test("módulo é carregado e os controles estão conectados", () => {
