@@ -17,7 +17,7 @@ Object.assign(window.AUTO.githubMonitor, {
       const encoded = repository.split("/").map(encodeURIComponent).join("/");
       const [details, runs, releases, profile] = await Promise.all([
         this.request("/repos/" + encoded),
-        this.request("/repos/" + encoded + "/actions/runs?per_page=5"),
+        this.request("/repos/" + encoded + "/actions/runs?per_page=10&page=1"),
         this.request("/repos/" + encoded + "/releases?per_page=3"),
         this.request("/users/" + encodeURIComponent(this.owner)).catch(() => null)
       ]);
@@ -31,7 +31,7 @@ Object.assign(window.AUTO.githubMonitor, {
       this.setText("githubRepoVisibility", details.private ? "Privado" : "Público");
       this.setText("githubRepoStars", String(details.stargazers_count ?? "—") + " estrelas");
       this.setText("githubRepoUpdated", "Atualizado: " + this.formatDate(details.updated_at));
-      this.renderRuns(Array.isArray(runs.workflow_runs) ? runs.workflow_runs : []);
+      this.renderRuns(Array.isArray(runs.workflow_runs) ? runs.workflow_runs : [], runs.total_count);
       this.renderReleases(Array.isArray(releases) ? releases : []);
       if (status) status.textContent = this.cacheWarnings.length
         ? this.cacheWarnings[0]
@@ -86,6 +86,9 @@ Object.assign(window.AUTO.githubMonitor, {
     const openRunsButton = this.element("githubOpenRuns");
     const closeRunsButton = this.element("githubCloseRuns");
     const runsModal = this.element("githubRunsModal");
+    const runsSearch = this.element("githubRunsSearch");
+    const runsStatusFilter = this.element("githubRunsStatusFilter");
+    const runsLoadMore = this.element("githubRunsLoadMore");
     const openRepoDetailsButton = this.element("githubOpenRepoDetails");
     const closeDetailsButton = this.element("githubCloseDetails");
     const detailsModal = this.element("githubDetailsModal");
@@ -145,6 +148,9 @@ Object.assign(window.AUTO.githubMonitor, {
     if (branchSearchInput) branchSearchInput.addEventListener("input", () => this.renderBranchCatalog());
     if (closeButton) closeButton.addEventListener("click", () => this.closeModal("githubCommitsModal"));
     if (openRunsButton) openRunsButton.addEventListener("click", () => this.openRuns());
+    if (runsSearch) runsSearch.addEventListener("input", () => this.filterRuns());
+    if (runsStatusFilter) runsStatusFilter.addEventListener("change", () => this.filterRuns());
+    if (runsLoadMore) runsLoadMore.addEventListener("click", () => this.loadMoreRuns());
     if (closeRunsButton) closeRunsButton.addEventListener("click", () => this.closeModal("githubRunsModal"));
     if (openRepoDetailsButton) openRepoDetailsButton.addEventListener("click", () => {
       const repo = this.currentRepositoryDetails;
