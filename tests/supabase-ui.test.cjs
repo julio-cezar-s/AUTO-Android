@@ -140,3 +140,15 @@ test("mantém histórico SQL limitado à memória da sessão e separado por proj
   assert.match(database, /supabaseClearSqlHistory.*addEventListener/);
   assert.doesNotMatch(database, /localStorage|sessionStorage|IndexedDB|Capacitor Preferences/);
 });
+
+
+test("histórico SQL registra metadados e mantém até 20 consultas por projeto", () => {
+  const database = read("www/js/supabase-database.js");
+  assert.match(database, /executedAt: metadata\.executedAt/);
+  assert.match(database, /durationMs: Date\.now\(\) - startedAt/);
+  assert.match(database, /rowCount: count/);
+  assert.match(database, /sameProject\.slice\(0, 19\)/);
+  assert.match(database, /otherProjects/);
+  assert.match(database, /toLocaleString\(\)/);
+  assert.match(html, /Até 20 consultas bem-sucedidas por projeto/);
+});

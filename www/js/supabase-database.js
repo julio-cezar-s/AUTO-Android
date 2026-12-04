@@ -141,6 +141,13 @@ window.AUTO.supabaseDatabase = {
     entries.forEach((item, index) => {
       const row = document.createElement("div");
       row.className = "supabase-sql-history-item";
+      const details = document.createElement("small");
+      const date = item.executedAt ? new Date(item.executedAt) : null;
+      const validDate = date && !Number.isNaN(date.getTime());
+      const when = validDate ? date.toLocaleString() : "Horário indisponível";
+      const rows = Number.isFinite(item.rowCount) ? item.rowCount + " linha(s)" : "Resultado não registrado";
+      const duration = Number.isFinite(item.durationMs) ? item.durationMs + " ms" : "Duração não registrada";
+      details.textContent = when + " • " + rows + " • " + duration;
       const preview = document.createElement("code");
       preview.textContent = item.query.replace(/\s+/g, " ").slice(0, 180);
       const load = document.createElement("button");
@@ -154,17 +161,23 @@ window.AUTO.supabaseDatabase = {
         this.status("Consulta carregada no editor. Revise antes de executar.");
         input?.focus();
       });
-      row.append(preview, load);
+      row.append(details, preview, load);
       host.appendChild(row);
     });
     if (clearButton) clearButton.disabled = false;
   },
-  addSqlHistory(projectRef, query) {
+  addSqlHistory(projectRef, query, metadata = {}) {
     const normalized = String(query || "").trim();
     if (!projectRef || !normalized) return;
-    this.sqlHistory = this.sqlHistory.filter(item => !(item.projectRef === projectRef && item.query === normalized));
-    this.sqlHistory.unshift({ projectRef, query: normalized });
-    this.sqlHistory = this.sqlHistory.slice(0, 20);
+    const otherProjects = this.sqlHistory.filter(item => item.projectRef !== projectRef);
+    const sameProject = this.sqlHistory.filter(item => item.projectRef === projectRef && item.query !== normalized);
+    this.sqlHistory = [{
+      projectRef,
+      query: normalized,
+      executedAt: metadata.executedAt || new Date().toISOString(),
+      durationMs: Number.isFinite(metadata.durationMs) ? metadata.durationMs : null,
+      rowCount: Number.isFinite(metadata.rowCount) ? metadata.rowCount : null
+    }, ...sameProject.slice(0, 19), ...otherProjects];
     this.renderSqlHistory();
   },
   clearSqlHistory() {
@@ -181,15 +194,20 @@ window.AUTO.supabaseDatabase = {
     const host = this.el("supabaseSqlResults");
     if (runButton) runButton.disabled = true;
     if (listButton) listButton.disabled = true;
+    const startedAt = Date.now();
     try {
       const query = this.validateReadOnlyQuery(queryOverride ?? this.el("supabaseSqlQuery")?.value);
       const ref = this.selectedProjectRef();
       this.status("Confirme sua identidade para executar a consulta somente leitura...");
       if (host) host.textContent = "Consultando o banco de dados...";
       const data = await this.requestReadOnly(ref, query);
-      this.addSqlHistory(ref, query);
-      this.renderResults(data);
       const count = Array.isArray(data) ? data.length : (Array.isArray(data?.rows) ? data.rows.length : null);
+      this.addSqlHistory(ref, query, {
+        executedAt: new Date().toISOString(),
+        durationMs: Date.now() - startedAt,
+        rowCount: count
+      });
+      this.renderResults(data);
       this.status("Consulta concluída com sucesso" + (count === null ? "." : " • " + count + " linha(s) retornada(s)."));
     } catch (error) {
       this.status(error?.message || "Não foi possível executar a consulta.");
