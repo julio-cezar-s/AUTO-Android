@@ -133,9 +133,9 @@ test("mantém histórico SQL limitado à memória da sessão e separado por proj
   assert.match(html, /apenas na memória desta sessão/);
   const database = read("www/js/supabase-database.js");
   assert.match(database, /sqlHistory: \[\]/);
-  assert.match(database, /addSqlHistory\(ref, query\)/);
+  assert.match(database, /addSqlHistory\(projectRef, query, metadata = \{\}\)/);
   assert.match(database, /slice\(0, 20\)/);
-  assert.match(database, /item\.projectRef === ref/);
+  assert.match(database, /item\.projectRef === projectRef/);
   assert.match(database, /clearSqlHistory\(\)/);
   assert.match(database, /supabaseClearSqlHistory.*addEventListener/);
   assert.doesNotMatch(database, /localStorage|sessionStorage|IndexedDB|Capacitor Preferences/);
