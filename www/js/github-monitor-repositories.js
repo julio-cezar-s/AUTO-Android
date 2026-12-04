@@ -14,6 +14,97 @@ Object.assign(window.AUTO.githubMonitor, {
       ? "Soma calculada sobre os repositórios retornados nesta consulta (até 100). Seguidores conforme perfil público."
       : "Não foi possível listar repositórios. Toque em ATUALIZAR GITHUB para tentar novamente.");
   },
+  setRepositoryCatalog(repositories, preferredRepository) {
+    this.repositoryCatalog = Array.isArray(repositories) ? repositories.slice() : [];
+    const languageSelect = this.element("githubRepositoryLanguage");
+    if (languageSelect) {
+      const selectedLanguage = languageSelect.value;
+      const languages = [...new Set(this.repositoryCatalog.map(repo => repo.language || "").filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "pt-BR"));
+      languageSelect.replaceChildren();
+      const all = document.createElement("option");
+      all.value = "";
+      all.textContent = "Todas as linguagens";
+      languageSelect.appendChild(all);
+      languages.forEach(language => {
+        const option = document.createElement("option");
+        option.value = language;
+        option.textContent = language;
+        languageSelect.appendChild(option);
+      });
+      languageSelect.value = languages.includes(selectedLanguage) ? selectedLanguage : "";
+    }
+    const select = this.element("githubRepository");
+    const saved = preferredRepository || localStorage.getItem(this.storageKey) || this.defaultRepository;
+    if (select) {
+      select.replaceChildren();
+      this.repositoryCatalog.forEach(repo => {
+        const option = document.createElement("option");
+        option.value = repo.full_name;
+        option.textContent = repo.name + (repo.private ? " 🔒" : "") + (repo.archived ? " (arquivado)" : "");
+        select.appendChild(option);
+      });
+      if (!this.repositoryCatalog.some(repo => repo.full_name.toLowerCase() === saved.toLowerCase())) {
+        const option = document.createElement("option");
+        option.value = saved;
+        option.textContent = this.repositoryName(saved) + " (selecionado)";
+        select.appendChild(option);
+      }
+      select.value = saved;
+    }
+    this.applyRepositoryFilters();
+  },
+  applyRepositoryFilters() {
+    const select = this.element("githubRepository");
+    if (!select) return;
+    const search = (this.element("githubRepositorySearch")?.value || "").trim().toLocaleLowerCase("pt-BR");
+    const language = this.element("githubRepositoryLanguage")?.value || "";
+    const visibility = this.element("githubRepositoryVisibility")?.value || "all";
+    const state = this.element("githubRepositoryState")?.value || "all";
+    const current = select.value;
+    const all = this.repositoryCatalog || [];
+    const filtered = all.filter(repo => {
+      const searchable = [repo.name, repo.full_name, repo.description].filter(Boolean).join(" ").toLocaleLowerCase("pt-BR");
+      if (search && !searchable.includes(search)) return false;
+      if (language && (repo.language || "") !== language) return false;
+      if (visibility === "public" && repo.private) return false;
+      if (visibility === "private" && !repo.private) return false;
+      if (state === "active" && repo.archived) return false;
+      if (state === "archived" && !repo.archived) return false;
+      return true;
+    });
+    select.replaceChildren();
+    const selectedRepo = all.find(repo => repo.full_name === current);
+    if (selectedRepo && !filtered.some(repo => repo.full_name === current)) {
+      const pinned = document.createElement("option");
+      pinned.value = selectedRepo.full_name;
+      pinned.textContent = selectedRepo.name + " (selecionado • fora dos filtros)";
+      select.appendChild(pinned);
+    }
+    filtered.forEach(repo => {
+      const option = document.createElement("option");
+      option.value = repo.full_name;
+      option.textContent = repo.name + (repo.private ? " 🔒" : "") + (repo.archived ? " (arquivado)" : "");
+      select.appendChild(option);
+    });
+    if (!select.options.length) {
+      const empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "Nenhum repositório corresponde aos filtros";
+      select.appendChild(empty);
+      select.disabled = true;
+    } else {
+      select.disabled = false;
+      select.value = current && Array.from(select.options).some(option => option.value === current)
+        ? current : select.options[0].value;
+    }
+    const count = this.element("githubRepositoryFilterCount");
+    if (count) {
+      const pinned = selectedRepo && !filtered.some(repo => repo.full_name === current);
+      count.textContent = filtered.length + " de " + all.length + " repositórios correspondem aos filtros."
+        + (pinned ? " O repositório atual foi mantido selecionado fora dos resultados." : "");
+    }
+  },
   async loadRepositories() {
     const select = this.element("githubRepository");
     const status = this.element("githubMonitorStatus");
@@ -27,20 +118,14 @@ Object.assign(window.AUTO.githubMonitor, {
         : "/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=updated&per_page=100";
       const repos = await this.request(endpoint);
       const saved = localStorage.getItem(this.storageKey) || this.defaultRepository;
-      select.replaceChildren();
-      repos.forEach(repo => {
-        const option = document.createElement("option");
-        option.value = repo.full_name;
-        option.textContent = repo.name + (repo.private ? " 🔒" : "") + (repo.archived ? " (arquivado)" : "");
-        select.appendChild(option);
-      });
       if (!repos.length) {
         throw new Error(token
           ? "Nenhum repositório acessível por este token. Verifique o acesso aos repositórios e Metadata: Read."
           : "Nenhum repositório público encontrado nesta conta.");
       }
-      select.value = repos.some(repo => repo.full_name.toLowerCase() === saved.toLowerCase()) ? saved : repos[0].full_name;
-      localStorage.setItem(this.storageKey, select.value);
+      const selectedRepository = repos.some(repo => repo.full_name.toLowerCase() === saved.toLowerCase()) ? saved : repos[0].full_name;
+      this.setRepositoryCatalog(repos, selectedRepository);
+      localStorage.setItem(this.storageKey, selectedRepository);
       if (status) status.textContent = repos.length + " repositórios encontrados. Escolha um projeto.";
       return repos;
     } catch (error) {
@@ -56,22 +141,7 @@ Object.assign(window.AUTO.githubMonitor, {
     const path = "/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=updated&per_page=100";
     const cached = this.getCached(path);
     const saved = localStorage.getItem(this.storageKey) || this.defaultRepository;
-    select.replaceChildren();
-    if (Array.isArray(cached?.data)) {
-      cached.data.forEach(repo => {
-        const option = document.createElement("option");
-        option.value = repo.full_name;
-        option.textContent = repo.name + (repo.private ? " 🔒" : "") + (repo.archived ? " (arquivado)" : "");
-        select.appendChild(option);
-      });
-    }
-    if (!Array.from(select.options).some(option => option.value.toLowerCase() === saved.toLowerCase())) {
-      const option = document.createElement("option");
-      option.value = saved;
-      option.textContent = this.repositoryName(saved);
-      select.appendChild(option);
-    }
-    select.value = saved;
+    this.setRepositoryCatalog(Array.isArray(cached?.data) ? cached.data : [], saved);
     select.disabled = false;
   },
   renderCachedData(repository) {
