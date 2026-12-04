@@ -42,3 +42,13 @@ test("limita a visualização às primeiras 30 colunas", () => {
   assert.equal(getVisible(columns, null)[29], "coluna_30");
   assert.deepEqual(Array.from(getVisible(columns, ["coluna_31", "coluna_2"])), ["coluna_2"]);
 });
+
+test("a tela contém os controles de seleção de colunas", () => {
+  const html = fs.readFileSync(
+    path.join(__dirname, "../www/sections/supabase.html"),
+    "utf8"
+  );
+  assert.match(html, /id="supabaseExplorerColumnOptions"/);
+  assert.match(html, /id="supabaseExplorerSelectAllColumns"/);
+  assert.match(html, /id="supabaseExplorerClearColumns"/);
+});
