@@ -193,6 +193,8 @@ window.AUTO.supabaseProjects = {
     this.updateDashboard(chosen);
     const detailsButton = this.el("supabaseProjectDetails");
     if (detailsButton) detailsButton.disabled = !chosen;
+    const monitorButton = this.el("supabaseMonitorRefresh");
+    if (monitorButton) monitorButton.disabled = !chosen;
   },
   async checkSavedToken() {
     const node = this.el("supabaseCredentialStatus");
