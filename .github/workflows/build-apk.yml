@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check www/js/supabase-database.js
           node --check www/js/settings-backup.js
+          node --check www/js/cloudflare.js
 
       - name: Executar testes de regressão
         run: npm run test:all
@@ -341,6 +342,41 @@ jobs:
               content = content.replace(anchor, anchor + "\n        " + registration, 1)
               main.write_text(content, encoding="utf-8")
           print("AutoSupabase registrado com chave Android Keystore exclusiva.")
+          PY
+
+
+      - name: Instalar armazenamento seguro nativo da Cloudflare
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("android")
+          source = Path("android-custom/AutoCloudflarePlugin.java")
+          if not source.is_file():
+              raise SystemExit("Plugin AutoCloudflare não encontrado.")
+          main_files = list((root / "app/src/main/java").rglob("MainActivity.java"))
+          if len(main_files) != 1:
+              raise SystemExit(f"Esperava uma MainActivity.java; encontrei {len(main_files)}.")
+          main = main_files[0]
+          content = main.read_text(encoding="utf-8")
+          match = re.search(r"^package\\s+([\\w.]+)\\s*;", content, re.M)
+          if not match:
+              raise SystemExit("Pacote da MainActivity não identificado.")
+          package_name = match.group(1)
+          plugin = source.read_text(encoding="utf-8")
+          plugin = re.sub(r"^package\\s+[\\w.]+\\s*;", f"package {package_name};", plugin, count=1, flags=re.M)
+          (main.parent / "AutoCloudflarePlugin.java").write_text(plugin, encoding="utf-8")
+
+          registration = "registerPlugin(AutoCloudflarePlugin.class);"
+          if registration not in content:
+              anchor = "registerPlugin(AutoSupabasePlugin.class);"
+              if anchor not in content:
+                  raise SystemExit("Registro do AutoSupabase não encontrado.")
+              content = content.replace(anchor, anchor + "\\n        " + registration, 1)
+              main.write_text(content, encoding="utf-8")
+          print("AutoCloudflare registrado com chave Android Keystore exclusiva.")
           PY
 
       - name: Declarar permissões de localização no Android
