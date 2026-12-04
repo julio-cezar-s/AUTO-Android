@@ -38,6 +38,39 @@
     </details>
     </div>
 
+    <section class="supabase-dashboard" aria-labelledby="supabaseDashboardTitle">
+      <div class="supabase-dashboard-heading">
+        <div>
+          <span class="supabase-eyebrow">VISÃO GERAL</span>
+          <h3 id="supabaseDashboardTitle">Painel do projeto</h3>
+        </div>
+        <span class="supabase-dashboard-live">DADOS DA API</span>
+      </div>
+      <div class="supabase-dashboard-grid">
+        <article class="supabase-dashboard-card supabase-dashboard-primary">
+          <span>PROJETO SELECIONADO</span>
+          <strong id="supabaseDashboardProjectName">Nenhum projeto selecionado</strong>
+          <small id="supabaseDashboardProjectRef">Selecione um projeto para visualizar os detalhes.</small>
+        </article>
+        <article class="supabase-dashboard-card">
+          <span>PROJETOS NA CONTA</span>
+          <strong id="supabaseDashboardProjectCount">—</strong>
+          <small>Projetos retornados pela API</small>
+        </article>
+        <article class="supabase-dashboard-card">
+          <span>REGIÃO</span>
+          <strong id="supabaseDashboardRegion">—</strong>
+          <small>Região informada pelo Supabase</small>
+        </article>
+        <article class="supabase-dashboard-card">
+          <span>STATUS DO PROJETO</span>
+          <strong id="supabaseDashboardStatus">—</strong>
+          <small id="supabaseDashboardOrganization">Organização: —</small>
+        </article>
+      </div>
+      <p class="supabase-dashboard-note">Informações exibidas a partir da lista de projetos já carregada. Nenhuma consulta adicional é executada automaticamente.</p>
+    </section>
+
     <div class="supabase-group-label">FERRAMENTAS DO BANCO</div>
   <details class="github-collapsible supabase-card" id="supabaseDatabasePanel">
     <summary>🗃️ Banco de dados e editor SQL (somente leitura)</summary>

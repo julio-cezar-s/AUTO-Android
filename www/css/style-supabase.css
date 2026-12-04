@@ -44,3 +44,18 @@
   .supabase-overview{gap:12px}
   .supabase-overview-item{padding:13px}
 }
+
+/* Painel geral do projeto Supabase */
+.supabase-dashboard{margin:18px 0 4px;padding:14px;border:1px solid rgba(62,207,142,.24);border-radius:12px;background:linear-gradient(145deg,rgba(8,25,31,.88),rgba(5,17,29,.94))}
+.supabase-dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.supabase-dashboard-heading h3{margin:4px 0 0;font-size:15px}
+.supabase-dashboard-live{padding:5px 8px;border:1px solid rgba(62,207,142,.3);border-radius:20px;color:#8df0bd;font-size:8px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.supabase-dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.supabase-dashboard-card{display:grid;align-content:start;gap:6px;min-width:0;min-height:82px;padding:11px;border:1px solid rgba(62,207,142,.16);border-radius:9px;background:rgba(2,12,22,.58)}
+.supabase-dashboard-card>span{color:#82bda2;font-size:8px;font-weight:800;letter-spacing:1px}
+.supabase-dashboard-card strong{color:#effff6;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.supabase-dashboard-card small{color:var(--muted);font-size:9px;line-height:1.4;overflow-wrap:anywhere}
+.supabase-dashboard-primary{grid-column:1/-1;background:linear-gradient(110deg,rgba(23,86,61,.24),rgba(3,17,27,.55))}
+.supabase-dashboard-primary strong{font-size:16px}
+.supabase-dashboard-note{margin:10px 1px 0;color:var(--muted);font-size:9px;line-height:1.5}
+@media(min-width:700px){.supabase-dashboard{padding:17px}.supabase-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.supabase-dashboard-primary{grid-column:span 2}}

@@ -46,3 +46,24 @@ test("não remove nem altera os módulos de lógica existentes", () => {
   assert.match(index, /js\/supabase-projects\.js/);
   assert.match(index, /js\/supabase-database\.js/);
 });
+
+test("exibe painel geral com informações reais do projeto selecionado", () => {
+  for (const id of [
+    "supabaseDashboardProjectName", "supabaseDashboardProjectRef",
+    "supabaseDashboardProjectCount", "supabaseDashboardRegion",
+    "supabaseDashboardStatus", "supabaseDashboardOrganization"
+  ]) assert.match(html, new RegExp('id="' + id + '"'));
+  const projects = read("www/js/supabase-projects.js");
+  assert.match(projects, /updateDashboard\(project\)/);
+  assert.match(projects, /project\?\.organization_id/);
+  assert.match(projects, /project\?\.region/);
+  assert.match(projects, /project\?\.status/);
+  assert.match(projects, /textContent/);
+});
+
+test("painel atualiza sem novas chamadas de rede ou consultas SQL", () => {
+  const projects = read("www/js/supabase-projects.js");
+  const method = projects.slice(projects.indexOf("  updateDashboard("), projects.indexOf("  updateSelected("));
+  assert.doesNotMatch(method, /fetch\(|requestReadOnly|CapacitorHttp/);
+  assert.match(html, /Nenhuma consulta adicional é executada automaticamente/);
+});

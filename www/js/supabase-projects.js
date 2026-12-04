@@ -121,16 +121,33 @@ window.AUTO.supabaseProjects = {
     if (this.projects.some(p => p.id === saved)) select.value = saved;
     this.updateSelected();
   },
+  updateDashboard(project) {
+    const set = (id, value, fallback = "—") => {
+      const node = this.el(id);
+      if (node) node.textContent = value === undefined || value === null || value === ""
+        ? fallback
+        : String(value);
+    };
+    set("supabaseDashboardProjectCount", this.projects.length, "0");
+    set("supabaseDashboardProjectName", project?.name, "Nenhum projeto selecionado");
+    set("supabaseDashboardProjectRef", project?.id ? "Referência: " + project.id : "", "Selecione um projeto para visualizar os detalhes.");
+    set("supabaseDashboardRegion", project?.region);
+    set("supabaseDashboardStatus", project?.status);
+    set("supabaseDashboardOrganization", project?.organization_id
+      ? "Organização: " + project.organization_id
+      : "Organização: não informada");
+  },
   updateSelected() {
     const select = this.el("supabaseProjectSelect");
     const chosen = this.projects.find(p => p.id === select?.value);
     const details = this.el("supabaseSelectedProject");
     if (chosen) {
       localStorage.setItem(this.selectedKey, chosen.id);
-      if (details) details.textContent = "Selecionado: " + chosen.name + " • " + chosen.region;
+      if (details) details.textContent = "Selecionado: " + chosen.name + " • " + (chosen.region || "região não informada");
     } else if (details) {
       details.textContent = "Nenhum projeto selecionado.";
     }
+    this.updateDashboard(chosen);
   },
   async checkSavedToken() {
     const node = this.el("supabaseCredentialStatus");
