@@ -1,6 +1,19 @@
 window.AUTO = window.AUTO || {};
 
 Object.assign(window.AUTO.githubMonitor, {
+  renderAccountStats(repositories, profile) {
+    const list = Array.isArray(repositories) ? repositories : [];
+    const totalStars = list.reduce((sum, repo) => sum + (Number(repo.stargazers_count) || 0), 0);
+    const totalForks = list.reduce((sum, repo) => sum + (Number(repo.forks_count) || 0), 0);
+    this.setText("githubStatRepos", list.length.toLocaleString("pt-BR"));
+    this.setText("githubStatStars", totalStars.toLocaleString("pt-BR"));
+    this.setText("githubStatForks", totalForks.toLocaleString("pt-BR"));
+    this.setText("githubStatFollowers", profile && Number.isFinite(Number(profile.followers))
+      ? Number(profile.followers).toLocaleString("pt-BR") : "—");
+    this.setText("githubStatsNote", list.length
+      ? "Soma calculada sobre os repositórios retornados nesta consulta (até 100). Seguidores conforme perfil público."
+      : "Não foi possível listar repositórios. Toque em ATUALIZAR GITHUB para tentar novamente.");
+  },
   async loadRepositories() {
     const select = this.element("githubRepository");
     const status = this.element("githubMonitorStatus");
