@@ -149,3 +149,39 @@
     grid-column: 1 / -1;
   }
 }
+
+
+.cloudflare-dns-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(105px, .7fr) minmax(105px, .7fr) auto;
+  gap: 8px;
+  margin: 12px 0;
+}
+.cloudflare-dns-filters input,
+.cloudflare-dns-filters select {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  color: var(--text);
+  background: #081729;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.cloudflare-dns-card strong {
+  overflow-wrap: anywhere;
+}
+.cloudflare-dns-card span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+@media (max-width: 480px) {
+  .cloudflare-dns-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cloudflare-dns-filters input {
+    grid-column: 1 / -1;
+  }
+  .cloudflare-dns-filters button {
+    grid-column: 1 / -1;
+  }
+}
