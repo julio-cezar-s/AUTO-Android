@@ -723,3 +723,23 @@ body.github-modal-open{overflow:hidden}
     grid-column: auto;
   }
 }
+
+
+/* GitHub: histórico de commits pesquisável e paginação sob demanda */
+#githubMonitor #githubCommitSearch {
+  margin: 9px 0 12px;
+}
+#githubMonitor #githubCommitsLoadMore {
+  width: 100%;
+  margin-top: 12px;
+}
+#githubMonitor #githubCommitsLoadMore[hidden] {
+  display: none !important;
+}
+#githubMonitor #githubCommits .github-monitor-item {
+  min-width: 0;
+}
+#githubMonitor #githubCommits .github-monitor-item strong {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
