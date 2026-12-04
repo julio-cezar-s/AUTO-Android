@@ -691,13 +691,8 @@ window.AUTO.supabaseDatabase = {
           status.className = "result " + (enabled ? "supabase-rls-enabled" : "supabase-rls-warning");
         }
       }
-      const host = this.el("supabaseExplorerRlsResults");
-      if (host) {
-        const label = document.createElement("p");
-        label.className = "github-monitor-label";
-        label.textContent = "Políticas encontradas: " + policies.length + (policies.length >= 100 ? " (limite de 100)" : "");
-        host.replaceChildren(label);
-      }
+      const statusNode = this.el("supabaseExplorerRlsStatus");
+      if (statusNode) statusNode.textContent += " • Políticas encontradas: " + policies.length + (policies.length >= 100 ? " (limite de 100)" : "");
       this.renderExplorerRows("supabaseExplorerRlsResults", policies, "Nenhuma política RLS encontrada para esta tabela.");
       this.explorerStatus("Verificação RLS concluída para " + schema + "." + table + ".");
     } catch (error) {
