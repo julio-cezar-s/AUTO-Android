@@ -743,3 +743,14 @@ body.github-modal-open{overflow:hidden}
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+/* GitHub: gerenciador de branches */
+#githubMonitor #githubOpenBranches::before { content: "⑂"; }
+#githubMonitor .github-branches-dialog { max-width: 620px; }
+#githubMonitor #githubBranchSearch { margin: 8px 0 11px; }
+#githubMonitor #githubBranchesRefresh { width: 100%; margin: 0 0 12px; }
+#githubMonitor .github-branch-item { gap: 8px; min-width: 0; }
+#githubMonitor .github-branch-item strong { overflow-wrap: anywhere; }
+#githubMonitor .github-branch-item > span { color: #aebfd0; font-size: 10px; overflow-wrap: anywhere; }
+#githubMonitor .github-branch-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+#githubMonitor .github-branch-actions button { flex: 1 1 130px; min-height: 40px; margin: 0; }
