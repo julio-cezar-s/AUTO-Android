@@ -10,6 +10,16 @@
       <div><span>Conexão</span><strong id="cloudflareConnection">Não conectada</strong></div>
       <div><span>Contas encontradas</span><strong id="cloudflareAccountCount">—</strong></div>
     </div>
+    <div class="cloudflare-overview" aria-label="Resumo da conta Cloudflare">
+      <h3>Visão geral</h3>
+      <div class="cloudflare-overview-grid">
+        <div><span>Contas</span><strong id="cloudflareOverviewAccounts">—</strong></div>
+        <div><span>Workers consultados</span><strong id="cloudflareOverviewWorkers">0</strong></div>
+        <div><span>Pages listados*</span><strong id="cloudflareOverviewPages">0</strong></div>
+      </div>
+      <p id="cloudflareOverviewUpdated" class="github-monitor-note">Aguardando primeira consulta de recursos</p>
+      <p class="github-monitor-note">*A consulta atual lista até 10 projetos Pages por conta. Os totais refletem somente recursos consultados nesta sessão.</p>
+    </div>
     <button type="button" id="cloudflareRefresh" class="btn-blue">CONECTAR / ATUALIZAR</button>
     <button type="button" id="cloudflareDiagnose" class="btn-blue">EXECUTAR DIAGNÓSTICO</button>
     <p id="cloudflareStatus" class="result" aria-live="polite">Configure um API Token de leitura para começar.</p>
