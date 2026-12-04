@@ -388,6 +388,13 @@ window.AUTO.cloudflare = {
       sslButton.dataset.cloudflareSslZoneName = String(zone.name || "");
       sslButton.textContent = "MONITORAR SSL/TLS";
       sslButton.disabled = !zone.id;
+      const cacheButton = document.createElement("button");
+      cacheButton.type = "button";
+      cacheButton.className = "btn-blue cloudflare-resource-button";
+      cacheButton.dataset.cloudflareCacheZone = String(zone.id || "");
+      cacheButton.dataset.cloudflareCacheZoneName = String(zone.name || "");
+      cacheButton.textContent = "MONITORAR CACHE / CDN";
+      cacheButton.disabled = !zone.id;
       const dnsButton = document.createElement("button");
       dnsButton.type = "button";
       dnsButton.className = "btn-blue cloudflare-resource-button";
@@ -395,7 +402,7 @@ window.AUTO.cloudflare = {
       dnsButton.dataset.cloudflareDnsZoneName = String(zone.name || "");
       dnsButton.textContent = "CONSULTAR REGISTROS DNS";
       dnsButton.disabled = !zone.id;
-      card.append(name, details, account, auditButton, sslButton, dnsButton);
+      card.append(name, details, account, auditButton, sslButton, cacheButton, dnsButton);
       if (Array.isArray(zone.name_servers) && zone.name_servers.length) {
         const nameservers = document.createElement("span");
         nameservers.textContent = "Nameservers: " + zone.name_servers.join(", ");
