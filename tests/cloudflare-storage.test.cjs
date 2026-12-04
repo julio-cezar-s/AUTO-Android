@@ -109,3 +109,18 @@ test("monitoramento SSL/TLS consulta configurações e certificados somente por 
   assert.match(html, /SSL and Certificates → Read/);
   assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
 });
+
+
+test("auditoria de segurança consulta configurações, firewall e WAF somente por GET", () => {
+  assert.match(source, /async auditZoneSecurity\(/);
+  assert.match(source, /\/firewall\/rules\?page=1&per_page=50/);
+  assert.match(source, /\/rulesets\?per_page=50/);
+  assert.match(source, /Zone Settings Read/);
+  assert.match(source, /Firewall Services Read/);
+  assert.match(source, /Zone WAF Read/);
+  assert.match(source, /AUDITAR SEGURANÇA/);
+  assert.match(source, /renderSecurityAudit\(/);
+  assert.match(html, /id="cloudflareSecurityAudit"/);
+  assert.match(html, /Firewall Services Read/);
+  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+});
