@@ -1,24 +1,51 @@
 window.AUTO = window.AUTO || {};
 
 Object.assign(window.AUTO.githubMonitor, {
-  async loadCommits() {
+  async loadCommits(page = 1) {
     const repository = this.element("githubRepository")?.value;
     const branch = this.element("githubBranch")?.value;
     const list = this.element("githubCommits");
     const status = this.element("githubCommitsStatus");
-    if (!repository || !branch || !list) return;
-    list.textContent = "Carregando commits...";
-    if (status) status.textContent = "Consultando somente a branch selecionada.";
+    const moreButton = this.element("githubCommitsLoadMore");
+    if (!repository || !branch || !list || this.loadingCommits) return;
+    const context = repository + "@" + branch;
+    if (page === 1) {
+      this.commitHistory = [];
+      this.commitPage = 0;
+      this.commitContext = context;
+      list.textContent = "Carregando commits...";
+    } else if (this.commitContext !== context) {
+      return;
+    }
+    this.loadingCommits = true;
+    if (moreButton) moreButton.disabled = true;
+    if (status) status.textContent = page === 1 ? "Consultando os commits mais recentes..." : "Carregando mais commits...";
     try {
       this.cacheWarnings = [];
       const encoded = repository.split("/").map(encodeURIComponent).join("/");
-      const commits = await this.request("/repos/" + encoded + "/commits?sha=" + encodeURIComponent(branch) + "&per_page=10");
-      this.renderCommits(Array.isArray(commits) ? commits : []);
-      if (status) status.textContent = this.cacheWarnings[0] || (commits.length + " commits recentes • " + branch);
+      const result = await this.request("/repos/" + encoded + "/commits?sha=" + encodeURIComponent(branch) + "&per_page=20&page=" + page);
+      const batch = Array.isArray(result) ? result : [];
+      this.commitHistory = page === 1 ? batch : this.commitHistory.concat(batch);
+      this.commitPage = page;
+      this.hasMoreCommits = batch.length === 20;
+      this.renderCommits(this.commitHistory);
+      if (status) status.textContent = this.cacheWarnings[0] || (this.commitHistory.length + " commits carregados • " + branch);
+      if (moreButton) moreButton.hidden = !this.hasMoreCommits;
     } catch (error) {
-      list.textContent = "Não foi possível carregar os commits: " + (error.message || error);
-      if (status) status.textContent = "Falha na consulta.";
+      if (page === 1) list.textContent = "Não foi possível carregar os commits: " + (error.message || error);
+      if (status) status.textContent = "Falha na consulta. Você pode tentar novamente.";
+      if (moreButton) moreButton.hidden = page === 1 || !this.commitHistory?.length;
+    } finally {
+      this.loadingCommits = false;
+      if (moreButton) moreButton.disabled = false;
     }
+  },
+  async loadMoreCommits() {
+    if (!this.hasMoreCommits || this.loadingCommits) return;
+    await this.loadCommits((this.commitPage || 1) + 1);
+  },
+  filterCommits() {
+    this.renderCommits(this.commitHistory || []);
   },
   openModal(id) {
     const modal = this.element(id);
