@@ -757,26 +757,8 @@ window.AUTO.supabaseDatabase = {
         }
       }
       if (state.globalSearchTerm && state.columns.length) {
-        const pattern = "%" + state.globalSearchTerm.replace(/[\\\\%_]/g, "\\\\      if (state.activeFilter) {
-        const column = this.sqlIdentifier(state.activeFilter.column);
-        const mode = state.activeFilter.mode || "contains";
-        const term = String(state.activeFilter.term || "");
-        if (mode === "is_null") query += " WHERE " + column + " IS NULL";
-        else if (mode === "not_null") query += " WHERE " + column + " IS NOT NULL";
-        else if (["equal", "not_equal", "greater", "less"].includes(mode)) {
-          const operator = mode === "equal" ? "=" : mode === "not_equal" ? "<>" : mode === "greater" ? ">" : "<";
-          query += " WHERE " + column + " " + operator + " $1";
-          parameters = [term];
-        } else if (mode === "between") {
-          query += " WHERE " + column + " BETWEEN $1 AND $2";
-          parameters = [term, String(state.activeFilter.termTo || "")];
-        } else {
-          const pattern = mode === "exact" ? term : mode === "starts" ? term + "%" : mode === "ends" ? "%" + term : "%" + term + "%";
-          query += " WHERE " + column + "::text ILIKE $1";
-          parameters = [pattern];
-        }
-      }
-") + "%";
+        const escapedTerm = state.globalSearchTerm.replace(/[\\%_]/g, "\\$&");
+        const pattern = "%" + escapedTerm + "%";
         const clauses = state.columns.map(column => this.sqlIdentifier(column) + "::text ILIKE $" + (parameters.length + 1));
         parameters.push(pattern);
         query += (state.activeFilter ? " AND (" : " WHERE (") + clauses.join(" OR ") + ")";
@@ -858,28 +840,8 @@ window.AUTO.supabaseDatabase = {
         }
       }
       if (state.globalSearchTerm && state.columns.length) {
-        const pattern = "%" + state.globalSearchTerm.replace(/[\\\\%_]/g, "\\\\      if (state.activeFilter) {
-        const filterColumn = this.sqlIdentifier(state.activeFilter.column);
-        const mode = state.activeFilter.mode || "contains";
-        const term = String(state.activeFilter.term || "");
-        if (mode === "is_null") {
-          query += " WHERE " + filterColumn + " IS NULL";
-        } else if (mode === "not_null") {
-          query += " WHERE " + filterColumn + " IS NOT NULL";
-        } else if (mode === "equal" || mode === "not_equal" || mode === "greater" || mode === "less") {
-          const operator = mode === "equal" ? "=" : mode === "not_equal" ? "<>" : mode === "greater" ? ">" : "<";
-          query += " WHERE " + filterColumn + " " + operator + " $1";
-          parameters = [term];
-        } else if (mode === "between") {
-          query += " WHERE " + filterColumn + " BETWEEN $1 AND $2";
-          parameters = [term, String(state.activeFilter.termTo || "")];
-        } else {
-          const pattern = mode === "exact" ? term : mode === "starts" ? term + "%" : mode === "ends" ? "%" + term : "%" + term + "%";
-          query += " WHERE " + filterColumn + "::text ILIKE $1";
-          parameters = [pattern];
-        }
-      }
-") + "%";
+        const escapedTerm = state.globalSearchTerm.replace(/[\\%_]/g, "\\$&");
+        const pattern = "%" + escapedTerm + "%";
         const clauses = state.columns.map(column => this.sqlIdentifier(column) + "::text ILIKE $" + (parameters.length + 1));
         parameters.push(pattern);
         query += (state.activeFilter ? " AND (" : " WHERE (") + clauses.join(" OR ") + ")";
