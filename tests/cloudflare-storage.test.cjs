@@ -57,6 +57,20 @@ test("consulta Workers e Pages usa somente endpoints GET e exige ação explíci
   assert.match(html, /Pages Read/);
 });
 
+
+test("monitoramento de cache e CDN consulta configurações e regras somente por GET", () => {
+  assert.match(source, /async loadCacheCdn\(/);
+  assert.match(source, /\/cache\/cache_reserve/);
+  assert.match(source, /\/cache\/regional_tiered_cache/);
+  assert.match(source, /\/cache\/tiered_cache_smart_topology_enable/);
+  assert.match(source, /http_request_cache_settings/);
+  assert.match(source, /renderCacheCdn\(/);
+  assert.match(source, /MONITORAR CACHE \/ CDN/);
+  assert.match(html, /id="cloudflareCacheCdn"/);
+  assert.match(html, /Cache Settings Read/);
+  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+});
+
 test("workflow inclui teste de regressão Cloudflare", () => {
   assert.match(workflowSource, /node --check www\/js\/cloudflare\.js/);
   assert.match(workflowSource, /npm run test:all/);
