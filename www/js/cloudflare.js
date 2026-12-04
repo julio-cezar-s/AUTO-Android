@@ -3,6 +3,7 @@ window.AUTO = window.AUTO || {};
 window.AUTO.cloudflare = {
   initialized: false,
   unlocked: false,
+  accounts: [],
   historyKey: "auto.cloudflare.diagnostics.v1",
   plugin() { return window.AUTO.nativePlugins?.AutoCloudflare; },
   biometric() { return window.AUTO.nativePlugins?.BiometricAuth; },
@@ -194,6 +195,7 @@ window.AUTO.cloudflare = {
     return this.diagnose();
   },
   renderAccounts(accounts) {
+    this.accounts = Array.isArray(accounts) ? accounts : [];
     const count = this.el("cloudflareAccountCount");
     const list = this.el("cloudflareAccounts");
     if (count) count.textContent = String(accounts.length);
@@ -210,9 +212,99 @@ window.AUTO.cloudflare = {
       const id = document.createElement("span");
       id.textContent = account.id || "";
       item.append(name, id);
+      const actions = document.createElement("div");
+      actions.className = "cloudflare-account-actions";
+      [
+        ["workers", "CONSULTAR WORKERS"],
+        ["pages", "CONSULTAR PAGES"]
+      ].forEach(([resource, label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn-blue cloudflare-resource-button";
+        button.dataset.cloudflareResource = resource;
+        button.dataset.accountId = String(account.id || "");
+        button.textContent = label;
+        button.disabled = !account.id;
+        actions.appendChild(button);
+      });
+      item.append(id, actions);
       list.appendChild(item);
     });
     list.hidden = accounts.length === 0;
+  },
+  async loadResources(accountId, resource) {
+    const account = this.accounts.find(item => String(item.id || "") === String(accountId));
+    if (!account || !["workers", "pages"].includes(resource)) return;
+    const container = this.el("cloudflareResources");
+    if (!container) return;
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = resource === "workers" ? "Consultando Workers…" : "Consultando projetos Pages…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const encodedAccount = encodeURIComponent(String(accountId));
+      const path = resource === "workers"
+        ? "/accounts/" + encodedAccount + "/workers/scripts"
+        : "/accounts/" + encodedAccount + "/pages/projects?page=1&per_page=10";
+      const response = await this.apiRequest(path, token);
+      if (!Array.isArray(response.data.result)) {
+        throw new Error("A Cloudflare retornou uma lista de recursos em formato inesperado.");
+      }
+      this.renderResources(resource, response.data.result, account.name || "Conta Cloudflare");
+      const label = resource === "workers" ? "Workers" : "projetos Pages";
+      this.status(response.data.result.length + " " + label + " encontrados em " + (account.name || "sua conta") + ".");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.status === 403
+        ? (resource === "workers"
+          ? "Sem permissão para listar Workers. No API Token, habilite Workers Scripts Read ou Workers Metadata Read-Only."
+          : "Sem permissão para listar Pages. No API Token, habilite Pages Read ou Pages Metadata Read.")
+        : (error?.message || "Não foi possível consultar os recursos.");
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderResources(resource, items, accountName) {
+    const container = this.el("cloudflareResources");
+    if (!container) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = (resource === "workers" ? "Workers" : "Cloudflare Pages") + " • " + accountName;
+    container.appendChild(heading);
+    if (!items.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Nenhum recurso encontrado nesta conta.";
+      container.appendChild(empty);
+      return;
+    }
+    items.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "cloudflare-account";
+      const name = document.createElement("strong");
+      name.textContent = resource === "workers"
+        ? (item.id || "Worker sem nome")
+        : (item.name || "Projeto sem nome");
+      const details = document.createElement("span");
+      if (resource === "workers") {
+        const updated = item.modified_on || item.created_on || item.compatibility_date;
+        details.textContent = updated ? "Última informação: " + String(updated) : "Script Worker";
+      } else {
+        const deployment = item.canonical_deployment || {};
+        const url = deployment.url || item.subdomain || "";
+        details.textContent = [item.production_branch ? "Branch: " + item.production_branch : "", url ? "URL: " + url : "", item.created_on ? "Criado em: " + item.created_on : ""].filter(Boolean).join(" • ") || "Projeto Pages";
+      }
+      card.append(name, details);
+      container.appendChild(card);
+    });
+    if (resource === "pages" && items.length === 10) {
+      const note = document.createElement("p");
+      note.className = "github-monitor-note";
+      note.textContent = "Exibindo até 10 projetos nesta consulta.";
+      container.appendChild(note);
+    }
   },
   async checkSavedToken() {
     const node = this.el("cloudflareCredentialStatus");
@@ -252,6 +344,11 @@ window.AUTO.cloudflare = {
     this.el("cloudflareDiagnose")?.addEventListener("click", () => this.diagnose());
     this.el("cloudflareSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("cloudflareRemoveToken")?.addEventListener("click", () => this.removeToken());
+    this.el("cloudflareAccounts")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-cloudflare-resource]");
+      if (!button || button.disabled) return;
+      this.loadResources(button.dataset.accountId, button.dataset.cloudflareResource);
+    });
     const settings = this.el("cloudflareSettings");
     settings?.addEventListener("click", async event => {
       if (!event.target.closest("summary")) return;
