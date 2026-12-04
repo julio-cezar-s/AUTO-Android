@@ -33,6 +33,6 @@ test("modal fecha pelo botão, fundo e tecla Escape", () => {
 
 test("conteúdo usa textContent e links externos limitados ao GitHub", () => {
   assert.match(render, /description\.textContent = String\(value\)/);
-  assert.match(render, /\^https:/);
+  assert.match(render, /github\.com/);
   assert.match(css, /github-details-content/);
 });
