@@ -12,6 +12,7 @@ Object.assign(window.AUTO.githubMonitor, {
     if (page === 1) {
       this.commitHistory = [];
       this.commitPage = 0;
+      this.hasMoreCommits = false;
       this.commitContext = context;
       list.textContent = "Carregando commits...";
     } else if (this.commitContext !== context) {
