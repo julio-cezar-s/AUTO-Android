@@ -168,5 +168,4 @@ Object.assign(window.AUTO.githubMonitor, {
     const status = this.element("githubCommitsStatus");
     if (status && query) status.textContent = filtered.length + " resultado(s) na pesquisa • " + (commits?.length || 0) + " commits carregados";
   }
-  }
 });
