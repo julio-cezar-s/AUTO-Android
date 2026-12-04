@@ -211,3 +211,20 @@
 .cloudflare-security-rule span {
   line-height: 1.45;
 }
+
+
+.cloudflare-cache-card strong,
+.cloudflare-cache-card span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.45;
+}
+.cloudflare-cache-rule {
+  display: grid;
+  gap: 5px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.cloudflare-cache-rule span {
+  line-height: 1.45;
+}
