@@ -92,3 +92,20 @@ test("a janela de detalhes não cria novas consultas nem altera dados", () => {
   assert.doesNotMatch(method, /fetch\(|requestReadOnly|CapacitorHttp|\.post\(/);
   assert.match(html, /VER DETALHES DO PROJETO/);
 });
+
+
+test("pesquisa geral percorre as colunas carregadas com parâmetro SQL", () => {
+  assert.match(html, /id="supabaseExplorerGlobalSearch"/);
+  const database = read("www/js/supabase-database.js");
+  assert.match(database, /globalSearchTerm/);
+  assert.match(database, /state\.columns\.map\(column => this\.sqlIdentifier\(column\)/);
+  assert.match(database, /parameters\.push\(pattern\)/);
+  assert.match(database, /event\.key === "Enter"/);
+  assert.match(database, /globalSearch\.value = ""/);
+});
+
+test("renderizador SQL não referencia targetId fora do explorador", () => {
+  const database = read("www/js/supabase-database.js");
+  const renderer = database.slice(database.indexOf("  renderResults(data)"), database.indexOf("  async run(queryOverride)"));
+  assert.doesNotMatch(renderer, /targetId/);
+});

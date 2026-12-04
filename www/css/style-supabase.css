@@ -75,3 +75,6 @@
 .supabase-record-row:focus{outline:2px solid rgba(62,207,142,.7);outline-offset:-2px}
 .supabase-record-row:hover td{background:rgba(62,207,142,.08)}
 @media(max-width:560px){.supabase-details-modal{padding:10px}.supabase-details-dialog{padding:13px;max-height:86vh}}
+
+.supabase-section #supabaseExplorerGlobalSearch{border-color:rgba(62,207,142,.45);background:linear-gradient(100deg,rgba(12,48,35,.4),rgba(4,14,25,.9))}
+.supabase-section #supabaseExplorerGlobalSearch:focus{outline:2px solid rgba(62,207,142,.55);outline-offset:1px}

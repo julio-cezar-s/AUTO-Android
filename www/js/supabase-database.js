@@ -108,20 +108,6 @@ window.AUTO.supabaseDatabase = {
     const tbody = document.createElement("tbody");
     rows.slice(0, 100).forEach(row => {
       const tr = document.createElement("tr");
-      if (targetId === "supabaseExplorerRecordResults") {
-        tr.className = "supabase-record-row";
-        tr.tabIndex = 0;
-        tr.setAttribute("role", "button");
-        tr.setAttribute("aria-label", "Abrir detalhes do registro " + (rows.indexOf(row) + 1));
-        const openDetails = () => this.openExplorerRecord(row);
-        tr.addEventListener("click", openDetails);
-        tr.addEventListener("keydown", event => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openDetails();
-          }
-        });
-      }
       keys.forEach(key => {
         const td = document.createElement("td");
         const value = row && typeof row === "object" ? row[key] : row;
@@ -176,7 +162,7 @@ window.AUTO.supabaseDatabase = {
     const node = this.el("supabaseExplorerStatus");
     if (node) node.textContent = message;
   },
-  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, activeFilter: null, sortColumn: "", sortDirection: "ASC", selectedColumns: null, lastRows: [], busy: false },
+  explorerState: { schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0, hasMore: false, activeFilter: null, globalSearchTerm: "", sortColumn: "", sortDirection: "ASC", selectedColumns: null, lastRows: [], busy: false },
   getVisibleExplorerColumns(keys, selectedColumns) {
     const available = Array.isArray(keys) ? keys.slice(0, 30) : [];
     if (selectedColumns === null || selectedColumns === undefined) return available;
@@ -719,41 +705,26 @@ window.AUTO.supabaseDatabase = {
     return this.loadExplorerRecordsPage("current");
   },
   async searchExplorerRecords() {
-    const { table } = this.explorerState;
-    if (!this.explorerState.tables.includes(table) || this.explorerState.busy) return;
+    const state = this.explorerState;
+    if (!state.tables.includes(state.table) || state.busy) return;
     const column = String(this.el("supabaseExplorerFilterColumn")?.value || "");
     const term = String(this.el("supabaseExplorerFilterTerm")?.value || "");
     const termTo = String(this.el("supabaseExplorerFilterTermTo")?.value || "");
     const mode = String(this.el("supabaseExplorerFilterMode")?.value || "contains");
+    const globalTerm = String(this.el("supabaseExplorerGlobalSearch")?.value || "").trim();
     const allowedModes = ["contains", "exact", "starts", "ends", "is_null", "not_null", "equal", "not_equal", "greater", "less", "between"];
-    const noValueModes = ["is_null", "not_null"];
-    if (!this.explorerState.columns.includes(column)) {
-      this.explorerStatus("Carregue e selecione uma coluna válida para pesquisar.");
-      return;
-    }
-    if (!allowedModes.includes(mode)) {
-      this.explorerStatus("Tipo de filtro inválido.");
-      return;
-    }
-    if (!noValueModes.includes(mode) && !term.trim()) {
-      this.explorerStatus("Digite o valor de comparação.");
-      return;
-    }
-    if (mode === "between" && !termTo.trim()) {
-      this.explorerStatus("Informe o segundo valor para completar o intervalo.");
-      return;
-    }
-    if (term.length > 200 || termTo.length > 200) {
-      this.explorerStatus("Cada valor de pesquisa deve ter no máximo 200 caracteres.");
-      return;
-    }
-    if (mode === "between" && term > termTo && /^-?\\d+(?:[.,]\\d+)?$/.test(term) && /^-?\\d+(?:[.,]\\d+)?$/.test(termTo)) {
-      this.explorerStatus("No intervalo numérico, o primeiro valor deve ser menor ou igual ao segundo.");
-      return;
-    }
+    const noValueModes = ["is_null", "not_null"], hasColumnFilter = Boolean(column);
+    if (!hasColumnFilter && !globalTerm) return this.explorerStatus("Informe uma pesquisa geral ou selecione uma coluna e um filtro.");
+    if (hasColumnFilter && !state.columns.includes(column)) return this.explorerStatus("Selecione uma coluna válida para o filtro.");
+    if (!allowedModes.includes(mode)) return this.explorerStatus("Tipo de filtro inválido.");
+    if (hasColumnFilter && !noValueModes.includes(mode) && !term.trim()) return this.explorerStatus("Digite o valor de comparação.");
+    if (hasColumnFilter && mode === "between" && !termTo.trim()) return this.explorerStatus("Informe o segundo valor do intervalo.");
+    if (term.length > 200 || termTo.length > 200 || globalTerm.length > 200) return this.explorerStatus("Cada valor de pesquisa deve ter no máximo 200 caracteres.");
+    if (hasColumnFilter && mode === "between" && term > termTo && /^-?\\d+(?:[.,]\\d+)?$/.test(term) && /^-?\\d+(?:[.,]\\d+)?$/.test(termTo)) return this.explorerStatus("No intervalo numérico, o primeiro valor deve ser menor ou igual ao segundo.");
     if (!window.confirm("A pesquisa consultará registros da tabela e pode acessar dados fora das políticas RLS habituais. Deseja continuar?")) return;
-    this.explorerState.activeFilter = { column, term, termTo, mode };
-    this.explorerState.offset = 0;
+    state.activeFilter = hasColumnFilter ? { column, term, termTo, mode } : null;
+    state.globalSearchTerm = globalTerm;
+    state.offset = 0;
     return this.loadExplorerRecordsPage("current");
   },
   async countExplorerRecords() {
@@ -785,6 +756,31 @@ window.AUTO.supabaseDatabase = {
           parameters = [pattern];
         }
       }
+      if (state.globalSearchTerm && state.columns.length) {
+        const pattern = "%" + state.globalSearchTerm.replace(/[\\\\%_]/g, "\\\\      if (state.activeFilter) {
+        const column = this.sqlIdentifier(state.activeFilter.column);
+        const mode = state.activeFilter.mode || "contains";
+        const term = String(state.activeFilter.term || "");
+        if (mode === "is_null") query += " WHERE " + column + " IS NULL";
+        else if (mode === "not_null") query += " WHERE " + column + " IS NOT NULL";
+        else if (["equal", "not_equal", "greater", "less"].includes(mode)) {
+          const operator = mode === "equal" ? "=" : mode === "not_equal" ? "<>" : mode === "greater" ? ">" : "<";
+          query += " WHERE " + column + " " + operator + " $1";
+          parameters = [term];
+        } else if (mode === "between") {
+          query += " WHERE " + column + " BETWEEN $1 AND $2";
+          parameters = [term, String(state.activeFilter.termTo || "")];
+        } else {
+          const pattern = mode === "exact" ? term : mode === "starts" ? term + "%" : mode === "ends" ? "%" + term : "%" + term + "%";
+          query += " WHERE " + column + "::text ILIKE $1";
+          parameters = [pattern];
+        }
+      }
+") + "%";
+        const clauses = state.columns.map(column => this.sqlIdentifier(column) + "::text ILIKE $" + (parameters.length + 1));
+        parameters.push(pattern);
+        query += (state.activeFilter ? " AND (" : " WHERE (") + clauses.join(" OR ") + ")";
+      }
       const data = await this.explorerQuery(query, "Contando registros...", parameters);
       const rows = this.explorerRows(data);
       const total = rows[0]?.total;
@@ -802,6 +798,9 @@ window.AUTO.supabaseDatabase = {
     if (!state.tables.includes(state.table) || state.busy) return;
     if (!window.confirm("Isso removerá os filtros e a ordenação e fará uma nova consulta à tabela. Deseja continuar?")) return;
     state.activeFilter = null;
+    state.globalSearchTerm = "";
+    const globalSearch = this.el("supabaseExplorerGlobalSearch");
+    if (globalSearch) globalSearch.value = "";
     state.sortColumn = "";
     state.sortDirection = "ASC";
     state.offset = 0;
@@ -857,6 +856,33 @@ window.AUTO.supabaseDatabase = {
           query += " WHERE " + filterColumn + "::text ILIKE $1";
           parameters = [pattern];
         }
+      }
+      if (state.globalSearchTerm && state.columns.length) {
+        const pattern = "%" + state.globalSearchTerm.replace(/[\\\\%_]/g, "\\\\      if (state.activeFilter) {
+        const filterColumn = this.sqlIdentifier(state.activeFilter.column);
+        const mode = state.activeFilter.mode || "contains";
+        const term = String(state.activeFilter.term || "");
+        if (mode === "is_null") {
+          query += " WHERE " + filterColumn + " IS NULL";
+        } else if (mode === "not_null") {
+          query += " WHERE " + filterColumn + " IS NOT NULL";
+        } else if (mode === "equal" || mode === "not_equal" || mode === "greater" || mode === "less") {
+          const operator = mode === "equal" ? "=" : mode === "not_equal" ? "<>" : mode === "greater" ? ">" : "<";
+          query += " WHERE " + filterColumn + " " + operator + " $1";
+          parameters = [term];
+        } else if (mode === "between") {
+          query += " WHERE " + filterColumn + " BETWEEN $1 AND $2";
+          parameters = [term, String(state.activeFilter.termTo || "")];
+        } else {
+          const pattern = mode === "exact" ? term : mode === "starts" ? term + "%" : mode === "ends" ? "%" + term : "%" + term + "%";
+          query += " WHERE " + filterColumn + "::text ILIKE $1";
+          parameters = [pattern];
+        }
+      }
+") + "%";
+        const clauses = state.columns.map(column => this.sqlIdentifier(column) + "::text ILIKE $" + (parameters.length + 1));
+        parameters.push(pattern);
+        query += (state.activeFilter ? " AND (" : " WHERE (") + clauses.join(" OR ") + ")";
       }
       if (state.sortColumn && state.columns.includes(state.sortColumn)) {
         query += " ORDER BY " + this.sqlIdentifier(state.sortColumn) + " " + (state.sortDirection === "DESC" ? "DESC" : "ASC") + " NULLS LAST, 1";
@@ -945,6 +971,7 @@ window.AUTO.supabaseDatabase = {
     this.el("supabaseExplorerStructure")?.addEventListener("click", () => this.inspectExplorerTable());
     this.el("supabaseExplorerLoadColumns")?.addEventListener("click", () => this.loadExplorerColumns());
     this.el("supabaseExplorerSearch")?.addEventListener("click", () => this.searchExplorerRecords());
+    this.el("supabaseExplorerGlobalSearch")?.addEventListener("keydown", event => { if (event.key === "Enter") this.searchExplorerRecords(); });
     this.el("supabaseExplorerClearFilters")?.addEventListener("click", () => this.clearExplorerFilters());
     this.el("supabaseExplorerCount")?.addEventListener("click", () => this.countExplorerRecords());
     this.el("supabaseExplorerApplySort")?.addEventListener("click", () => this.applyExplorerSort());

@@ -116,6 +116,9 @@
     <p class="github-monitor-label">Estrutura da tabela</p>
     <div id="supabaseExplorerStructureResults" class="github-monitor-list">Selecione uma tabela e toque em VER ESTRUTURA.</div>
     <p class="github-monitor-label">Pesquisar e filtrar registros</p>
+    <label class="github-monitor-label" for="supabaseExplorerGlobalSearch">Pesquisa geral em todas as colunas</label>
+    <input type="search" id="supabaseExplorerGlobalSearch" class="github-monitor-input" maxlength="200" placeholder="Buscar texto em todas as colunas..." autocomplete="off">
+    <p class="github-monitor-note">Combina com o filtro por coluna. A busca usa parâmetros SQL.</p>
     <button type="button" id="supabaseExplorerLoadColumns" class="btn-blue" disabled>CARREGAR COLUNAS PARA FILTRO</button>
     <label class="github-monitor-label" for="supabaseExplorerFilterColumn">Pesquisar nesta coluna</label>
     <select id="supabaseExplorerFilterColumn" class="github-monitor-input" disabled><option value="">Carregue as colunas primeiro...</option></select>
