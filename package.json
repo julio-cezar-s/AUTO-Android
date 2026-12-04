@@ -10,11 +10,12 @@
     "build:plugins": "esbuild src/capacitor-plugins.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/js/capacitor-plugins.js",
     "test:supabase-columns": "node --test tests/supabase-column-visibility.test.cjs",
     "test:backup": "node --test tests/settings-backup.test.cjs",
-    "test:all": "npm run test:supabase-columns && npm run test:backup && npm run test:cloudflare && npm run test:github-details && npm run test:github-filters && npm run test:github-commits",
+    "test:all": "npm run test:supabase-columns && npm run test:backup && npm run test:cloudflare && npm run test:github-details && npm run test:github-filters && npm run test:github-commits && npm run test:github-branches",
     "test:cloudflare": "node --test tests/cloudflare-storage.test.cjs",
     "test:github-details": "node --test tests/github-details.test.cjs",
     "test:github-filters": "node --test tests/github-repository-filters.test.cjs",
-    "test:github-commits": "node --test tests/github-commits-history.test.cjs"
+    "test:github-commits": "node --test tests/github-commits-history.test.cjs",
+    "test:github-branches": "node --test tests/github-branches-manager.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
