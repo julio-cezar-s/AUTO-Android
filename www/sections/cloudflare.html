@@ -16,6 +16,7 @@
         <div><span>Contas</span><strong id="cloudflareOverviewAccounts">—</strong></div>
         <div><span>Workers consultados</span><strong id="cloudflareOverviewWorkers">0</strong></div>
         <div><span>Pages listados*</span><strong id="cloudflareOverviewPages">0</strong></div>
+        <div><span>Zonas consultadas</span><strong id="cloudflareOverviewZones">0</strong></div>
       </div>
       <p id="cloudflareOverviewUpdated" class="github-monitor-note">Aguardando primeira consulta de recursos</p>
       <p class="github-monitor-note">*A consulta atual lista até 10 projetos Pages por conta. Os totais refletem somente recursos consultados nesta sessão.</p>
@@ -36,7 +37,9 @@
     </details>
     <div id="cloudflareAccounts" class="cloudflare-list" hidden></div>
     <div id="cloudflareResources" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareZones" class="cloudflare-list" hidden aria-live="polite"></div>
     <p class="github-monitor-note">Workers exige permissão Workers Scripts Read ou Workers Metadata Read-Only. Pages exige Pages Read ou Pages Metadata Read. A consulta Pages exibe até 10 projetos por vez.</p>
+    <p class="github-monitor-note">Para domínios e zonas, o token precisa de Zone → Zone → Read (Zone Zone Read), limitado às zonas que você deseja consultar.</p>
     <details class="github-collapsible cloudflare-diagnostics">
       <summary>📋 Histórico dos diagnósticos</summary>
       <p class="github-monitor-note">Armazena somente data, resultado, duração e mensagem técnica. Nenhum token ou dado secreto é salvo.</p>
