@@ -94,3 +94,18 @@ test("explorador DNS consulta registros somente leitura por zona, com filtros e 
   assert.match(html, /Zone → DNS → Read/);
   assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
 });
+
+
+test("monitoramento SSL/TLS consulta configurações e certificados somente por GET", () => {
+  assert.match(source, /async loadSslTls\(/);
+  assert.match(source, /\/settings"/);
+  assert.match(source, /\/ssl\/universal\/settings/);
+  assert.match(source, /\/ssl\/certificate_packs\?page=1&per_page=20/);
+  assert.match(source, /Zone Settings Read/);
+  assert.match(source, /SSL and Certificates Read/);
+  assert.match(source, /MONITORAR SSL\/TLS/);
+  assert.match(source, /renderSslTls\(/);
+  assert.match(html, /id="cloudflareSslTls"/);
+  assert.match(html, /SSL and Certificates → Read/);
+  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+});
