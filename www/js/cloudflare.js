@@ -217,6 +217,9 @@ window.AUTO.cloudflare = {
   renderAccounts(accounts) {
     this.accounts = Array.isArray(accounts) ? accounts : [];
     this.resourceCache = { workers: {}, pages: {}, zones: {} };
+    this.zoneView = null;
+    const zones = this.el("cloudflareZones");
+    if (zones) { zones.replaceChildren(); zones.hidden = true; }
     this.overviewUpdatedAt = new Date().toISOString();
     const count = this.el("cloudflareAccountCount");
     const list = this.el("cloudflareAccounts");
@@ -483,7 +486,10 @@ window.AUTO.cloudflare = {
       if (connection) connection.textContent = "Não conectada";
       if (count) count.textContent = "—";
       this.accounts = [];
-      this.resourceCache = { workers: {}, pages: {} };
+      this.resourceCache = { workers: {}, pages: {}, zones: {} };
+      this.zoneView = null;
+      const zones = this.el("cloudflareZones");
+      if (zones) { zones.replaceChildren(); zones.hidden = true; }
       this.overviewUpdatedAt = null;
       this.renderOverview();
       if (list) { list.replaceChildren(); list.hidden = true; }
