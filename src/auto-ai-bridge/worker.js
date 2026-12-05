@@ -39,6 +39,10 @@ function hasAccept(request, type) {
   );
 }
 
+function acceptsMcpResponse(request) {
+  return hasAccept(request, "application/json") && hasAccept(request, "text/event-stream");
+}
+
 function validateOrigin(request, url) {
   const origin = request.headers.get("Origin");
   if (!origin) return true;
@@ -50,10 +54,31 @@ function validateOrigin(request, url) {
 }
 
 async function readJsonBody(request) {
-  const length = Number(request.headers.get("Content-Length") || 0);
-  if (length > MAX_BODY_BYTES) throw new Error("body_too_large");
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) throw new Error("body_too_large");
+  const rawLength = request.headers.get("Content-Length");
+  if (rawLength !== null) {
+    if (!/^\\d+$/.test(rawLength) || Number(rawLength) > MAX_BODY_BYTES) throw new Error("body_too_large");
+  }
+  if (!request.body) throw new Error("invalid_body");
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new Error("body_too_large");
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
   return JSON.parse(text);
 }
 
@@ -78,7 +103,7 @@ function createWorkerHandler(core) {
       if (!(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json")) {
         return new Response("Unsupported Media Type", { status: 415 });
       }
-      if (!hasAccept(request, "application/json")) {
+      if (!acceptsMcpResponse(request)) {
         return new Response("Not Acceptable", { status: 406 });
       }
 
