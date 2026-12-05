@@ -5,6 +5,7 @@ window.AUTO.cloudflare = {
   unlocked: false,
   accounts: [],
   resourceCache: { workers: {}, pages: {}, zones: {} },
+  storageCache: { r2: {}, d1: {}, kv: {} },
   zoneView: null,
   dnsView: null,
   sslView: null,
@@ -209,6 +210,9 @@ window.AUTO.cloudflare = {
       cloudflareOverviewWorkers: String(workers),
       cloudflareOverviewPages: String(pages),
       cloudflareOverviewZones: String(Object.values(this.resourceCache.zones).reduce((total, items) => total + items.length, 0)),
+      cloudflareOverviewR2: String(Object.values(this.storageCache.r2).reduce((total, items) => total + items.length, 0)),
+      cloudflareOverviewD1: String(Object.values(this.storageCache.d1).reduce((total, items) => total + items.length, 0)),
+      cloudflareOverviewKV: String(Object.values(this.storageCache.kv).reduce((total, items) => total + items.length, 0)),
       cloudflareOverviewUpdated: this.overviewUpdatedAt
         ? "Última atualização: " + new Date(this.overviewUpdatedAt).toLocaleString()
         : "Aguardando primeira consulta de recursos"
@@ -221,6 +225,7 @@ window.AUTO.cloudflare = {
   renderAccounts(accounts) {
     this.accounts = Array.isArray(accounts) ? accounts : [];
     this.resourceCache = { workers: {}, pages: {}, zones: {} };
+    this.storageCache = { r2: {}, d1: {}, kv: {} };
     this.zoneView = null;
     const zones = this.el("cloudflareZones");
     if (zones) { zones.replaceChildren(); zones.hidden = true; }
@@ -246,7 +251,8 @@ window.AUTO.cloudflare = {
       [
         ["workers", "CONSULTAR WORKERS"],
         ["pages", "CONSULTAR PAGES"],
-        ["zones", "CONSULTAR DOMÍNIOS / ZONAS"]
+        ["zones", "CONSULTAR DOMÍNIOS / ZONAS"],
+        ["storage", "EXPLORAR R2 / D1 / KV"]
       ].forEach(([resource, label]) => {
         const button = document.createElement("button");
         button.type = "button";
@@ -1185,6 +1191,136 @@ window.AUTO.cloudflare = {
       container.appendChild(note);
     }
   },
+  async loadStorageResources(accountId) {
+    const account = this.accounts.find(item => String(item.id || "") === String(accountId));
+    if (!account) return;
+    const container = this.el("cloudflareStorageResources");
+    if (!container) return;
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Consultando buckets R2, bancos D1 e namespaces KV…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const encoded = encodeURIComponent(String(accountId));
+      const requests = [
+        ["r2", "/accounts/" + encoded + "/r2/buckets?per_page=50&order=name&direction=asc"],
+        ["d1", "/accounts/" + encoded + "/d1/database?page=1&per_page=50"],
+        ["kv", "/accounts/" + encoded + "/storage/kv/namespaces?page=1&per_page=50&order=title&direction=asc"]
+      ];
+      const results = await Promise.allSettled(requests.map(([, path]) => this.apiRequest(path, token)));
+      const resources = {};
+      requests.forEach(([kind], index) => {
+        const response = results[index];
+        if (response.status === "fulfilled") {
+          const result = response.value?.data?.result;
+          resources[kind] = kind === "r2"
+            ? (Array.isArray(result?.buckets) ? result.buckets : [])
+            : (Array.isArray(result) ? result : []);
+        } else {
+          resources[kind] = [];
+        }
+      });
+      this.storageCache = this.storageCache || { r2: {}, d1: {}, kv: {} };
+      ["r2", "d1", "kv"].forEach(kind => {
+        if (results[requests.findIndex(item => item[0] === kind)].status === "fulfilled") {
+          this.storageCache[kind][String(accountId)] = resources[kind];
+        }
+      });
+      this.overviewUpdatedAt = new Date().toISOString();
+      this.renderOverview();
+      this.renderStorageResources(account.name || "Conta Cloudflare", resources, requests.map(([kind], index) => ({
+        kind,
+        error: results[index].status === "rejected" ? results[index].reason : null
+      })));
+      const available = results.filter(item => item.status === "fulfilled").length;
+      this.status("R2, D1 e KV: " + available + " de 3 consultas disponíveis em " + (account.name || "sua conta") + ".");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.message || "Não foi possível consultar os recursos de armazenamento.";
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderStorageResources(accountName, resources, states) {
+    const container = this.el("cloudflareStorageResources");
+    if (!container) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Explorador R2 • D1 • KV — " + accountName;
+    container.appendChild(heading);
+    const sections = [
+      { kind: "r2", title: "R2 • Buckets", values: resources.r2, permission: "Workers R2 Storage Read" },
+      { kind: "d1", title: "D1 • Bancos de dados", values: resources.d1, permission: "D1 Read" },
+      { kind: "kv", title: "Workers KV • Namespaces", values: resources.kv, permission: "Workers KV Storage Read" }
+    ];
+    sections.forEach(section => {
+      const block = document.createElement("section");
+      block.className = "cloudflare-account";
+      const title = document.createElement("strong");
+      title.textContent = section.title;
+      block.appendChild(title);
+      const state = states.find(item => item.kind === section.kind);
+      if (state?.error) {
+        const error = document.createElement("p");
+        error.textContent = state.error?.status === 403
+          ? "Permissão necessária: " + section.permission + "."
+          : (state.error?.message || "Consulta indisponível.");
+        block.appendChild(error);
+      } else if (!section.values.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "Nenhum recurso encontrado ou nenhum item retornado nesta página.";
+        block.appendChild(empty);
+      } else {
+        const count = document.createElement("p");
+        count.textContent = section.values.length + " recurso(s) nesta página (limite de 50).";
+        block.appendChild(count);
+        section.values.slice(0, 50).forEach(item => {
+          const row = document.createElement("div");
+          row.className = "cloudflare-storage-item";
+          const name = document.createElement("strong");
+          name.textContent = section.kind === "r2"
+            ? (item.name || "Bucket sem nome")
+            : section.kind === "d1"
+              ? (item.name || "Banco sem nome")
+              : (item.title || item.id || "Namespace sem nome");
+          row.appendChild(name);
+          const details = document.createElement("span");
+          if (section.kind === "r2") {
+            details.textContent = [
+              item.location ? "Localização: " + item.location : "",
+              item.jurisdiction ? "Jurisdição: " + item.jurisdiction : "",
+              item.storage_class ? "Classe: " + item.storage_class : "",
+              item.creation_date ? "Criado em: " + item.creation_date : ""
+            ].filter(Boolean).join(" • ") || "Bucket R2";
+          } else if (section.kind === "d1") {
+            details.textContent = [
+              item.uuid || item.id ? "ID: " + (item.uuid || item.id) : "",
+              item.version ? "Versão: " + item.version : "",
+              item.num_tables !== undefined ? "Tabelas: " + item.num_tables : "",
+              item.file_size !== undefined ? "Tamanho: " + item.file_size + " bytes" : "",
+              item.created_at ? "Criado em: " + item.created_at : ""
+            ].filter(Boolean).join(" • ") || "Banco D1";
+          } else {
+            details.textContent = [
+              item.id ? "ID: " + item.id : "",
+              item.jurisdiction ? "Jurisdição: " + item.jurisdiction : "",
+              item.mode ? "Modo: " + item.mode : ""
+            ].filter(Boolean).join(" • ") || "Namespace Workers KV";
+          }
+          row.appendChild(details);
+          block.appendChild(row);
+        });
+      }
+      container.appendChild(block);
+    });
+    const note = document.createElement("p");
+    note.className = "github-monitor-note";
+    note.textContent = "Somente metadados. Não são consultados valores de objetos R2, registros D1 ou valores de chaves KV. Cada serviço exibe até 50 itens por consulta.";
+    container.appendChild(note);
+  },
   async loadPagesDetails(accountId, projectName) {
     const account = this.accounts.find(item => String(item.id || "") === String(accountId));
     if (!account || !/^[a-z0-9][a-z0-9-]*$/.test(String(projectName || ""))) return;
@@ -1643,6 +1779,7 @@ window.AUTO.cloudflare = {
       const button = event.target.closest("[data-cloudflare-resource]");
       if (!button || button.disabled) return;
       if (button.dataset.cloudflareResource === "zones") this.loadZones(button.dataset.accountId);
+      else if (button.dataset.cloudflareResource === "storage") this.loadStorageResources(button.dataset.accountId);
       else this.loadResources(button.dataset.accountId, button.dataset.cloudflareResource);
     });
     const settings = this.el("cloudflareSettings");
