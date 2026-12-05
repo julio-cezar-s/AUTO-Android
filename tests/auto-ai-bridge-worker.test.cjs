@@ -98,3 +98,36 @@ test("limita o corpo e rejeita JSON inválido", async () => {
   }));
   assert.equal(huge.status, 413);
 });
+
+
+test("executa ferramenta somente quando o contexto OAuth contém mcp:read", async () => {
+  let receivedContext;
+  const core = createBridgeCore({
+    tools: [{
+      name: "read_status",
+      description: "Consulta status de teste.",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      readOnly: true,
+      handler: async (_args, context) => {
+        receivedContext = context;
+        return { status: "ok" };
+      }
+    }],
+    authorize: async ({ context }) => Array.isArray(context.scopes) && context.scopes.includes("mcp:read")
+  });
+  const handler = createWorkerHandler(core);
+  const call = post(request(9, "tools/call", { name: "read_status", arguments: {} }), {
+    "MCP-Protocol-Version": MCP_PROTOCOL_VERSION
+  });
+  const denied = await handler.fetch(call.clone());
+  assert.equal(denied.status, 401);
+  const allowed = await handler.fetch(call, {
+    githubUserId: 12345,
+    githubLogin: "julio-cezar-s",
+    scopes: ["mcp:read"]
+  });
+  const body = await allowed.json();
+  assert.equal(allowed.status, 200);
+  assert.deepEqual(body.result.content, [{ type: "text", text: "{\"status\":\"ok\"}" }]);
+  assert.equal(receivedContext.githubUserId, 12345);
+});
