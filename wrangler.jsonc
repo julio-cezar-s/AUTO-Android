@@ -13,5 +13,11 @@
     "traces": {
       "enabled": true
     }
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "40c35eba73d047ae91de6dd4d76830cb"
+    }
+  ]
 }
