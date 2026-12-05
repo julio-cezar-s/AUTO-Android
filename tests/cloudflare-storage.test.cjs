@@ -149,7 +149,7 @@ test("estatísticas de tráfego usam GraphQL Analytics, sem endpoint REST descon
   assert.doesNotMatch(source, /\/analytics\/dashboard/);
   assert.match(source, /method:\s*["']POST["']/);
   assert.match(source, /https:\/\/api\.cloudflare\.com\/client\/v4\/graphql/);
-  assert.match(source, /Account Analytics Read/);
+  assert.match(html, /Account Analytics Read/);
   assert.match(html, /id="cloudflareZoneAnalytics"/);
-  assert.match(html, /MONITORAR TRÁFEGO/);
+  assert.match(source, /MONITORAR TRÁFEGO/);
 });
