@@ -175,8 +175,8 @@ test("explorador avançado de Workers consulta detalhes somente por GET", () => 
 test("gerenciador Pages consulta projeto, implantações e domínios somente por GET", () => {
   assert.match(source, /async loadPagesDetails\(/);
   assert.match(source, /renderPagesDetails\(/);
-  assert.match(source, /\/pages\/projects\/.*\/deployments\?page=1&per_page=10/);
-  assert.match(source, /\/pages\/projects\/.*\/domains\?page=1&per_page=50/);
+  assert.match(source, /base \+ "\/deployments\?page=1&per_page=10"/);
+  assert.match(source, /base \+ "\/domains\?page=1&per_page=50"/);
   assert.match(source, /EXPLORAR PAGES/);
   assert.match(source, /cloudflarePagesInspect/);
   assert.match(source, /cloudflarePagesDetails/);
