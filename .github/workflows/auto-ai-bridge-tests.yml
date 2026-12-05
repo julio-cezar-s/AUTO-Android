@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   bridge-core:
@@ -35,6 +35,22 @@ jobs:
       - name: Executar testes de segurança
         run: npm run test:bridge
 
+      - name: Preparar bundle para publicação segura
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p src/auto-ai-bridge/deploy
+          cp /tmp/auto-ai-bridge-worker/entry.js src/auto-ai-bridge/deploy/entry.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/auto-ai-bridge/deploy/entry.js
+          if git diff --cached --quiet; then
+            echo "Bundle sem alterações."
+          else
+            git commit -m "Build AUTO AI Bridge deployment bundle [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Disponibilizar bundle validado para publicação manual
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
