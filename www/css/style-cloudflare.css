@@ -276,3 +276,19 @@
   margin-top: 9px;
   width: 100%;
 }
+
+
+#cloudflarePagesDetails .cloudflare-account {
+  margin-top: 10px;
+  padding: 12px;
+}
+#cloudflarePagesDetails .cloudflare-account p {
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.45;
+}
+#cloudflarePagesDetails .cloudflare-account strong {
+  display: block;
+  margin-bottom: 6px;
+}
