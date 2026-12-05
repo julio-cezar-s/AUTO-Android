@@ -36,7 +36,7 @@ jobs:
         run: npm run test:bridge
 
       - name: Disponibilizar bundle validado para publicação manual
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: auto-ai-bridge-worker-bundle
