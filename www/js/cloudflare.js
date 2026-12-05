@@ -395,6 +395,22 @@ window.AUTO.cloudflare = {
       cacheButton.dataset.cloudflareCacheZoneName = String(zone.name || "");
       cacheButton.textContent = "MONITORAR CACHE / CDN";
       cacheButton.disabled = !zone.id;
+      const analyticsRange = document.createElement("select");
+      analyticsRange.className = "cloudflare-analytics-range";
+      analyticsRange.dataset.cloudflareAnalyticsRange = String(zone.id || "");
+      [["1h", "Última hora"], ["24h", "Últimas 24 horas"], ["7d", "Últimos 7 dias"], ["30d", "Últimos 30 dias"]].forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        analyticsRange.appendChild(option);
+      });
+      const analyticsButton = document.createElement("button");
+      analyticsButton.type = "button";
+      analyticsButton.className = "btn-blue cloudflare-resource-button";
+      analyticsButton.dataset.cloudflareAnalyticsZone = String(zone.id || "");
+      analyticsButton.dataset.cloudflareAnalyticsZoneName = String(zone.name || "");
+      analyticsButton.textContent = "MONITORAR TRÁFEGO";
+      analyticsButton.disabled = !zone.id;
       const dnsButton = document.createElement("button");
       dnsButton.type = "button";
       dnsButton.className = "btn-blue cloudflare-resource-button";
@@ -402,7 +418,7 @@ window.AUTO.cloudflare = {
       dnsButton.dataset.cloudflareDnsZoneName = String(zone.name || "");
       dnsButton.textContent = "CONSULTAR REGISTROS DNS";
       dnsButton.disabled = !zone.id;
-      card.append(name, details, account, auditButton, sslButton, cacheButton, dnsButton);
+      card.append(name, details, account, analyticsRange, analyticsButton, auditButton, sslButton, cacheButton, dnsButton);
       if (Array.isArray(zone.name_servers) && zone.name_servers.length) {
         const nameservers = document.createElement("span");
         nameservers.textContent = "Nameservers: " + zone.name_servers.join(", ");
@@ -1149,6 +1165,126 @@ window.AUTO.cloudflare = {
       container.appendChild(note);
     }
   },
+  async analyticsGraphqlRequest(query, variables, token) {
+    const url = "https://api.cloudflare.com/client/v4/graphql";
+    const headers = { Authorization: "Bearer " + token, Accept: "application/json", "Content-Type": "application/json" };
+    const body = JSON.stringify({ query, variables });
+    let status = 0;
+    let data;
+    const capacitor = this.capacitor();
+    const nativeHttp = this.nativeHttp();
+    if (capacitor?.isNativePlatform?.() && nativeHttp?.post) {
+      const response = await nativeHttp.post({ url, headers, data: body, connectTimeout: 12000, readTimeout: 18000 });
+      status = Number(response?.status || 0);
+      data = this.parseResponseData(response?.data);
+    } else {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timeout = controller ? setTimeout(() => controller.abort(), 18000) : null;
+      try {
+        const response = await fetch(url, { method: "POST", headers, body, cache: "no-store", signal: controller?.signal });
+        status = response.status;
+        data = this.parseResponseData(await response.text());
+      } catch (error) {
+        throw new Error(error?.name === "AbortError"
+          ? "A consulta de estatísticas excedeu o tempo limite."
+          : "Não foi possível alcançar a API GraphQL Analytics da Cloudflare.");
+      } finally {
+        if (timeout !== null) clearTimeout(timeout);
+      }
+    }
+    if (status === 401) throw Object.assign(new Error("Token inválido ou expirado para Analytics."), { status });
+    if (status === 403) throw Object.assign(new Error("Sem permissão Account Analytics Read para consultar estatísticas desta zona."), { status });
+    if (status === 429) throw Object.assign(new Error("Limite de consultas Analytics atingido. Aguarde e tente novamente."), { status });
+    if (status < 200 || status >= 300) throw Object.assign(new Error("GraphQL Analytics respondeu com HTTP " + status + "."), { status });
+    if (Array.isArray(data?.errors) && data.errors.length) {
+      const detail = data.errors.map(item => item?.message).filter(Boolean).join("; ");
+      throw new Error(detail || "A Cloudflare retornou erro na consulta GraphQL Analytics.");
+    }
+    if (!data?.data?.viewer) throw new Error("A resposta GraphQL Analytics não contém dados de visualização.");
+    return data.data;
+  },
+  async loadZoneAnalytics(zoneId, zoneName, range = "24h") {
+    if (!zoneId || !zoneName || !["1h", "24h", "7d", "30d"].includes(range)) return;
+    const container = this.el("cloudflareZoneAnalytics");
+    if (!container) return;
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Consultando estatísticas de tráfego de " + zoneName + "…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const end = new Date();
+      const start = new Date(end.getTime() - ({ "1h": 3600000, "24h": 86400000, "7d": 604800000, "30d": 2592000000 }[range]));
+      const query = "query AutoZoneAnalytics($zoneTag: string, $start: Time, $end: Time) { viewer { zones(filter: { zoneTag: $zoneTag }) { httpRequestsAdaptiveGroups(limit: 1, filter: { datetime_geq: $start, datetime_lt: $end }) { sum { requests bytes cachedRequests cachedBytes threats pageViews } uniq { uniques } } } } }";
+      const result = await this.analyticsGraphqlRequest(query, {
+        zoneTag: String(zoneId), start: start.toISOString(), end: end.toISOString()
+      }, token);
+      const zones = result?.viewer?.zones;
+      if (!Array.isArray(zones) || !zones.length) throw new Error("A Cloudflare não retornou estatísticas para esta zona. Verifique se a zona está disponível para Analytics.");
+      const groups = zones[0]?.httpRequestsAdaptiveGroups;
+      if (!Array.isArray(groups) || !groups.length) throw new Error("Não há dados agregados disponíveis para o período selecionado.");
+      this.renderZoneAnalytics(groups[0], { zoneId: String(zoneId), zoneName: String(zoneName), range, start, end });
+      this.status("Estatísticas de " + zoneName + " atualizadas para o período de " + range + ".");
+    } catch (error) {
+      container.replaceChildren();
+      const heading = document.createElement("h3");
+      heading.textContent = "Estatísticas de tráfego • " + zoneName;
+      const message = document.createElement("p");
+      message.textContent = error?.message || "Não foi possível consultar estatísticas de tráfego.";
+      container.append(heading, message);
+      this.status(message.textContent);
+    }
+  },
+  renderZoneAnalytics(group = {}, state = {}) {
+    const container = this.el("cloudflareZoneAnalytics");
+    if (!container) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Estatísticas de tráfego • " + (state.zoneName || "Domínio");
+    container.appendChild(heading);
+    const note = document.createElement("p");
+    note.className = "github-monitor-note";
+    note.textContent = "Dados agregados da Cloudflare para " + state.range + " • " + state.start.toLocaleString() + " até " + state.end.toLocaleString() + ". Consulta somente leitura; disponibilidade e retenção dependem do plano e do dataset.";
+    container.appendChild(note);
+    const sum = group.sum || {};
+    const uniq = group.uniq || {};
+    const requests = Number(sum.requests || 0);
+    const cachedRequests = Number(sum.cachedRequests || 0);
+    const cachedBytes = Number(sum.cachedBytes || 0);
+    const bytes = Number(sum.bytes || 0);
+    const cacheRatio = requests > 0 ? (cachedRequests / requests) * 100 : null;
+    const formatBytes = value => {
+      if (!Number.isFinite(value) || value < 0) return "Não informado";
+      if (value >= 1073741824) return (value / 1073741824).toFixed(2) + " GB";
+      if (value >= 1048576) return (value / 1048576).toFixed(2) + " MB";
+      if (value >= 1024) return (value / 1024).toFixed(2) + " KB";
+      return value + " B";
+    };
+    const metrics = [
+      ["Requisições", requests.toLocaleString("pt-BR")],
+      ["Transferência total", formatBytes(bytes)],
+      ["Requisições atendidas pelo cache", cachedRequests.toLocaleString("pt-BR")],
+      ["Taxa de requisições em cache", cacheRatio === null ? "Não informado" : cacheRatio.toFixed(2) + "%"],
+      ["Dados servidos pelo cache", formatBytes(cachedBytes)],
+      ["Visitantes únicos estimados", Number(uniq.uniques || 0).toLocaleString("pt-BR")],
+      ["Visualizações de página", Number(sum.pageViews || 0).toLocaleString("pt-BR")],
+      ["Ameaças detectadas", Number(sum.threats || 0).toLocaleString("pt-BR")]
+    ];
+    const grid = document.createElement("div");
+    grid.className = "cloudflare-analytics-grid";
+    metrics.forEach(([label, value]) => {
+      const card = document.createElement("article");
+      card.className = "cloudflare-account";
+      const title = document.createElement("span");
+      title.textContent = label;
+      const number = document.createElement("strong");
+      number.textContent = value;
+      card.append(title, number);
+      grid.appendChild(card);
+    });
+    container.appendChild(grid);
+  },
   async checkSavedToken() {
     const node = this.el("cloudflareCredentialStatus");
     if (!node) return;
@@ -1220,6 +1356,13 @@ window.AUTO.cloudflare = {
       }
     });
     this.el("cloudflareZones")?.addEventListener("click", event => {
+      const analyticsButton = event.target.closest("[data-cloudflare-analytics-zone]");
+      if (analyticsButton && !analyticsButton.disabled) {
+        const card = analyticsButton.closest(".cloudflare-zone-card");
+        const range = card?.querySelector("[data-cloudflare-analytics-range]")?.value || "24h";
+        this.loadZoneAnalytics(analyticsButton.dataset.cloudflareAnalyticsZone, analyticsButton.dataset.cloudflareAnalyticsZoneName, range);
+        return;
+      }
       const auditButton = event.target.closest("[data-cloudflare-audit-zone]");
       if (auditButton && !auditButton.disabled) {
         this.auditZoneSecurity(auditButton.dataset.cloudflareAuditZone, auditButton.dataset.cloudflareAuditZoneName);
