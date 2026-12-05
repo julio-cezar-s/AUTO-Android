@@ -1,0 +1,111 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  createPkcePair,
+  buildGithubAuthorizeUrl,
+  exchangeGithubCode,
+  fetchGithubIdentity,
+  isAllowedGithubIdentity,
+  renderConsentPage
+} = require("../src/auto-ai-bridge/github-oauth.js");
+
+test("gera PKCE S256 com verifier aleatório e challenge de 43 caracteres", async () => {
+  const pair = await createPkcePair();
+  assert.match(pair.verifier, /^[A-Za-z0-9_-]{43,128}$/);
+  assert.match(pair.challenge, /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(pair.verifier, pair.challenge);
+  assert.notDeepEqual(await createPkcePair(), pair);
+});
+
+test("URL GitHub usa state, PKCE S256, callback exato e nenhum escopo de repositório", () => {
+  const url = new URL(buildGithubAuthorizeUrl({
+    clientId: "client-id",
+    redirectUri: "https://bridge.example/callback",
+    state: "opaque-state",
+    codeChallenge: "a".repeat(43)
+  }));
+  assert.equal(url.origin, "https://github.com");
+  assert.equal(url.pathname, "/login/oauth/authorize");
+  assert.equal(url.searchParams.get("client_id"), "client-id");
+  assert.equal(url.searchParams.get("redirect_uri"), "https://bridge.example/callback");
+  assert.equal(url.searchParams.get("state"), "opaque-state");
+  assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(url.searchParams.get("code_challenge"), "a".repeat(43));
+  assert.equal(url.searchParams.get("allow_signup"), "false");
+  assert.equal(url.searchParams.has("scope"), false);
+});
+
+test("troca código GitHub enviando verifier e segredo apenas no POST servidor-servidor", async () => {
+  let captured;
+  const token = await exchangeGithubCode({
+    code: "one-time-code",
+    verifier: "v".repeat(43),
+    redirectUri: "https://bridge.example/callback",
+    clientId: "client-id",
+    clientSecret: "client-secret",
+    fetchImpl: async (url, options) => {
+      captured = { url, options };
+      return Response.json({ access_token: "gho_example", token_type: "bearer", scope: "" });
+    }
+  });
+  assert.equal(token, "gho_example");
+  assert.equal(captured.url, "https://github.com/login/oauth/access_token");
+  assert.equal(captured.options.method, "POST");
+  assert.equal(captured.options.headers.Accept, "application/json");
+  const body = new URLSearchParams(captured.options.body);
+  assert.equal(body.get("code_verifier"), "v".repeat(43));
+  assert.equal(body.get("client_secret"), "client-secret");
+  assert.equal(body.get("redirect_uri"), "https://bridge.example/callback");
+});
+
+test("não aceita resposta de token sem access_token", async () => {
+  await assert.rejects(() => exchangeGithubCode({
+    code: "code", verifier: "v".repeat(43), redirectUri: "https://bridge.example/callback",
+    clientId: "id", clientSecret: "secret",
+    fetchImpl: async () => Response.json({ error: "bad_verification_code" }, { status: 401 })
+  }), /autenticação GitHub/i);
+});
+
+test("consulta identidade pública do GitHub sem enviar token a outro host", async () => {
+  let captured;
+  const identity = await fetchGithubIdentity("gho_example", async (url, options) => {
+    captured = { url, options };
+    return Response.json({ id: 12345, login: "julio-cezar-s", type: "User" });
+  });
+  assert.deepEqual(identity, { id: 12345, login: "julio-cezar-s", type: "User" });
+  assert.equal(captured.url, "https://api.github.com/user");
+  assert.equal(captured.options.headers.Authorization, "Bearer gho_example");
+  assert.equal(captured.options.headers["X-GitHub-Api-Version"], "2022-11-28");
+});
+
+test("rejeita identidade GitHub incompleta ou organização", async () => {
+  await assert.rejects(() => fetchGithubIdentity("token", async () =>
+    Response.json({ id: 123, login: "org", type: "Organization" })
+  ), /identidade GitHub/i);
+});
+
+test("allowlist compara ID numérico imutável, nunca login informado pelo navegador", () => {
+  assert.equal(isAllowedGithubIdentity({ id: 12345 }, "12345"), true);
+  assert.equal(isAllowedGithubIdentity({ id: 12345, login: "other" }, "12345"), true);
+  assert.equal(isAllowedGithubIdentity({ id: 12346, login: "julio-cezar-s" }, "12345"), false);
+  assert.equal(isAllowedGithubIdentity({ id: 12345 }, "julio-cezar-s"), false);
+  assert.equal(isAllowedGithubIdentity({ id: 12345 }, ""), false);
+});
+
+test("página de consentimento escapa metadados não confiáveis e informa host de destino", () => {
+  const html = renderConsentPage({
+    clientName: '<img src=x onerror=alert(1)>',
+    clientDomain: "",
+    redirectHost: "attacker.example",
+    redirectIsLoopback: false,
+    scope: ["mcp:read"]
+  }, "opaque-handle");
+  assert.equal(html.includes("<img src=x"), false);
+  assert.match(html, /&lt;img/);
+  assert.match(html, /attacker.example/);
+  assert.match(html, /mcp:read/);
+  assert.match(html, /name="decision" value="deny"/);
+  assert.match(html, /frame-ancestors 'none'/);
+});
