@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: "22"
       - name: Validar sintaxe
-        run: node --check src/auto-ai-bridge/core.js
+        run: |
+          node --check src/auto-ai-bridge/core.js
+          node --check src/auto-ai-bridge/worker.js
       - name: Executar testes de segurança
         run: npm run test:bridge
