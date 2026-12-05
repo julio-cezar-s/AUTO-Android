@@ -149,12 +149,14 @@ async function handleAuthorize(request, env, issuer) {
   }
 
   const selectedScopes = form.getAll("scope").map(String).filter(scope => scope === MCP_SCOPE);
-  const approved = await oauth.approveConsent(request, handle, { scope: selectedScopes });
-  if (!approved.request.scope.includes(MCP_SCOPE)) {
+  if (!selectedScopes.includes(MCP_SCOPE)) {
     const denied = await oauth.denyConsent(request, handle);
     return new Response(null, { status: 302, headers: denied.headers });
   }
-
+  const approved = await oauth.approveConsent(request, handle, { scope: selectedScopes });
+  if (!approved.request.scope.includes(MCP_SCOPE)) {
+    return plainError("Permissão de leitura obrigatória não concedida.", 403);
+  }
   const pkce = await createPkcePair();
   const callbackUri = `${issuer}/callback`;
   const upstream = await oauth.beginUpstream(approved.request, {
