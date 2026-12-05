@@ -138,3 +138,16 @@ test("auditoria de segurança consulta configurações, firewall e WAF somente p
   assert.match(html, /Firewall Services Read/);
   assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
 });
+
+
+test("estatísticas de tráfego usam GraphQL Analytics, sem endpoint REST descontinuado", () => {
+  assert.match(source, /async analyticsGraphqlRequest\(/);
+  assert.match(source, /https:\/\/api\.cloudflare\.com\/client\/v4\/graphql/);
+  assert.match(source, /httpRequestsAdaptiveGroups/);
+  assert.match(source, /async loadZoneAnalytics\(/);
+  assert.match(source, /renderZoneAnalytics\(/);
+  assert.doesNotMatch(source, /\/analytics\/dashboard/);
+  assert.match(source, /Account Analytics Read/);
+  assert.match(html, /id="cloudflareZoneAnalytics"/);
+  assert.match(html, /MONITORAR TRÁFEGO/);
+});
