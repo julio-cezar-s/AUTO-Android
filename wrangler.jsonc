@@ -22,6 +22,7 @@
   ],
   "vars": {
     "BRIDGE_ISSUER": "https://auto-ai-bridge.juliocezar.workers.dev",
-    "ALLOWED_GITHUB_USER_ID": "278554431"
+    "ALLOWED_GITHUB_USER_ID": "278554431",
+    "GITHUB_CLIENT_ID": "Ov23liMw96nbAOS2hnGs"
   }
 }
