@@ -228,3 +228,33 @@
 .cloudflare-cache-rule span {
   line-height: 1.45;
 }
+
+
+.cloudflare-analytics-range {
+  width: 100%;
+  min-width: 0;
+  margin-top: 7px;
+  padding: 9px;
+  color: var(--text);
+  background: #081729;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.cloudflare-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.cloudflare-analytics-grid .cloudflare-account strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.cloudflare-analytics-grid .cloudflare-account span {
+  line-height: 1.4;
+}
+@media (max-width: 360px) {
+  .cloudflare-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
