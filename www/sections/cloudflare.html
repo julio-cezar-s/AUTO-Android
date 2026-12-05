@@ -17,6 +17,9 @@
         <div><span>Workers consultados</span><strong id="cloudflareOverviewWorkers">0</strong></div>
         <div><span>Pages listados*</span><strong id="cloudflareOverviewPages">0</strong></div>
         <div><span>Zonas consultadas</span><strong id="cloudflareOverviewZones">0</strong></div>
+        <div><span>Buckets R2</span><strong id="cloudflareOverviewR2">0</strong></div>
+        <div><span>Bancos D1</span><strong id="cloudflareOverviewD1">0</strong></div>
+        <div><span>Namespaces KV</span><strong id="cloudflareOverviewKV">0</strong></div>
       </div>
       <p id="cloudflareOverviewUpdated" class="github-monitor-note">Aguardando primeira consulta de recursos</p>
       <p class="github-monitor-note">*A consulta atual lista até 10 projetos Pages por conta. Os totais refletem somente recursos consultados nesta sessão.</p>
@@ -39,13 +42,14 @@
     <div id="cloudflareResources" class="cloudflare-list" hidden aria-live="polite"></div>
     <div id="cloudflareWorkerDetails" class="cloudflare-list" hidden aria-live="polite"></div>
     <div id="cloudflarePagesDetails" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareStorageResources" class="cloudflare-list" hidden aria-live="polite"></div>
     <div id="cloudflareZones" class="cloudflare-list" hidden aria-live="polite"></div>
     <div id="cloudflareDns" class="cloudflare-list" hidden aria-live="polite"></div>
     <div id="cloudflareSslTls" class="cloudflare-list" hidden aria-live="polite"></div>
     <div id="cloudflareSecurityAudit" class="cloudflare-list" hidden aria-live="polite"></div>
     <div id="cloudflareCacheCdn" class="cloudflare-list" hidden aria-live="polite"></div>
     <div id="cloudflareZoneAnalytics" class="cloudflare-list" hidden aria-live="polite"></div>
-    <p class="github-monitor-note">Workers exige permissão Workers Scripts Read ou Workers Metadata Read-Only. O explorador avançado consulta configurações, bindings (nomes e tipos), versões, implantações, agendamentos Cron e estado do subdomínio workers.dev. Não lê código-fonte nem valores de secrets. Pages exige Pages Metadata Read ou Pages Read. A listagem inicial exibe até 10 projetos por conta; o explorador consulta detalhes do projeto, até 10 implantações recentes e até 50 domínios personalizados. Nenhum valor de variável de ambiente ou secret é exibido.</p>
+    <p class="github-monitor-note">Workers exige permissão Workers Scripts Read ou Workers Metadata Read-Only. O explorador avançado consulta configurações, bindings (nomes e tipos), versões, implantações, agendamentos Cron e estado do subdomínio workers.dev. Não lê código-fonte nem valores de secrets. Pages exige Pages Metadata Read ou Pages Read. A listagem inicial exibe até 10 projetos por conta; o explorador consulta detalhes do projeto, até 10 implantações recentes e até 50 domínios personalizados. Nenhum valor de variável de ambiente ou secret é exibido. Para R2, D1 e KV, o explorador lista somente metadados e exige Workers R2 Storage Read, D1 Read e Workers KV Storage Read, respectivamente.</p>
     <p class="github-monitor-note">Para domínios e zonas, o token precisa de Zone → Zone → Read (Zone Zone Read), limitado às zonas que você deseja consultar. Para registros DNS, habilite Zone → DNS → Read (DNS Read) nas zonas autorizadas. Para SSL/TLS, habilite Zone → Zone Settings → Read (Zone Settings Read) e SSL and Certificates → Read nas zonas autorizadas. Para a auditoria, habilite Zone Settings Read, Firewall Services Read e Zone WAF Read nas zonas autorizadas. Para cache/CDN, habilite Zone Settings Read e Cache Settings Read nas zonas autorizadas. Para estatísticas de tráfego, habilite Account Analytics → Read (Account Analytics Read) e limite o token às zonas desejadas. A consulta usa GraphQL Analytics e pode depender do plano e da retenção do dataset.</p>
     <details class="github-collapsible cloudflare-diagnostics">
       <summary>📋 Histórico dos diagnósticos</summary>
