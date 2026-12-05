@@ -1111,7 +1111,7 @@ window.AUTO.cloudflare = {
       this.resourceCache[resource][String(accountId)] = response.data.result;
       this.overviewUpdatedAt = new Date().toISOString();
       this.renderOverview();
-      this.renderResources(resource, response.data.result, account.name || "Conta Cloudflare");
+      this.renderResources(resource, response.data.result, account.name || "Conta Cloudflare", String(accountId));
       const label = resource === "workers" ? "Workers" : "projetos Pages";
       this.status(response.data.result.length + " " + label + " encontrados em " + (account.name || "sua conta") + ".");
     } catch (error) {
@@ -1126,7 +1126,7 @@ window.AUTO.cloudflare = {
       this.status(message.textContent);
     }
   },
-  renderResources(resource, items, accountName) {
+  renderResources(resource, items, accountName, accountId) {
     const container = this.el("cloudflareResources");
     if (!container) return;
     container.replaceChildren();
@@ -1162,7 +1162,7 @@ window.AUTO.cloudflare = {
         inspect.className = "btn-blue cloudflare-resource-button";
         inspect.textContent = "EXPLORAR WORKER";
         inspect.dataset.cloudflareWorkerInspect = "true";
-        inspect.dataset.cloudflareWorkerAccount = String(item.account_id || this.accounts.find(entry => entry.name === accountName)?.id || "");
+        inspect.dataset.cloudflareWorkerAccount = String(accountId || "");
         inspect.dataset.cloudflareWorkerName = String(item.id || "");
         card.appendChild(inspect);
       }
