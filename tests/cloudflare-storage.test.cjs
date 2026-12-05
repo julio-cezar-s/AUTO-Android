@@ -158,11 +158,11 @@ test("estatísticas de tráfego usam GraphQL Analytics, sem endpoint REST descon
 test("explorador avançado de Workers consulta detalhes somente por GET", () => {
   assert.match(source, /async loadWorkerDetails\(/);
   assert.match(source, /renderWorkerDetails\(/);
-  assert.match(source, /\/workers\/scripts\/.*\/settings/);
-  assert.match(source, /\/deployments/);
-  assert.match(source, /\/versions\?page=1&per_page=10/);
-  assert.match(source, /\/schedules/);
-  assert.match(source, /\/subdomain/);
+  assert.match(source, /base \+ "\/settings"/);
+  assert.match(source, /base \+ "\/deployments"/);
+  assert.match(source, /base \+ "\/versions\?page=1&per_page=10"/);
+  assert.match(source, /base \+ "\/schedules"/);
+  assert.match(source, /base \+ "\/subdomain"/);
   assert.match(source, /EXPLORAR WORKER/);
   assert.match(source, /cloudflareWorkerInspect/);
   assert.match(html, /id="cloudflareWorkerDetails"/);
@@ -181,6 +181,6 @@ test("gerenciador Pages consulta projeto, implantações e domínios somente por
   assert.match(source, /cloudflarePagesInspect/);
   assert.match(source, /cloudflarePagesDetails/);
   assert.match(html, /id="cloudflarePagesDetails"/);
-  assert.match(html, /valores de variáveis, tokens e secrets nunca são exibidos/i);
+  assert.match(source, /valores de variáveis, tokens e secrets nunca são exibidos/i);
   assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
