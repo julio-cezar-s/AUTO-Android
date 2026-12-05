@@ -25,7 +25,7 @@ test("diagnóstico verifica token e testa leitura de contas sem escrita", () => 
   assert.match(source, /\/user\/tokens\/verify/);
   assert.match(source, /apiRequest\("\/accounts"/);
   assert.match(source, /async diagnose\(/);
-  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
 
 test("histórico limita 10 registros e não persiste credenciais", () => {
@@ -46,7 +46,7 @@ test("consulta Workers e Pages usa somente endpoints GET e exige ação explíci
   assert.match(source, /async loadResources\(/);
   assert.match(source, /CONSULTAR WORKERS/);
   assert.match(source, /CONSULTAR PAGES/);
-  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
   assert.match(html, /id="cloudflareResources"/);
   assert.match(html, /id="cloudflareOverviewAccounts"/);
   assert.match(html, /id="cloudflareOverviewWorkers"/);
@@ -68,7 +68,7 @@ test("monitoramento de cache e CDN consulta configurações e regras somente por
   assert.match(source, /MONITORAR CACHE \/ CDN/);
   assert.match(html, /id="cloudflareCacheCdn"/);
   assert.match(html, /Cache Settings Read/);
-  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
 
 test("workflow inclui teste de regressão Cloudflare", () => {
@@ -89,7 +89,7 @@ test("gerenciador de domínios e zonas consulta somente leitura, por conta e com
   assert.match(html, /id="cloudflareZones"/);
   assert.match(html, /id="cloudflareOverviewZones"/);
   assert.match(source, /CONSULTAR DOMÍNIOS \/ ZONAS/);
-  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
 
 
@@ -106,7 +106,7 @@ test("explorador DNS consulta registros somente leitura por zona, com filtros e 
   assert.match(source, /renderDnsRecords\(/);
   assert.match(html, /id="cloudflareDns"/);
   assert.match(html, /Zone → DNS → Read/);
-  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
 
 
@@ -121,7 +121,7 @@ test("monitoramento SSL/TLS consulta configurações e certificados somente por 
   assert.match(source, /renderSslTls\(/);
   assert.match(html, /id="cloudflareSslTls"/);
   assert.match(html, /SSL and Certificates → Read/);
-  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
 
 
@@ -136,7 +136,7 @@ test("auditoria de segurança consulta configurações, firewall e WAF somente p
   assert.match(source, /renderSecurityAudit\(/);
   assert.match(html, /id="cloudflareSecurityAudit"/);
   assert.match(html, /Firewall Services Read/);
-  assert.doesNotMatch(source, /method:\s*["'](?:POST|PUT|PATCH|DELETE)["']/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
 
 
@@ -147,6 +147,8 @@ test("estatísticas de tráfego usam GraphQL Analytics, sem endpoint REST descon
   assert.match(source, /async loadZoneAnalytics\(/);
   assert.match(source, /renderZoneAnalytics\(/);
   assert.doesNotMatch(source, /\/analytics\/dashboard/);
+  assert.match(source, /method:\s*["']POST["']/);
+  assert.match(source, /https:\/\/api\.cloudflare\.com\/client\/v4\/graphql/);
   assert.match(source, /Account Analytics Read/);
   assert.match(html, /id="cloudflareZoneAnalytics"/);
   assert.match(html, /MONITORAR TRÁFEGO/);
