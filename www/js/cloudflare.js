@@ -1156,6 +1156,16 @@ window.AUTO.cloudflare = {
         details.textContent = [item.production_branch ? "Branch: " + item.production_branch : "", url ? "URL: " + url : "", item.created_on ? "Criado em: " + item.created_on : ""].filter(Boolean).join(" • ") || "Projeto Pages";
       }
       card.append(name, details);
+      if (resource === "pages") {
+        const inspect = document.createElement("button");
+        inspect.type = "button";
+        inspect.className = "btn-blue cloudflare-resource-button";
+        inspect.textContent = "EXPLORAR PAGES";
+        inspect.dataset.cloudflarePagesInspect = "true";
+        inspect.dataset.cloudflarePagesAccount = String(accountId || "");
+        inspect.dataset.cloudflarePagesName = String(item.name || "");
+        card.appendChild(inspect);
+      }
       if (resource === "workers") {
         const inspect = document.createElement("button");
         inspect.type = "button";
@@ -1174,6 +1184,112 @@ window.AUTO.cloudflare = {
       note.textContent = "Exibindo até 10 projetos nesta consulta.";
       container.appendChild(note);
     }
+  },
+  async loadPagesDetails(accountId, projectName) {
+    const account = this.accounts.find(item => String(item.id || "") === String(accountId));
+    if (!account || !/^[a-z0-9][a-z0-9-]*$/.test(String(projectName || ""))) return;
+    const container = this.el("cloudflarePagesDetails");
+    if (!container) return;
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Consultando projeto, domínios e implantações do Pages " + projectName + "…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const base = "/accounts/" + encodeURIComponent(String(accountId)) + "/pages/projects/" + encodeURIComponent(String(projectName));
+      const requests = [
+        ["Projeto e configuração", base],
+        ["Implantações recentes", base + "/deployments?page=1&per_page=10"],
+        ["Domínios personalizados", base + "/domains?page=1&per_page=50"]
+      ];
+      const results = await Promise.allSettled(requests.map(([, path]) => this.apiRequest(path, token)));
+      const details = requests.map(([label], index) => ({
+        label,
+        result: results[index].status === "fulfilled" ? results[index].value?.data?.result : null,
+        error: results[index].status === "rejected" ? results[index].reason : null
+      }));
+      this.renderPagesDetails(projectName, account.name || "Conta Cloudflare", details);
+      const available = details.filter(item => !item.error && item.result !== undefined).length;
+      this.status("Pages " + projectName + ": " + available + " de " + details.length + " consultas disponíveis.");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.status === 403
+        ? "Sem permissão para consultar Pages. Habilite Pages Metadata Read ou Pages Read no API Token."
+        : (error?.message || "Não foi possível consultar este projeto Pages.");
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderPagesDetails(projectName, accountName, details) {
+    const container = this.el("cloudflarePagesDetails");
+    if (!container) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Gerenciador Pages • " + projectName;
+    container.appendChild(heading);
+    const subtitle = document.createElement("p");
+    subtitle.className = "github-monitor-note";
+    subtitle.textContent = accountName + " • Consulta somente leitura. Valores de variáveis, tokens e secrets nunca são exibidos.";
+    container.appendChild(subtitle);
+    const appendText = (parent, label, value) => {
+      const row = document.createElement("p");
+      row.textContent = label + ": " + (value === undefined || value === null || value === "" ? "Não informado" : String(value));
+      parent.appendChild(row);
+    };
+    details.forEach(section => {
+      const block = document.createElement("section");
+      block.className = "cloudflare-account";
+      const title = document.createElement("strong");
+      title.textContent = section.label;
+      block.appendChild(title);
+      if (section.error) {
+        const error = document.createElement("p");
+        error.textContent = section.error?.status === 403
+          ? "Permissão Pages Read insuficiente para esta consulta."
+          : (section.error?.message || "Consulta indisponível.");
+        block.appendChild(error);
+      } else if (section.label === "Projeto e configuração") {
+        const project = section.result || {};
+        const config = project.build_config || {};
+        const deployment = project.latest_deployment || project.canonical_deployment || {};
+        appendText(block, "Status", deployment.latest_stage?.status || deployment.status || "Não informado");
+        appendText(block, "Branch de produção", project.production_branch);
+        appendText(block, "Framework", config.build_system || config.framework || deployment.build_config?.build_system || "Não informado");
+        appendText(block, "Comando de build", config.build_command);
+        appendText(block, "Diretório raiz", config.root_dir);
+        appendText(block, "Diretório de saída", config.destination_dir);
+        appendText(block, "Build caching", config.build_caching === true ? "Ativado" : config.build_caching === false ? "Desativado" : "Não informado");
+        appendText(block, "Functions", project.uses_functions === true ? "Sim" : project.uses_functions === false ? "Não" : "Não informado");
+        appendText(block, "Criado em", project.created_on);
+        const domains = Array.isArray(project.domains) ? project.domains : [];
+        appendText(block, "Domínios associados", domains.join(", ") || "Nenhum informado");
+        appendText(block, "URL de produção", deployment.url || "");
+        appendText(block, "Última implantação", deployment.id || "");
+        appendText(block, "Analytics", config.web_analytics_tag ? "Configurado" : "Não informado");
+      } else if (section.label === "Implantações recentes") {
+        const deployments = Array.isArray(section.result) ? section.result : (Array.isArray(section.result?.result) ? section.result.result : []);
+        appendText(block, "Implantações retornadas", deployments.length);
+        deployments.slice(0, 10).forEach((deployment, index) => {
+          const metadata = deployment.deployment_trigger?.metadata || deployment.source?.config || {};
+          appendText(block, "Implantação " + (index + 1), deployment.short_id || deployment.id);
+          appendText(block, "Ambiente / status", (deployment.environment || "—") + " • " + (deployment.latest_stage?.status || deployment.status || "Não informado"));
+          appendText(block, "Branch", metadata.branch || "");
+          appendText(block, "Commit", metadata.commit_hash || "");
+          appendText(block, "Criada em", deployment.created_on);
+          appendText(block, "URL", deployment.url || (Array.isArray(deployment.aliases) ? deployment.aliases[0] : ""));
+        });
+      } else if (section.label === "Domínios personalizados") {
+        const domains = Array.isArray(section.result) ? section.result : (Array.isArray(section.result?.result) ? section.result.result : []);
+        appendText(block, "Domínios retornados", domains.length);
+        domains.slice(0, 50).forEach(domain => {
+          appendText(block, domain.name || "Domínio", domain.status || "Status não informado");
+          appendText(block, "Validação", domain.validation_data?.method || domain.validation_data?.status || "");
+        });
+      }
+      container.appendChild(block);
+    });
   },
   async loadWorkerDetails(accountId, scriptName) {
     const account = this.accounts.find(item => String(item.id || "") === String(accountId));
@@ -1514,6 +1630,11 @@ window.AUTO.cloudflare = {
       }
     });
     this.el("cloudflareResources")?.addEventListener("click", event => {
+      const pagesButton = event.target.closest("[data-cloudflare-pages-inspect]");
+      if (pagesButton && !pagesButton.disabled) {
+        this.loadPagesDetails(pagesButton.dataset.cloudflarePagesAccount, pagesButton.dataset.cloudflarePagesName);
+        return;
+      }
       const button = event.target.closest("[data-cloudflare-worker-inspect]");
       if (!button || button.disabled) return;
       this.loadWorkerDetails(button.dataset.cloudflareWorkerAccount, button.dataset.cloudflareWorkerName);
