@@ -16,6 +16,17 @@ Adicionar ao AUTO-Android uma ponte opcional para que clientes compatíveis com 
 - Credenciais atualmente armazenadas no Android Keystore não serão copiadas para o Worker, logs, repositório ou mensagens.
 - Nenhum segredo será incluído no código, arquivos de configuração versionados, testes ou logs.
 
+## Identidade e login — decisão da primeira versão
+
+- Provedor de identidade inicial: **GitHub somente**.
+- O GitHub será usado exclusivamente para autenticar a pessoa que está autorizando o cliente MCP. O login não concede permissões aos repositórios.
+- Solicitar somente os escopos mínimos necessários para identificar a conta; não solicitar `repo`, `workflow`, `admin:*` ou permissões de escrita.
+- A autorização do AUTO será separada do login: exigir consentimento por cliente MCP, escopo `mcp:read`, audiência vinculada ao endpoint MCP, PKCE S256, tokens curtos e revogação.
+- Restringir o acesso à conta GitHub autorizada por identificador imutável configurado como segredo/variável de ambiente, nunca por nome de usuário fornecido pelo navegador.
+- **Cloudflare Access não será uma segunda autenticação obrigatória na primeira versão.** Ele é uma camada de acesso de borda, não um segundo provedor de identidade equivalente dentro do mesmo fluxo OAuth MCP. Exigir os dois poderia bloquear clientes MCP remotos e acrescentaria configuração sem benefício proporcional para este uso individual.
+- A arquitetura poderá aceitar Cloudflare Access futuramente como proteção opcional de rotas administrativas ou de operação, desde que compatível com clientes MCP e sem custo adicional. Não será colocado na frente do endpoint MCP nesta versão.
+- Não armazenar nem expor token GitHub de acesso a repositórios. O token upstream, se existir, não receberá escopos de repositório e não será enviado ao cliente MCP.
+
 ## Arquitetura em fases
 
 ### Fase 1 — base local e segura
