@@ -153,3 +153,20 @@ test("estatísticas de tráfego usam GraphQL Analytics, sem endpoint REST descon
   assert.match(html, /id="cloudflareZoneAnalytics"/);
   assert.match(source, /MONITORAR TRÁFEGO/);
 });
+
+
+test("explorador avançado de Workers consulta detalhes somente por GET", () => {
+  assert.match(source, /async loadWorkerDetails\(/);
+  assert.match(source, /renderWorkerDetails\(/);
+  assert.match(source, /\/workers\/scripts\/.*\/settings/);
+  assert.match(source, /\/deployments/);
+  assert.match(source, /\/versions\?page=1&per_page=10/);
+  assert.match(source, /\/schedules/);
+  assert.match(source, /\/subdomain/);
+  assert.match(source, /EXPLORAR WORKER/);
+  assert.match(source, /cloudflareWorkerInspect/);
+  assert.match(html, /id="cloudflareWorkerDetails"/);
+  assert.match(html, /Workers Scripts Read/);
+  assert.match(html, /Não lê código-fonte nem valores de secrets/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
+});
