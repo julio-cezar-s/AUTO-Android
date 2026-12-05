@@ -37,6 +37,7 @@ function buildGithubAuthorizeUrl({ clientId, redirectUri, state, codeChallenge }
   url.searchParams.set("state", state);
   url.searchParams.set("code_challenge", codeChallenge);
   url.searchParams.set("code_challenge_method", "S256");
+  url.searchParams.set("scope", "read:user");
   url.searchParams.set("allow_signup", "false");
   return url.toString();
 }
