@@ -22,10 +22,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Instalar dependências
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Validar sintaxe
         run: |
           node --check src/auto-ai-bridge/core.js
           node --check src/auto-ai-bridge/worker.js
+          node --check src/auto-ai-bridge/github-oauth.js
+          node --check src/auto-ai-bridge/entry.mjs
       - name: Validar bundle do Worker sem publicar
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc --outdir /tmp/auto-ai-bridge-worker
       - name: Executar testes de segurança
