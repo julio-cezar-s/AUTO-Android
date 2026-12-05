@@ -12,7 +12,7 @@ function setup() {
 function post(body, headers = {}) {
   return new Request("https://bridge.example/mcp", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json", ...headers },
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers },
     body: JSON.stringify(body)
   });
 }
@@ -90,11 +90,11 @@ test("limita o corpo e rejeita JSON inválido", async () => {
   assert.equal(MAX_BODY_BYTES, 65536);
   const handler = setup();
   const invalid = await handler.fetch(new Request("https://bridge.example/mcp", {
-    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: "{"
+    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: "{"
   }));
   assert.equal(invalid.status, 400);
   const huge = await handler.fetch(new Request("https://bridge.example/mcp", {
-    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ data: "x".repeat(MAX_BODY_BYTES) })
+    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ data: "x".repeat(MAX_BODY_BYTES) })
   }));
   assert.equal(huge.status, 413);
 });
