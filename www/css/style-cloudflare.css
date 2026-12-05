@@ -258,3 +258,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+#cloudflareWorkerDetails .cloudflare-account {
+  margin-top: 10px;
+  padding: 12px;
+}
+#cloudflareWorkerDetails .cloudflare-account p {
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+}
+#cloudflareWorkerDetails .cloudflare-account strong {
+  display: block;
+  margin-bottom: 6px;
+}
+#cloudflareResources .cloudflare-resource-button {
+  margin-top: 9px;
+  width: 100%;
+}
