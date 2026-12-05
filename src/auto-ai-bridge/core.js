@@ -5,7 +5,7 @@ const MAX_RESULT_BYTES = 64 * 1024;
 const TOOL_NAME_PATTERN = /^[a-z][a-z0-9_]{1,63}$/;
 
 function byteLength(value) {
-  return Buffer.byteLength(value, "utf8");
+  return new TextEncoder().encode(value).byteLength;
 }
 
 function isPlainObject(value) {
