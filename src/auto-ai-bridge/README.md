@@ -31,6 +31,12 @@ Na raiz do repositório:
 npm run test:bridge
 ```
 
+## Autenticação planejada
+
+A primeira versão usará **GitHub como único provedor de login**. O GitHub identifica a conta; o OAuth do AUTO AI Bridge concede separadamente acesso ao cliente MCP, somente leitura. Não serão solicitadas permissões a repositórios.
+
+Cloudflare Access não será exigido junto com o GitHub no endpoint MCP. Poderá ser avaliado futuramente para rotas administrativas, se continuar gratuito e não impedir clientes MCP remotos.
+
 ## Segurança e publicação
 
 Não há segredos ou credenciais neste diretório. Não publique este Worker antes de concluir OAuth 2.1, autorização por escopo e testes de segurança. Não use `wrangler deploy` nesta fase.
