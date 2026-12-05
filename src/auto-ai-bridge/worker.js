@@ -88,7 +88,7 @@ function createWorkerHandler(core) {
   }
 
   return {
-    async fetch(request) {
+    async fetch(request, context = null) {
       const url = new URL(request.url);
       if (url.pathname === "/health") {
         if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
@@ -161,8 +161,13 @@ function createWorkerHandler(core) {
             id: message.id,
             result: { tools: core.listTools() }
           });
-        case "tools/call":
-          return rpcError(message.id, -32001, "Autenticação OAuth ainda não está habilitada; nenhuma ferramenta pode ser executada.", 401);
+        case "tools/call": {
+          if (!context || !Array.isArray(context.scopes) || !context.scopes.includes("mcp:read")) {
+            return rpcError(message.id, -32001, "Acesso não autorizado.", 401);
+          }
+          const result = await core.callTool(message.params, context);
+          return jsonResponse({ jsonrpc: "2.0", id: message.id, result });
+        }
         default:
           return rpcError(message.id, -32601, "Method not found", 404);
       }
