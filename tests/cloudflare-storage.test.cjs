@@ -170,3 +170,17 @@ test("explorador avançado de Workers consulta detalhes somente por GET", () => 
   assert.match(html, /Não lê código-fonte nem valores de secrets/);
   assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
+
+
+test("gerenciador Pages consulta projeto, implantações e domínios somente por GET", () => {
+  assert.match(source, /async loadPagesDetails\(/);
+  assert.match(source, /renderPagesDetails\(/);
+  assert.match(source, /\/pages\/projects\/.*\/deployments\?page=1&per_page=10/);
+  assert.match(source, /\/pages\/projects\/.*\/domains\?page=1&per_page=50/);
+  assert.match(source, /EXPLORAR PAGES/);
+  assert.match(source, /cloudflarePagesInspect/);
+  assert.match(source, /cloudflarePagesDetails/);
+  assert.match(html, /id="cloudflarePagesDetails"/);
+  assert.match(html, /valores de variáveis, tokens e secrets nunca são exibidos/i);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
+});
