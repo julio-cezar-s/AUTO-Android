@@ -184,3 +184,20 @@ test("gerenciador Pages consulta projeto, implantações e domínios somente por
   assert.match(source, /valores de variáveis, tokens e secrets nunca são exibidos/i);
   assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
 });
+
+
+test("explorador R2, D1 e KV consulta metadados somente por GET", () => {
+  assert.match(source, /async loadStorageResources\(/);
+  assert.match(source, /renderStorageResources\(/);
+  assert.match(source, /\/r2\/buckets\?per_page=50/);
+  assert.match(source, /\/d1\/database\?page=1&per_page=50/);
+  assert.match(source, /\/storage\/kv\/namespaces\?page=1&per_page=50/);
+  assert.match(source, /EXPLORAR R2 \/ D1 \/ KV/);
+  assert.match(source, /cloudflareStorageResources/);
+  assert.match(source, /cloudflareOverviewR2/);
+  assert.match(source, /cloudflareOverviewD1/);
+  assert.match(source, /cloudflareOverviewKV/);
+  assert.match(html, /id="cloudflareStorageResources"/);
+  assert.match(source, /Não são consultados valores de objetos R2, registros D1 ou valores de chaves KV/);
+  assert.doesNotMatch(source, /method:\s*["'](?:PUT|PATCH|DELETE)["']/);
+});
