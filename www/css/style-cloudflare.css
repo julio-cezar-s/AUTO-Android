@@ -292,3 +292,27 @@
   display: block;
   margin-bottom: 6px;
 }
+
+
+.cloudflare-overview-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cloudflare-storage-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.cloudflare-storage-item strong,
+.cloudflare-storage-item span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.45;
+}
+@media (max-width: 520px) {
+  .cloudflare-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
