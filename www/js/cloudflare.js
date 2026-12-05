@@ -1156,6 +1156,16 @@ window.AUTO.cloudflare = {
         details.textContent = [item.production_branch ? "Branch: " + item.production_branch : "", url ? "URL: " + url : "", item.created_on ? "Criado em: " + item.created_on : ""].filter(Boolean).join(" • ") || "Projeto Pages";
       }
       card.append(name, details);
+      if (resource === "workers") {
+        const inspect = document.createElement("button");
+        inspect.type = "button";
+        inspect.className = "btn-blue cloudflare-resource-button";
+        inspect.textContent = "EXPLORAR WORKER";
+        inspect.dataset.cloudflareWorkerInspect = "true";
+        inspect.dataset.cloudflareWorkerAccount = String(item.account_id || this.accounts.find(entry => entry.name === accountName)?.id || "");
+        inspect.dataset.cloudflareWorkerName = String(item.id || "");
+        card.appendChild(inspect);
+      }
       container.appendChild(card);
     });
     if (resource === "pages" && items.length === 10) {
@@ -1164,6 +1174,115 @@ window.AUTO.cloudflare = {
       note.textContent = "Exibindo até 10 projetos nesta consulta.";
       container.appendChild(note);
     }
+  },
+  async loadWorkerDetails(accountId, scriptName) {
+    const account = this.accounts.find(item => String(item.id || "") === String(accountId));
+    if (!account || !scriptName) return;
+    const container = this.el("cloudflareWorkerDetails");
+    if (!container) return;
+    container.hidden = false;
+    container.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Consultando configurações e histórico do Worker " + scriptName + "…";
+    container.appendChild(loading);
+    try {
+      const token = await this.getToken();
+      const base = "/accounts/" + encodeURIComponent(String(accountId)) + "/workers/scripts/" + encodeURIComponent(String(scriptName));
+      const requests = [
+        ["Configurações e bindings", base + "/settings"],
+        ["Implantações", base + "/deployments"],
+        ["Versões", base + "/versions?page=1&per_page=10"],
+        ["Agendamentos Cron", base + "/schedules"],
+        ["Subdomínio workers.dev", base + "/subdomain"]
+      ];
+      const results = await Promise.allSettled(requests.map(([, path]) => this.apiRequest(path, token)));
+      const details = requests.map(([label], index) => ({
+        label,
+        result: results[index].status === "fulfilled" ? results[index].value?.data?.result : null,
+        error: results[index].status === "rejected" ? results[index].reason : null
+      }));
+      this.renderWorkerDetails(scriptName, account.name || "Conta Cloudflare", details);
+      const available = details.filter(item => !item.error && item.result !== undefined).length;
+      this.status("Detalhes do Worker " + scriptName + ": " + available + " de " + details.length + " consultas disponíveis.");
+    } catch (error) {
+      container.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = error?.status === 403
+        ? "Sem permissão para consultar detalhes. Habilite Workers Scripts Read (somente leitura) no token."
+        : (error?.message || "Não foi possível consultar os detalhes deste Worker.");
+      container.appendChild(message);
+      this.status(message.textContent);
+    }
+  },
+  renderWorkerDetails(scriptName, accountName, details) {
+    const container = this.el("cloudflareWorkerDetails");
+    if (!container) return;
+    container.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = "Explorador de Worker • " + scriptName;
+    container.appendChild(heading);
+    const subtitle = document.createElement("p");
+    subtitle.className = "github-monitor-note";
+    subtitle.textContent = accountName + " • Informações somente leitura. Conteúdo do código e valores de secrets não são exibidos.";
+    container.appendChild(subtitle);
+    const appendText = (parent, label, value) => {
+      const row = document.createElement("p");
+      row.textContent = label + ": " + (value === undefined || value === null || value === "" ? "Não informado" : String(value));
+      parent.appendChild(row);
+    };
+    details.forEach(section => {
+      const block = document.createElement("section");
+      block.className = "cloudflare-account";
+      const title = document.createElement("strong");
+      title.textContent = section.label;
+      block.appendChild(title);
+      if (section.error) {
+        const error = document.createElement("p");
+        error.textContent = section.error?.status === 403
+          ? "Permissão insuficiente (Workers Scripts Read)."
+          : (section.error?.message || "Consulta indisponível.");
+        block.appendChild(error);
+      } else {
+        const data = section.result;
+        if (section.label === "Configurações e bindings") {
+          const metadata = data?.metadata || {};
+          appendText(block, "Compatibilidade", data?.compatibility_date || metadata?.compatibility_date);
+          appendText(block, "Última alteração", data?.created_on || metadata?.created_on);
+          appendText(block, "Cache do Worker", data?.placement?.mode || data?.cache_options?.enabled === true ? "Ativo/configurado" : (data?.cache_options?.enabled === false ? "Desativado" : "Não informado"));
+          const bindings = Array.isArray(data?.bindings) ? data.bindings : [];
+          appendText(block, "Bindings", bindings.length);
+          bindings.slice(0, 30).forEach(binding => appendText(block, "Binding " + (binding.name || "sem nome"), binding.type || "tipo não informado"));
+          const flags = Array.isArray(data?.compatibility_flags) ? data.compatibility_flags : [];
+          appendText(block, "Compatibility flags", flags.join(", ") || "Nenhuma informada");
+        } else if (section.label === "Implantações") {
+          const deployments = Array.isArray(data?.deployments) ? data.deployments : (Array.isArray(data) ? data : []);
+          appendText(block, "Implantações retornadas", deployments.length);
+          deployments.slice(0, 10).forEach((deployment, index) => {
+            appendText(block, "Implantação " + (index + 1), deployment.id);
+            appendText(block, "Criada em", deployment.created_on);
+            appendText(block, "Estratégia", deployment.strategy || deployment.source);
+            (Array.isArray(deployment.versions) ? deployment.versions : []).slice(0, 5).forEach(version => appendText(block, "Versão / tráfego", (version.version_id || "—") + " • " + (version.percentage ?? "—") + "%"));
+          });
+        } else if (section.label === "Versões") {
+          const versions = Array.isArray(data?.result) ? data.result : (Array.isArray(data) ? data : []);
+          appendText(block, "Versões retornadas", versions.length);
+          versions.slice(0, 10).forEach(version => {
+            appendText(block, "Versão " + (version.number ?? ""), version.id);
+            appendText(block, "Criada em", version.metadata?.created_on);
+            appendText(block, "Origem", version.metadata?.source);
+            appendText(block, "Autor", version.metadata?.author_email || version.metadata?.author_id);
+          });
+        } else if (section.label === "Agendamentos Cron") {
+          const schedules = Array.isArray(data?.schedules) ? data.schedules : [];
+          appendText(block, "Agendamentos", schedules.length);
+          schedules.slice(0, 20).forEach(schedule => appendText(block, "Cron", schedule.cron));
+        } else if (section.label === "Subdomínio workers.dev") {
+          appendText(block, "workers.dev habilitado", data?.enabled === true ? "Sim" : data?.enabled === false ? "Não" : "Não informado");
+          appendText(block, "URLs de preview", data?.previews_enabled === true ? "Habilitadas" : data?.previews_enabled === false ? "Desabilitadas" : "Não informado");
+        }
+      }
+      container.appendChild(block);
+    });
   },
   async analyticsGraphqlRequest(query, variables, token) {
     const url = "https://api.cloudflare.com/client/v4/graphql";
@@ -1393,6 +1512,11 @@ window.AUTO.cloudflare = {
       } else if (button.dataset.cloudflareZoneAction === "next" && state.page < state.totalPages) {
         this.loadZones(state.accountId, state.page + 1, state.search, state.status);
       }
+    });
+    this.el("cloudflareResources")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-cloudflare-worker-inspect]");
+      if (!button || button.disabled) return;
+      this.loadWorkerDetails(button.dataset.cloudflareWorkerAccount, button.dataset.cloudflareWorkerName);
     });
     this.el("cloudflareAccounts")?.addEventListener("click", event => {
       const button = event.target.closest("[data-cloudflare-resource]");
