@@ -34,7 +34,7 @@ test("URL GitHub usa state, PKCE S256, callback exato e nenhum escopo de reposit
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   assert.equal(url.searchParams.get("code_challenge"), "a".repeat(43));
   assert.equal(url.searchParams.get("allow_signup"), "false");
-  assert.equal(url.searchParams.has("scope"), false);
+  assert.equal(url.searchParams.get("scope"), "read:user");
 });
 
 test("troca código GitHub enviando verifier e segredo apenas no POST servidor-servidor", async () => {
