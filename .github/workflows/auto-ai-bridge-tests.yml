@@ -56,7 +56,16 @@ jobs:
             echo "Bundle sem alterações."
           else
             git commit -m "Build AUTO AI Bridge deployment bundle [skip ci]"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            for attempt in 1 2 3; do
+              git fetch origin "${GITHUB_REF_NAME}"
+              git rebase "origin/${GITHUB_REF_NAME}"
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                exit 0
+              fi
+              echo "A branch avançou durante o push; tentando novamente (${attempt}/3)."
+            done
+            echo "Não foi possível publicar o bundle após três tentativas."
+            exit 1
           fi
       - name: Disponibilizar bundle validado para publicação manual
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
