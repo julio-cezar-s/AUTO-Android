@@ -3,6 +3,7 @@
 const {
   issueDeviceCredential,
   authenticateDeviceCredential,
+  revokeDeviceCredential,
   saveDeviceSnapshot
 } = require("./device-store.js");
 
@@ -62,7 +63,7 @@ async function readJson(request, maxBytes) {
 
 function createDeviceApiHandler(options = {}) {
   const { kv, allowedUserId, fetchIdentity } = options;
-  if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function" ||
+  if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function" || typeof kv.delete !== "function" ||
       typeof allowedUserId !== "string" || typeof fetchIdentity !== "function") {
     throw new TypeError("Configuração da API de dispositivos inválida.");
   }
@@ -95,6 +96,14 @@ function createDeviceApiHandler(options = {}) {
       } catch {
         return json({ error: "pairing_failed" }, 401);
       }
+    }
+
+    if (url.pathname === "/device/revoke") {
+      if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+      const credential = getBearer(request);
+      if (!credential) return json({ error: "unauthorized" }, 401);
+      const revoked = await revokeDeviceCredential({ kv, credential });
+      return json({ revoked });
     }
 
     if (url.pathname === "/device/snapshot") {
