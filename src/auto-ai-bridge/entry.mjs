@@ -289,8 +289,30 @@ async function readDeviceJson(request, maxBytes = 4096) {
   if (!(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json")) {
     throw new Error("invalid_content_type");
   }
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > maxBytes) throw new Error("body_too_large");
+  const rawLength = request.headers.get("Content-Length");
+  if (rawLength !== null && (!/^\\d+$/.test(rawLength) || Number(rawLength) > maxBytes)) {
+    throw new Error("body_too_large");
+  }
+  if (!request.body) throw new Error("invalid_body");
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let raw = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("body_too_large");
+      }
+      raw += decoder.decode(value, { stream: true });
+    }
+    raw += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
   const parsed = JSON.parse(raw);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
       (Object.getPrototypeOf(parsed) !== Object.prototype && Object.getPrototypeOf(parsed) !== null)) {
