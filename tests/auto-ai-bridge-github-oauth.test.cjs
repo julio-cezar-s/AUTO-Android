@@ -106,7 +106,7 @@ test("página de consentimento escapa metadados não confiáveis e informa host 
   assert.match(html, /&lt;img/);
   assert.match(html, /attacker.example/);
   assert.match(html, /mcp:read/);
-  const formStart = html.indexOf('<form method="post" action="/authorize">');
+  const formStart = html.indexOf('<form id="consent-form" method="post" action="/authorize">');
   const formEnd = html.indexOf("</form>", formStart);
   const scopeInput = html.indexOf('name="scope" value="mcp:read"');
   const handleInput = html.indexOf('name="handle" value="opaque-handle"');
