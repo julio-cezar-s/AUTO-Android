@@ -86,6 +86,15 @@ test("rejeita versão incompatível e cabeçalho ausente em chamadas posteriores
   assert.equal(missing.status, 400);
 });
 
+test("aceita Content-Length numérico válido", async () => {
+  const response = await setup().fetch(new Request("https://bridge.example/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "Content-Length": "40" },
+    body: JSON.stringify(request(1, "initialize", { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "test-client", version: "1.0" } }))
+  }));
+  assert.equal(response.status, 200);
+});
+
 test("limita o corpo e rejeita JSON inválido", async () => {
   assert.equal(MAX_BODY_BYTES, 262144);
   const handler = setup();
