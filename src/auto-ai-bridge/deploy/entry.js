@@ -465,6 +465,21 @@ var require_github_oauth = __commonJS({
       })[char]);
     }
     __name(escapeHtml, "escapeHtml");
+    function renderGithubRedirectPage2(authorizeUrl) {
+      if (typeof authorizeUrl !== "string" || !authorizeUrl) {
+        throw new TypeError("Destino OAuth GitHub inv\xE1lido.");
+      }
+      const destination = new URL(authorizeUrl);
+      if (destination.origin !== "https://github.com" || destination.pathname !== "/login/oauth/authorize" || destination.username || destination.password || destination.hash) {
+        throw new TypeError("Destino OAuth GitHub n\xE3o autorizado.");
+      }
+      const nonceBytes = new Uint8Array(18);
+      globalThis.crypto.getRandomValues(nonceBytes);
+      const nonce = base64Url(nonceBytes);
+      const safeUrl = escapeHtml(destination.toString());
+      return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Continuar para GitHub</title></head><body><main><h1>Autoriza\xE7\xE3o do AUTO</h1><p>Sua aprova\xE7\xE3o foi recebida. Continue para o GitHub para concluir a identifica\xE7\xE3o da conta.</p><p><a id="continue-github" href="${safeUrl}">Continuar para GitHub</a></p><p>Se a p\xE1gina n\xE3o avan\xE7ar automaticamente, toque no link acima.</p></main><script nonce="${nonce}">(() => { const link = document.getElementById("continue-github"); if (link) window.location.replace(link.href); })();<\/script></body></html>`;
+    }
+    __name(renderGithubRedirectPage2, "renderGithubRedirectPage");
     function renderConsentPage2(details, handle) {
       if (!details || typeof details !== "object" || typeof handle !== "string" || !handle) {
         throw new TypeError("Dados de consentimento inv\xE1lidos.");
@@ -518,7 +533,8 @@ var require_github_oauth = __commonJS({
       exchangeGithubCode: exchangeGithubCode2,
       fetchGithubIdentity: fetchGithubIdentity2,
       isAllowedGithubIdentity: isAllowedGithubIdentity2,
-      renderConsentPage: renderConsentPage2
+      renderConsentPage: renderConsentPage2,
+      renderGithubRedirectPage: renderGithubRedirectPage2
     });
   }
 });
@@ -5889,7 +5905,8 @@ var {
   exchangeGithubCode,
   fetchGithubIdentity,
   isAllowedGithubIdentity,
-  renderConsentPage
+  renderConsentPage,
+  renderGithubRedirectPage
 } = import_github_oauth.default;
 var MCP_SCOPE = "mcp:read";
 var SERVER_INFO = Object.freeze({ status: "ok", service: "auto-ai-bridge", version: "0.1.0" });
@@ -6030,8 +6047,12 @@ async function handleAuthorize(request, env, issuer) {
     state: upstream.state,
     codeChallenge: pkce.challenge
   });
-  upstream.headers.set("Location", location);
-  return new Response(null, { status: 303, headers: upstream.headers });
+  upstream.headers.delete("Location");
+  upstream.headers.set("Content-Type", "text/html; charset=utf-8");
+  upstream.headers.set("Cache-Control", "no-store");
+  upstream.headers.set("Referrer-Policy", "no-referrer");
+  upstream.headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(renderGithubRedirectPage(location), { status: 200, headers: upstream.headers });
 }
 __name(handleAuthorize, "handleAuthorize");
 async function handleGithubCallback(request, env, issuer) {
