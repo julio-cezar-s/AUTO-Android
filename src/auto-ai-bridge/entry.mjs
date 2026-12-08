@@ -22,12 +22,7 @@ const {
   renderConsentPage,
   renderGithubRedirectPage
 } = githubOAuthModule;
-const {
-  issueDeviceCredential,
-  authenticateDeviceCredential,
-  saveDeviceSnapshot,
-  readDeviceSnapshot
-} = deviceStoreModule;
+const { readDeviceSnapshot } = deviceStoreModule;
 
 const MCP_SCOPE = "mcp:read";
 const SERVER_INFO = Object.freeze({ status: "ok", service: "auto-ai-bridge", version: "0.1.0" });
