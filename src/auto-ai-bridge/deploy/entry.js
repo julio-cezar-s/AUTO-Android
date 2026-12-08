@@ -546,6 +546,7 @@ var require_device_store = __commonJS({
     var CREDENTIAL_TTL_SECONDS = 90 * 24 * 60 * 60;
     var MAX_SNAPSHOT_AGE_MS = 24 * 60 * 60 * 1e3;
     var MAX_FUTURE_SKEW_MS = 5 * 60 * 1e3;
+    var SNAPSHOT_MIN_INTERVAL_MS = 15 * 60 * 1e3;
     var TOKEN_PREFIX = "device-credential:v1:";
     var SNAPSHOT_PREFIX = "device-snapshot:v1:";
     function isPlainObject(value) {
@@ -718,6 +719,23 @@ var require_device_store = __commonJS({
         throw new TypeError("Aparelho n\xE3o autenticado.");
       }
       const safeSnapshot = validateSnapshot(snapshot, now);
+      const snapshotKey = SNAPSHOT_PREFIX + String(authenticatedDevice.userId);
+      const previousRaw = await kv.get(snapshotKey);
+      if (previousRaw) {
+        try {
+          const previous = typeof previousRaw === "string" ? JSON.parse(previousRaw) : previousRaw;
+          const previousAt = isPlainObject(previous) && previous.userId === String(authenticatedDevice.userId) ? Date.parse(previous.receivedAt) : NaN;
+          if (Number.isFinite(previousAt) && now - previousAt < SNAPSHOT_MIN_INTERVAL_MS) {
+            const retryAfter = Math.max(1, Math.ceil((SNAPSHOT_MIN_INTERVAL_MS - (now - previousAt)) / 1e3));
+            const error = new Error("Aguarde antes de sincronizar novamente.");
+            error.code = "snapshot_cooldown";
+            error.retryAfter = retryAfter;
+            throw error;
+          }
+        } catch (error) {
+          if (error?.code === "snapshot_cooldown") throw error;
+        }
+      }
       const record = {
         version: 1,
         userId: String(authenticatedDevice.userId),
@@ -725,7 +743,7 @@ var require_device_store = __commonJS({
         receivedAt: new Date(now).toISOString(),
         snapshot: safeSnapshot
       };
-      await kv.put(SNAPSHOT_PREFIX + record.userId, JSON.stringify(record), {
+      await kv.put(snapshotKey, JSON.stringify(record), {
         expirationTtl: CREDENTIAL_TTL_SECONDS
       });
       return Object.freeze({ saved: true, receivedAt: record.receivedAt });
@@ -752,6 +770,7 @@ var require_device_store = __commonJS({
     __name(readDeviceSnapshot2, "readDeviceSnapshot");
     module.exports = Object.freeze({
       CREDENTIAL_TTL_SECONDS,
+      SNAPSHOT_MIN_INTERVAL_MS,
       validateSnapshot,
       issueDeviceCredential,
       authenticateDeviceCredential,
