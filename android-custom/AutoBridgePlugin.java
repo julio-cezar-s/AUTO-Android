@@ -112,18 +112,28 @@ public class AutoBridgePlugin extends Plugin {
 
     @PluginMethod
     public void clearCredential(PluginCall call) {
-        boolean removed = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().remove(CREDENTIAL_KEY).commit();
-        try {
-            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
-            keyStore.load(null);
-            if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS);
-        } catch (Exception ignored) { }
-        if (!removed) {
-            call.reject("O Android não confirmou a remoção da credencial.");
-            return;
-        }
-        call.resolve();
+        new Thread(() -> {
+            boolean serverRevoked = false;
+            try {
+                String credential = readCredential();
+                JSONObject response = postJson("/device/revoke", new JSONObject(), credential);
+                serverRevoked = response.optBoolean("revoked", false);
+            } catch (Exception ignored) { }
+            boolean removed = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().remove(CREDENTIAL_KEY).commit();
+            try {
+                KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+                keyStore.load(null);
+                if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS);
+            } catch (Exception ignored) { }
+            if (!removed) {
+                call.reject("O Android não confirmou a remoção da credencial.");
+                return;
+            }
+            JSObject result = new JSObject();
+            result.put("serverRevoked", serverRevoked);
+            call.resolve(result);
+        }, "AUTO-Bridge-Revoke").start();
     }
 
     private String getOrCreateDeviceId() {
@@ -197,7 +207,7 @@ public class AutoBridgePlugin extends Plugin {
     }
 
     private JSONObject postJson(String path, JSONObject body, String bearer) throws Exception {
-        if (!path.equals("/device/register") && !path.equals("/device/snapshot")) {
+        if (!path.equals("/device/register") && !path.equals("/device/snapshot") && !path.equals("/device/revoke")) {
             throw new IllegalArgumentException("endpoint_not_allowed");
         }
         if (bearer == null || bearer.length() < 20 || bearer.length() > 500) {
