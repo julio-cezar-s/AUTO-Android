@@ -36,6 +36,17 @@
     </div>
     <button type="button" id="diagnosticsRefresh" class="btn-blue">ATUALIZAR DIAGNÓSTICO</button>
     <p id="diagnosticsStatus" class="result">Aguardando consulta.</p>
+    <div class="diagnostic-analysis" id="deviceBridgePanel">
+      <strong>Sincronização segura com o AUTO AI Bridge</strong>
+      <p id="deviceBridgeStatus">Aparelho ainda não vinculado. A sincronização envia somente métricas técnicas selecionadas.</p>
+      <button type="button" id="deviceBridgePair" class="btn-blue">VINCULAR ESTE APARELHO</button>
+      <div id="deviceBridgeCodePanel" hidden>
+        <p>Abra o GitHub e informe este código:</p>
+        <strong id="deviceBridgeUserCode" class="diagnostic-value">--------</strong>
+        <p><a id="deviceBridgeVerifyLink" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">Abrir verificação oficial do GitHub</a></p>
+        <p class="diagnostic-note">Não compartilhe este código. Autorize somente sua própria conta GitHub.</p>
+      </div>
+    </div>
     <p class="diagnostic-note">O Android não permite que aplicativos comuns leiam livremente a RAM de todos os outros aplicativos. O AUTO mostra o uso geral do sistema e o consumo do próprio AUTO; não identifica sozinho qual outro app está travando o celular.</p>
   </div>
 </div>
