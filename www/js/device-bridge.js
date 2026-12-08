@@ -1,6 +1,7 @@
 window.AUTO = window.AUTO || {};
 
 window.AUTO.deviceBridge = {
+  // Client ID is public; the GitHub OAuth Client Secret never ships in the APK.
   clientId: "Ov23liMw96nbAOS2hnGs",
   issuer: "https://auto-ai-bridge.juliocezar.workers.dev",
   polling: false,
