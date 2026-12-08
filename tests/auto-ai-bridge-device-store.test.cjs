@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   CREDENTIAL_TTL_SECONDS,
+  SNAPSHOT_MIN_INTERVAL_MS,
   validateSnapshot,
   issueDeviceCredential,
   authenticateDeviceCredential,
@@ -111,6 +112,24 @@ test("autentica credencial, salva snapshot e consulta apenas dados do usuário a
   const read = await readDeviceSnapshot({ kv, userId: "278554431", now });
   assert.equal(read.snapshot.deviceModel, "Galaxy A37");
   assert.equal(await readDeviceSnapshot({ kv, userId: "123456", now }), null);
+});
+
+test("limita gravações de diagnóstico a uma por intervalo de 15 minutos", async () => {
+  const kv = new MemoryKV();
+  const now = Date.now();
+  const authenticatedDevice = { userId: "278554431", deviceId: "F".repeat(32) };
+  await saveDeviceSnapshot({ kv, authenticatedDevice, snapshot: sampleSnapshot(now), now });
+  const writesAfterFirst = kv.values.size;
+  await assert.rejects(
+    () => saveDeviceSnapshot({ kv, authenticatedDevice, snapshot: sampleSnapshot(now + 60_000), now: now + 60_000 }),
+    error => error.code === "snapshot_cooldown" && error.retryAfter === 840
+  );
+  assert.equal(kv.values.size, writesAfterFirst);
+  const nextAllowed = now + SNAPSHOT_MIN_INTERVAL_MS;
+  const saved = await saveDeviceSnapshot({
+    kv, authenticatedDevice, snapshot: sampleSnapshot(nextAllowed), now: nextAllowed
+  });
+  assert.equal(saved.saved, true);
 });
 
 test("credencial expirada ou desconhecida não autentica", async () => {
