@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - auto-ai-bridge
   workflow_dispatch:
 
 permissions:
@@ -467,6 +468,7 @@ jobs:
           echo "Versão desta compilação: $VERSION_NAME"
 
       - name: Configurar assinatura permanente e versão
+        if: github.ref == 'refs/heads/main'
         env:
           AUTO_KEYSTORE_BASE64: ${{ secrets.AUTO_KEYSTORE_BASE64 }}
           AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
@@ -533,7 +535,13 @@ jobs:
           EOF
           printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
 
+      - name: Compilar APK Debug para validação da branch
+        if: github.ref == 'refs/heads/auto-ai-bridge'
+        working-directory: android
+        run: bash ./gradlew assembleDebug --no-daemon
+
       - name: Compilar APK assinado
+        if: github.ref == 'refs/heads/main'
         working-directory: android
         env:
           AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
@@ -543,6 +551,7 @@ jobs:
         run: bash ./gradlew assembleRelease --no-daemon
 
       - name: Publicar APK no GitHub Releases
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.AUTO_VERSION_NAME }}
