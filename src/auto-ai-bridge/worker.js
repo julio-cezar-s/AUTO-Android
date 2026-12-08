@@ -56,7 +56,7 @@ function validateOrigin(request, url) {
 async function readJsonBody(request) {
   const rawLength = request.headers.get("Content-Length");
   if (rawLength !== null) {
-    if (!/^\\d+$/.test(rawLength) || Number(rawLength) > MAX_BODY_BYTES) throw new Error("body_too_large");
+    if (!/^\d+$/.test(rawLength) || Number(rawLength) > MAX_BODY_BYTES) throw new Error("body_too_large");
   }
   if (!request.body) throw new Error("invalid_body");
 
