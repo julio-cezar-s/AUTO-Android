@@ -281,7 +281,7 @@ async function handleDefaultRequest(request, env) {
   }
   if (!isConfigured(env)) return plainError("Bridge ainda não configurado.", 503);
 
-  if (url.pathname === "/device/register" || url.pathname === "/device/snapshot") {
+  if (url.pathname === "/device/register" || url.pathname === "/device/snapshot" || url.pathname === "/device/revoke") {
     const deviceApi = createDeviceApiHandler({
       kv: env.OAUTH_KV,
       allowedUserId: env.ALLOWED_GITHUB_USER_ID,
