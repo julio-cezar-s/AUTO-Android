@@ -7,6 +7,7 @@ import {
 import coreModule from "./core.js";
 import workerModule from "./worker.js";
 import githubOAuthModule from "./github-oauth.js";
+import deviceStoreModule from "./device-store.js";
 
 const { createBridgeCore } = coreModule;
 const { createWorkerHandler } = workerModule;
@@ -19,14 +20,52 @@ const {
   renderConsentPage,
   renderGithubRedirectPage
 } = githubOAuthModule;
+const {
+  issueDeviceCredential,
+  authenticateDeviceCredential,
+  saveDeviceSnapshot,
+  readDeviceSnapshot
+} = deviceStoreModule;
 
 const MCP_SCOPE = "mcp:read";
 const SERVER_INFO = Object.freeze({ status: "ok", service: "auto-ai-bridge", version: "0.1.0" });
 
 const core = createBridgeCore({
-  tools: [],
+  tools: [{
+    name: "auto_get_device_status",
+    description: "Consulta o último diagnóstico técnico sincronizado pelo aparelho AUTO vinculado. Somente leitura; não retorna localização, arquivos, credenciais ou conteúdo pessoal.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    readOnly: true,
+    handler: async (_args, context) => {
+      const userId = String(context && context.githubUserId || "");
+      if (!userId || userId !== String(context.allowedGithubUserId || "")) {
+        throw new Error("Conta não autorizada.");
+      }
+      const result = await readDeviceSnapshot({ kv: context.kv, userId });
+      if (!result) return { available: false, message: "Nenhum diagnóstico recente foi sincronizado pelo AUTO." };
+      const data = result.snapshot;
+      return {
+        available: true,
+        device: { model: data.deviceModel, androidVersion: data.androidVersion },
+        battery: {
+          levelPercent: data.batteryLevelPercent,
+          temperatureC: data.batteryTemperatureC,
+          health: data.batteryHealth,
+          status: data.batteryStatus,
+          plugged: data.batteryPlugged
+        },
+        thermalStatus: data.thermalStatus,
+        memory: { totalRamBytes: data.totalRamBytes, availableRamBytes: data.availableRamBytes },
+        storage: { totalBytes: data.totalStorageBytes, freeBytes: data.freeStorageBytes },
+        capturedAt: data.capturedAt,
+        receivedAt: result.receivedAt
+      };
+    }
+  }],
   authorize: async ({ context }) =>
-    Boolean(context && Array.isArray(context.scopes) && context.scopes.includes(MCP_SCOPE))
+    Boolean(context && Array.isArray(context.scopes) &&
+      context.scopes.includes(MCP_SCOPE) &&
+      String(context.githubUserId || "") === String(context.allowedGithubUserId || ""))
 });
 const mcpHandler = createWorkerHandler(core);
 
@@ -66,6 +105,8 @@ function createProvider(env, issuer) {
         return mcpHandler.fetch(request, {
           githubUserId: props.githubUserId,
           githubLogin: props.githubLogin,
+          allowedGithubUserId: _env.ALLOWED_GITHUB_USER_ID,
+          kv: _env.OAUTH_KV,
           scopes
         });
       }
@@ -226,6 +267,81 @@ async function handleGithubCallback(request, env, issuer) {
   }
 }
 
+function deviceJson(body, status = 200) {
+  return Response.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "Pragma": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer"
+    }
+  });
+}
+
+function bearerToken(request) {
+  const header = request.headers.get("Authorization") || "";
+  const match = /^Bearer ([A-Za-z0-9._~-]{20,500})$/.exec(header);
+  return match ? match[1] : "";
+}
+
+async function readDeviceJson(request, maxBytes = 4096) {
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json")) {
+    throw new Error("invalid_content_type");
+  }
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) throw new Error("body_too_large");
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+      (Object.getPrototypeOf(parsed) !== Object.prototype && Object.getPrototypeOf(parsed) !== null)) {
+    throw new Error("invalid_body");
+  }
+  return parsed;
+}
+
+async function handleDeviceRegister(request, env) {
+  if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  const githubToken = bearerToken(request);
+  if (!githubToken) return deviceJson({ error: "unauthorized" }, 401);
+  let body;
+  try {
+    body = await readDeviceJson(request);
+    if (Object.keys(body).length !== 1 || typeof body.deviceId !== "string") throw new Error("invalid_body");
+  } catch {
+    return deviceJson({ error: "invalid_request" }, 400);
+  }
+  try {
+    const identity = await fetchGithubIdentity(githubToken);
+    if (!isAllowedGithubIdentity(identity, env.ALLOWED_GITHUB_USER_ID)) {
+      return deviceJson({ error: "forbidden" }, 403);
+    }
+    const issued = await issueDeviceCredential({
+      kv: env.OAUTH_KV,
+      identity,
+      allowedUserId: env.ALLOWED_GITHUB_USER_ID,
+      deviceId: body.deviceId
+    });
+    return deviceJson({ credential: issued.credential, expiresAt: new Date(issued.expiresAt).toISOString() });
+  } catch {
+    return deviceJson({ error: "pairing_failed" }, 401);
+  }
+}
+
+async function handleDeviceSnapshot(request, env) {
+  if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  const credential = bearerToken(request);
+  if (!credential) return deviceJson({ error: "unauthorized" }, 401);
+  const authenticatedDevice = await authenticateDeviceCredential({ kv: env.OAUTH_KV, credential });
+  if (!authenticatedDevice) return deviceJson({ error: "unauthorized" }, 401);
+  try {
+    const snapshot = await readDeviceJson(request, 16 * 1024);
+    await saveDeviceSnapshot({ kv: env.OAUTH_KV, authenticatedDevice, snapshot });
+    return deviceJson({ saved: true });
+  } catch {
+    return deviceJson({ error: "invalid_snapshot" }, 400);
+  }
+}
+
 async function handleDefaultRequest(request, env) {
   const url = new URL(request.url);
   if (url.pathname === "/health") {
@@ -243,6 +359,8 @@ async function handleDefaultRequest(request, env) {
   }
   if (!isConfigured(env)) return plainError("Bridge ainda não configurado.", 503);
 
+  if (url.pathname === "/device/register") return handleDeviceRegister(request, env);
+  if (url.pathname === "/device/snapshot") return handleDeviceSnapshot(request, env);
   if (url.pathname === "/authorize") return handleAuthorize(request, env, issuer);
   if (url.pathname === "/callback") return handleGithubCallback(request, env, issuer);
   return plainError("Not Found", 404);
