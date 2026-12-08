@@ -37,7 +37,7 @@ public class AutoBridgePlugin extends Plugin {
     private static final String PREFS = "auto_bridge_secure";
     private static final String CREDENTIAL_KEY = "encrypted_device_credential";
     private static final String DEVICE_ID_KEY = "device_id";
-    private static final String BRIDGE_ORIGIN = "https://auto-ai-bridge.juliocezar.workers.dev";
+    private static final String BRIDGE_ORIGIN = "https://auto-ai-bridge.juliocezar-s.workers.dev";
     private static final int MAX_SNAPSHOT_BYTES = 16 * 1024;
 
     @PluginMethod
