@@ -477,7 +477,39 @@ var require_github_oauth = __commonJS({
         (scope) => `<label><input type="checkbox" name="scope" value="${escapeHtml(scope)}" checked> ${escapeHtml(scope)}</label>`
       ).join("<br>");
       const loopbackWarning = details.redirectIsLoopback ? "<p><strong>Aten\xE7\xE3o:</strong> o token ser\xE1 enviado a um aplicativo local no seu dispositivo. Continue somente se voc\xEA iniciou esta conex\xE3o.</p>" : "";
-      return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"><meta name="referrer" content="no-referrer"><title>Autorizar AUTO AI Bridge</title></head><body><main><h1>Autorizar acesso?</h1><p>O cliente <strong>${name}</strong> est\xE1 solicitando acesso somente de leitura ao AUTO.</p>${domain}<p>Os tokens ser\xE3o enviados para <strong>${host}</strong>.</p><form method="post" action="/authorize">${loopbackWarning}<fieldset><legend>Permiss\xF5es solicitadas</legend>${scopeInputs || "<p>Nenhuma permiss\xE3o adicional.</p>"}</fieldset><input type="hidden" name="handle" value="${escapeHtml(handle)}"><button type="submit" name="decision" value="approve">Permitir</button><button type="submit" name="decision" value="deny">Negar</button></form></main></body></html>`;
+      const nonceBytes = new Uint8Array(18);
+      globalThis.crypto.getRandomValues(nonceBytes);
+      const nonce = base64Url(nonceBytes);
+      const submitGuard = `<script nonce="${nonce}">
+    (() => {
+      const form = document.getElementById("consent-form");
+      if (!form) return;
+      let submitted = false;
+      form.addEventListener("submit", event => {
+        if (submitted) {
+          event.preventDefault();
+          return;
+        }
+        submitted = true;
+        const submitter = event.submitter;
+        if (submitter && submitter.name === "decision") {
+          const decision = document.createElement("input");
+          decision.type = "hidden";
+          decision.name = "decision";
+          decision.value = submitter.value;
+          form.appendChild(decision);
+          submitter.removeAttribute("name");
+        }
+        for (const button of form.querySelectorAll('button[type="submit"]')) {
+          button.disabled = true;
+          button.textContent = "Aguarde...";
+        }
+        const status = document.getElementById("submit-status");
+        if (status) status.hidden = false;
+      });
+    })();
+  <\/script>`;
+      return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"><meta name="referrer" content="no-referrer"><title>Autorizar AUTO AI Bridge</title></head><body><main><h1>Autorizar acesso?</h1><p>O cliente <strong>${name}</strong> est\xE1 solicitando acesso somente de leitura ao AUTO.</p>${domain}<p>Os tokens ser\xE3o enviados para <strong>${host}</strong>.</p><form id="consent-form" method="post" action="/authorize">${loopbackWarning}<fieldset><legend>Permiss\xF5es solicitadas</legend>${scopeInputs || "<p>Nenhuma permiss\xE3o adicional.</p>"}</fieldset><input type="hidden" name="handle" value="${escapeHtml(handle)}"><button type="submit" name="decision" value="approve">Permitir</button><button type="submit" name="decision" value="deny">Negar</button><p id="submit-status" role="status" aria-live="polite" hidden>Enviando sua resposta com seguran\xE7a. Aguarde...</p></form>${submitGuard}</main></body></html>`;
     }
     __name(renderConsentPage2, "renderConsentPage");
     module.exports = Object.freeze({
