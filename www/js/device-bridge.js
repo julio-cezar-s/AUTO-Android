@@ -228,6 +228,18 @@ window.AUTO.deviceBridge = {
       unpairButton.addEventListener("click", () => this.unlink());
       unpairButton.hidden = true;
     }
+    const verifyLink = this.element("deviceBridgeVerifyLink");
+    if (verifyLink && !verifyLink.dataset.bound) {
+      verifyLink.dataset.bound = "true";
+      verifyLink.addEventListener("click", event => {
+        const nativePlugin = window.AUTO.nativePlugins?.AutoBridge;
+        if (!nativePlugin?.openVerification) return;
+        event.preventDefault();
+        nativePlugin.openVerification({ url: verifyLink.href }).catch(() => {
+          this.status("Não foi possível abrir o navegador. Use o endereço oficial exibido no link.");
+        });
+      });
+    }
     const plugin = window.AUTO.nativePlugins?.AutoBridge;
     if (!plugin?.hasCredential) {
       this.status("Disponível no APK atualizado.");
