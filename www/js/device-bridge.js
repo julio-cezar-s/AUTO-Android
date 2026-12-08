@@ -154,6 +154,25 @@ window.AUTO.deviceBridge = {
     return operation;
   },
 
+  async unlink() {
+    const plugin = window.AUTO.nativePlugins?.AutoBridge;
+    const button = this.element("deviceBridgeUnpair");
+    if (button) button.disabled = true;
+    try {
+      if (!plugin?.clearCredential) throw new Error("Recurso nativo de revogação indisponível.");
+      const result = await plugin.clearCredential();
+      const unpairButton = this.element("deviceBridgeUnpair");
+      if (unpairButton) unpairButton.hidden = true;
+      this.status(result?.serverRevoked
+        ? "Vínculo removido e credencial revogada no servidor."
+        : "Vínculo removido deste aparelho. O servidor não confirmou a revogação; a credencial remota expira em até 90 dias.");
+    } catch (error) {
+      this.status(error?.message || "Não foi possível remover o vínculo.");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  },
+
   async pair() {
     const button = this.element("deviceBridgePair");
     const codePanel = this.element("deviceBridgeCodePanel");
@@ -184,6 +203,8 @@ window.AUTO.deviceBridge = {
       const synced = this.lastSyncPromise ? await this.lastSyncPromise : await this.sync(data);
       if (!synced) throw new Error("O aparelho foi pareado, mas a sincronização inicial não foi confirmada.");
       if (codePanel) codePanel.hidden = true;
+      const unpairButton = this.element("deviceBridgeUnpair");
+      if (unpairButton) unpairButton.hidden = false;
       this.status("AUTO vinculado e diagnóstico sincronizado com segurança.");
     } catch (error) {
       this.status(error?.message || "Não foi possível parear este aparelho.");
@@ -201,6 +222,12 @@ window.AUTO.deviceBridge = {
       button.dataset.bound = "true";
       button.addEventListener("click", () => this.pair());
     }
+    const unpairButton = this.element("deviceBridgeUnpair");
+    if (unpairButton && !unpairButton.dataset.bound) {
+      unpairButton.dataset.bound = "true";
+      unpairButton.addEventListener("click", () => this.unlink());
+      unpairButton.hidden = true;
+    }
     const plugin = window.AUTO.nativePlugins?.AutoBridge;
     if (!plugin?.hasCredential) {
       this.status("Disponível no APK atualizado.");
@@ -210,6 +237,7 @@ window.AUTO.deviceBridge = {
       this.status(result?.exists
         ? "Aparelho vinculado • pronto para sincronizar."
         : "Aparelho ainda não vinculado.");
+      if (unpairButton) unpairButton.hidden = !result?.exists;
     }).catch(() => this.status("Não foi possível verificar o pareamento."));
   }
 };
