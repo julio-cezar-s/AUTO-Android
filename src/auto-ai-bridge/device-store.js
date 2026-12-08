@@ -61,8 +61,8 @@ function validateSnapshot(snapshot, now = Date.now()) {
   for (const [key, [min, max]] of Object.entries(integerRanges)) {
     const value = snapshot[key];
     const nullable = ["batteryLevelPercent", "batteryHealth", "batteryStatus", "thermalStatus"].includes(key);
-    if ((nullable && value === null) || (!Number.isSafeInteger(value)) || value < min || value > max ||
-        (key === "batteryPlugged" && ![0, 1, 2, 4, 8].includes(value))) {
+    if (!(nullable && value === null) && (!Number.isSafeInteger(value) || value < min || value > max ||
+        (key === "batteryPlugged" && ![0, 1, 2, 4, 8].includes(value)))) {
       throw new TypeError("Métrica técnica inválida: " + key + ".");
     }
   }
