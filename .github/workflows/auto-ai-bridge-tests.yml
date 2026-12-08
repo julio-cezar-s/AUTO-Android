@@ -32,6 +32,10 @@ jobs:
           node --check src/auto-ai-bridge/device-store.js
           node --check src/auto-ai-bridge/device-api.js
           node --check www/js/device-bridge.js
+          node --check tests/auto-ai-bridge-device-api.test.cjs
+          node --check tests/auto-ai-bridge-device-null-metrics.test.cjs
+          node --check tests/auto-ai-bridge-device-revoke.test.cjs
+          node --check tests/auto-ai-bridge-device-api-limits.test.cjs
           node --check src/auto-ai-bridge/entry.mjs
       - name: Validar bundle do Worker sem publicar
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc --outdir /tmp/auto-ai-bridge-worker
