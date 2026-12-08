@@ -1,6 +1,8 @@
 package com.juliocezar.auto;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -37,6 +39,23 @@ public class AutoBridgePlugin extends Plugin {
     private static final String DEVICE_ID_KEY = "device_id";
     private static final String BRIDGE_ORIGIN = "https://auto-ai-bridge.juliocezar.workers.dev";
     private static final int MAX_SNAPSHOT_BYTES = 16 * 1024;
+
+    @PluginMethod
+    public void openVerification(PluginCall call) {
+        String target = call.getString("url");
+        if (!"https://github.com/login/device".equals(target)) {
+            call.reject("Endereço de verificação não autorizado.");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(target));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Não foi possível abrir a página oficial do GitHub.");
+        }
+    }
 
     @PluginMethod
     public void getDeviceId(PluginCall call) {
