@@ -16,7 +16,8 @@ const {
   exchangeGithubCode,
   fetchGithubIdentity,
   isAllowedGithubIdentity,
-  renderConsentPage
+  renderConsentPage,
+  renderGithubRedirectPage
 } = githubOAuthModule;
 
 const MCP_SCOPE = "mcp:read";
@@ -169,8 +170,12 @@ async function handleAuthorize(request, env, issuer) {
     state: upstream.state,
     codeChallenge: pkce.challenge
   });
-  upstream.headers.set("Location", location);
-  return new Response(null, { status: 303, headers: upstream.headers });
+  upstream.headers.delete("Location");
+  upstream.headers.set("Content-Type", "text/html; charset=utf-8");
+  upstream.headers.set("Cache-Control", "no-store");
+  upstream.headers.set("Referrer-Policy", "no-referrer");
+  upstream.headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(renderGithubRedirectPage(location), { status: 200, headers: upstream.headers });
 }
 
 async function handleGithubCallback(request, env, issuer) {
