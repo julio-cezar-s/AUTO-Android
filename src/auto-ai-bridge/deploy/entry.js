@@ -170,7 +170,7 @@ var require_worker = __commonJS({
   "src/auto-ai-bridge/worker.js"(exports, module) {
     "use strict";
     var MCP_PROTOCOL_VERSION = "2025-11-25";
-    var MAX_BODY_BYTES = 64 * 1024;
+    var MAX_BODY_BYTES = 256 * 1024;
     var SERVER_INFO2 = Object.freeze({ name: "auto-ai-bridge", version: "0.1.0" });
     function jsonResponse(body, status = 200) {
       return new Response(JSON.stringify(body), {
