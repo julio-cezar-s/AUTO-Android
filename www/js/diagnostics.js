@@ -207,6 +207,13 @@ window.AUTO.diagnostics = {
       const updatedAt = new Date().toISOString();
       localStorage.setItem("auto.diagnostics.latest.v1", JSON.stringify({ data, updatedAt }));
       this.renderSnapshot(data, updatedAt, false);
+      if (window.AUTO.deviceBridge?.sync) {
+        try {
+          await window.AUTO.deviceBridge.sync(data);
+        } catch (_) {
+          window.AUTO.deviceBridge.status("Falha ao sincronizar. O diagnóstico local foi preservado.");
+        }
+      }
       window.AUTO.analytics?.capture("auto_diagnostics_refreshed", { success: true });
       window.AUTO.logs?.add("Diagnóstico avançado do dispositivo atualizado.");
       return data;
