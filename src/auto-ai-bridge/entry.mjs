@@ -8,8 +8,10 @@ import coreModule from "./core.js";
 import workerModule from "./worker.js";
 import githubOAuthModule from "./github-oauth.js";
 import deviceStoreModule from "./device-store.js";
+import deviceApiModule from "./device-api.js";
 
 const { createBridgeCore } = coreModule;
+const { createDeviceApiHandler } = deviceApiModule;
 const { createWorkerHandler } = workerModule;
 const {
   createPkcePair,
@@ -267,103 +269,6 @@ async function handleGithubCallback(request, env, issuer) {
   }
 }
 
-function deviceJson(body, status = 200) {
-  return Response.json(body, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      "Pragma": "no-cache",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer"
-    }
-  });
-}
-
-function bearerToken(request) {
-  const header = request.headers.get("Authorization") || "";
-  const match = /^Bearer ([A-Za-z0-9._~-]{20,500})$/.exec(header);
-  return match ? match[1] : "";
-}
-
-async function readDeviceJson(request, maxBytes = 4096) {
-  if (!(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json")) {
-    throw new Error("invalid_content_type");
-  }
-  const rawLength = request.headers.get("Content-Length");
-  if (rawLength !== null && (!/^\\d+$/.test(rawLength) || Number(rawLength) > maxBytes)) {
-    throw new Error("body_too_large");
-  }
-  if (!request.body) throw new Error("invalid_body");
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder();
-  let total = 0;
-  let raw = "";
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new Error("body_too_large");
-      }
-      raw += decoder.decode(value, { stream: true });
-    }
-    raw += decoder.decode();
-  } finally {
-    reader.releaseLock();
-  }
-  const parsed = JSON.parse(raw);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
-      (Object.getPrototypeOf(parsed) !== Object.prototype && Object.getPrototypeOf(parsed) !== null)) {
-    throw new Error("invalid_body");
-  }
-  return parsed;
-}
-
-async function handleDeviceRegister(request, env) {
-  if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
-  const githubToken = bearerToken(request);
-  if (!githubToken) return deviceJson({ error: "unauthorized" }, 401);
-  let body;
-  try {
-    body = await readDeviceJson(request);
-    if (Object.keys(body).length !== 1 || typeof body.deviceId !== "string") throw new Error("invalid_body");
-  } catch {
-    return deviceJson({ error: "invalid_request" }, 400);
-  }
-  try {
-    const identity = await fetchGithubIdentity(githubToken);
-    if (!isAllowedGithubIdentity(identity, env.ALLOWED_GITHUB_USER_ID)) {
-      return deviceJson({ error: "forbidden" }, 403);
-    }
-    const issued = await issueDeviceCredential({
-      kv: env.OAUTH_KV,
-      identity,
-      allowedUserId: env.ALLOWED_GITHUB_USER_ID,
-      deviceId: body.deviceId
-    });
-    return deviceJson({ credential: issued.credential, expiresAt: new Date(issued.expiresAt).toISOString() });
-  } catch {
-    return deviceJson({ error: "pairing_failed" }, 401);
-  }
-}
-
-async function handleDeviceSnapshot(request, env) {
-  if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
-  const credential = bearerToken(request);
-  if (!credential) return deviceJson({ error: "unauthorized" }, 401);
-  const authenticatedDevice = await authenticateDeviceCredential({ kv: env.OAUTH_KV, credential });
-  if (!authenticatedDevice) return deviceJson({ error: "unauthorized" }, 401);
-  try {
-    const snapshot = await readDeviceJson(request, 16 * 1024);
-    await saveDeviceSnapshot({ kv: env.OAUTH_KV, authenticatedDevice, snapshot });
-    return deviceJson({ saved: true });
-  } catch {
-    return deviceJson({ error: "invalid_snapshot" }, 400);
-  }
-}
-
 async function handleDefaultRequest(request, env) {
   const url = new URL(request.url);
   if (url.pathname === "/health") {
@@ -381,8 +286,14 @@ async function handleDefaultRequest(request, env) {
   }
   if (!isConfigured(env)) return plainError("Bridge ainda não configurado.", 503);
 
-  if (url.pathname === "/device/register") return handleDeviceRegister(request, env);
-  if (url.pathname === "/device/snapshot") return handleDeviceSnapshot(request, env);
+  if (url.pathname === "/device/register" || url.pathname === "/device/snapshot") {
+    const deviceApi = createDeviceApiHandler({
+      kv: env.OAUTH_KV,
+      allowedUserId: env.ALLOWED_GITHUB_USER_ID,
+      fetchIdentity: fetchGithubIdentity
+    });
+    return deviceApi(request);
+  }
   if (url.pathname === "/authorize") return handleAuthorize(request, env, issuer);
   if (url.pathname === "/callback") return handleGithubCallback(request, env, issuer);
   return plainError("Not Found", 404);
