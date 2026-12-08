@@ -3,6 +3,7 @@
 const CREDENTIAL_TTL_SECONDS = 90 * 24 * 60 * 60;
 const MAX_SNAPSHOT_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
+const SNAPSHOT_MIN_INTERVAL_MS = 15 * 60 * 1000;
 const TOKEN_PREFIX = "device-credential:v1:";
 const SNAPSHOT_PREFIX = "device-snapshot:v1:";
 
@@ -179,6 +180,24 @@ async function saveDeviceSnapshot({ kv, authenticatedDevice, snapshot, now = Dat
     throw new TypeError("Aparelho não autenticado.");
   }
   const safeSnapshot = validateSnapshot(snapshot, now);
+  const snapshotKey = SNAPSHOT_PREFIX + String(authenticatedDevice.userId);
+  const previousRaw = await kv.get(snapshotKey);
+  if (previousRaw) {
+    try {
+      const previous = typeof previousRaw === "string" ? JSON.parse(previousRaw) : previousRaw;
+      const previousAt = isPlainObject(previous) && previous.userId === String(authenticatedDevice.userId)
+        ? Date.parse(previous.receivedAt) : NaN;
+      if (Number.isFinite(previousAt) && now - previousAt < SNAPSHOT_MIN_INTERVAL_MS) {
+        const retryAfter = Math.max(1, Math.ceil((SNAPSHOT_MIN_INTERVAL_MS - (now - previousAt)) / 1000));
+        const error = new Error("Aguarde antes de sincronizar novamente.");
+        error.code = "snapshot_cooldown";
+        error.retryAfter = retryAfter;
+        throw error;
+      }
+    } catch (error) {
+      if (error?.code === "snapshot_cooldown") throw error;
+    }
+  }
   const record = {
     version: 1,
     userId: String(authenticatedDevice.userId),
@@ -186,7 +205,7 @@ async function saveDeviceSnapshot({ kv, authenticatedDevice, snapshot, now = Dat
     receivedAt: new Date(now).toISOString(),
     snapshot: safeSnapshot
   };
-  await kv.put(SNAPSHOT_PREFIX + record.userId, JSON.stringify(record), {
+  await kv.put(snapshotKey, JSON.stringify(record), {
     expirationTtl: CREDENTIAL_TTL_SECONDS
   });
   return Object.freeze({ saved: true, receivedAt: record.receivedAt });
@@ -210,6 +229,7 @@ async function readDeviceSnapshot({ kv, userId, now = Date.now() }) {
 
 module.exports = Object.freeze({
   CREDENTIAL_TTL_SECONDS,
+  SNAPSHOT_MIN_INTERVAL_MS,
   validateSnapshot,
   issueDeviceCredential,
   authenticateDeviceCredential,
