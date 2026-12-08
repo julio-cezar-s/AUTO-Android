@@ -87,7 +87,7 @@ test("rejeita versão incompatível e cabeçalho ausente em chamadas posteriores
 });
 
 test("limita o corpo e rejeita JSON inválido", async () => {
-  assert.equal(MAX_BODY_BYTES, 65536);
+  assert.equal(MAX_BODY_BYTES, 262144);
   const handler = setup();
   const invalid = await handler.fetch(new Request("https://bridge.example/mcp", {
     method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: "{"
