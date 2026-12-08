@@ -21,7 +21,7 @@
     "test:github-explorer": "node --test tests/github-file-explorer.test.cjs",
     "test:github-editor": "node --test tests/github-file-editor.test.cjs",
     "test:supabase-ui": "node --test tests/supabase-ui.test.cjs",
-    "test:bridge": "node --test tests/auto-ai-bridge-core.test.cjs tests/auto-ai-bridge-worker.test.cjs tests/auto-ai-bridge-github-oauth.test.cjs"
+    "test:bridge": "node --test tests/auto-ai-bridge-core.test.cjs tests/auto-ai-bridge-worker.test.cjs tests/auto-ai-bridge-github-oauth.test.cjs tests/auto-ai-bridge-device-store.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
