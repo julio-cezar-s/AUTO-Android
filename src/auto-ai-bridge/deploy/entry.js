@@ -539,6 +539,360 @@ var require_github_oauth = __commonJS({
   }
 });
 
+// src/auto-ai-bridge/device-store.js
+var require_device_store = __commonJS({
+  "src/auto-ai-bridge/device-store.js"(exports, module) {
+    "use strict";
+    var CREDENTIAL_TTL_SECONDS = 90 * 24 * 60 * 60;
+    var MAX_SNAPSHOT_AGE_MS = 24 * 60 * 60 * 1e3;
+    var MAX_FUTURE_SKEW_MS = 5 * 60 * 1e3;
+    var TOKEN_PREFIX = "device-credential:v1:";
+    var SNAPSHOT_PREFIX = "device-snapshot:v1:";
+    function isPlainObject(value) {
+      if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+      const prototype = Object.getPrototypeOf(value);
+      return prototype === Object.prototype || prototype === null;
+    }
+    __name(isPlainObject, "isPlainObject");
+    function base64Url(bytes) {
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+    __name(base64Url, "base64Url");
+    async function sha256Hex2(value, cryptoImpl = globalThis.crypto) {
+      if (!cryptoImpl?.subtle) throw new TypeError("Web Crypto indispon\xEDvel.");
+      const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(value));
+      return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+    __name(sha256Hex2, "sha256Hex");
+    function validateSnapshot(snapshot, now = Date.now()) {
+      if (!isPlainObject(snapshot)) throw new TypeError("Diagn\xF3stico inv\xE1lido.");
+      const allowed = [
+        "schemaVersion",
+        "capturedAt",
+        "deviceModel",
+        "androidVersion",
+        "batteryLevelPercent",
+        "batteryTemperatureC",
+        "batteryHealth",
+        "batteryStatus",
+        "batteryPlugged",
+        "thermalStatus",
+        "totalRamBytes",
+        "availableRamBytes",
+        "totalStorageBytes",
+        "freeStorageBytes"
+      ];
+      if (Object.keys(snapshot).some((key) => !allowed.includes(key)) || allowed.some((key) => !Object.prototype.hasOwnProperty.call(snapshot, key))) {
+        throw new TypeError("O diagn\xF3stico cont\xE9m campos ausentes ou n\xE3o permitidos.");
+      }
+      if (snapshot.schemaVersion !== 1) throw new TypeError("Vers\xE3o de diagn\xF3stico n\xE3o suportada.");
+      if (typeof snapshot.capturedAt !== "string" || snapshot.capturedAt.length > 40) {
+        throw new TypeError("Data do diagn\xF3stico inv\xE1lida.");
+      }
+      const capturedAt = Date.parse(snapshot.capturedAt);
+      if (!Number.isFinite(capturedAt) || capturedAt > now + MAX_FUTURE_SKEW_MS || capturedAt < now - MAX_SNAPSHOT_AGE_MS) {
+        throw new TypeError("Diagn\xF3stico expirado ou com data inv\xE1lida.");
+      }
+      for (const key of ["deviceModel", "androidVersion"]) {
+        if (typeof snapshot[key] !== "string" || snapshot[key].trim().length < 1 || snapshot[key].length > 80 || /[\u0000-\u001f\u007f]/.test(snapshot[key])) {
+          throw new TypeError("Identifica\xE7\xE3o t\xE9cnica do aparelho inv\xE1lida.");
+        }
+      }
+      const integerRanges = {
+        batteryLevelPercent: [0, 100],
+        batteryHealth: [1, 7],
+        batteryStatus: [1, 5],
+        batteryPlugged: [0, 8],
+        thermalStatus: [0, 6]
+      };
+      for (const [key, [min, max]] of Object.entries(integerRanges)) {
+        const value = snapshot[key];
+        const nullable = ["batteryLevelPercent", "batteryHealth", "batteryStatus", "thermalStatus"].includes(key);
+        if (!(nullable && value === null) && (!Number.isSafeInteger(value) || value < min || value > max || key === "batteryPlugged" && ![0, 1, 2, 4, 8].includes(value))) {
+          throw new TypeError("M\xE9trica t\xE9cnica inv\xE1lida: " + key + ".");
+        }
+      }
+      if (snapshot.batteryTemperatureC !== null && (typeof snapshot.batteryTemperatureC !== "number" || !Number.isFinite(snapshot.batteryTemperatureC) || snapshot.batteryTemperatureC < -20 || snapshot.batteryTemperatureC > 100)) {
+        throw new TypeError("Temperatura da bateria inv\xE1lida.");
+      }
+      for (const key of ["totalRamBytes", "availableRamBytes", "totalStorageBytes", "freeStorageBytes"]) {
+        if (!Number.isSafeInteger(snapshot[key]) || snapshot[key] < 0) {
+          throw new TypeError("Capacidade t\xE9cnica inv\xE1lida: " + key + ".");
+        }
+      }
+      if (snapshot.totalRamBytes < 256 * 1024 * 1024 || snapshot.availableRamBytes > snapshot.totalRamBytes || snapshot.totalStorageBytes < 256 * 1024 * 1024 || snapshot.freeStorageBytes > snapshot.totalStorageBytes || snapshot.totalStorageBytes > 100 * 1024 ** 4) {
+        throw new TypeError("Capacidades de mem\xF3ria ou armazenamento inconsistentes.");
+      }
+      return Object.freeze({
+        schemaVersion: 1,
+        capturedAt: new Date(capturedAt).toISOString(),
+        deviceModel: snapshot.deviceModel.trim(),
+        androidVersion: snapshot.androidVersion.trim(),
+        batteryLevelPercent: snapshot.batteryLevelPercent,
+        batteryTemperatureC: snapshot.batteryTemperatureC,
+        batteryHealth: snapshot.batteryHealth,
+        batteryStatus: snapshot.batteryStatus,
+        batteryPlugged: snapshot.batteryPlugged,
+        thermalStatus: snapshot.thermalStatus,
+        totalRamBytes: snapshot.totalRamBytes,
+        availableRamBytes: snapshot.availableRamBytes,
+        totalStorageBytes: snapshot.totalStorageBytes,
+        freeStorageBytes: snapshot.freeStorageBytes
+      });
+    }
+    __name(validateSnapshot, "validateSnapshot");
+    async function issueDeviceCredential({ kv, identity, allowedUserId, deviceId, now = Date.now(), cryptoImpl = globalThis.crypto }) {
+      if (!kv || typeof kv.put !== "function") throw new TypeError("Armazenamento seguro indispon\xEDvel.");
+      if (!identity || !Number.isSafeInteger(identity.id) || String(identity.id) !== allowedUserId) {
+        throw new Error("Conta GitHub n\xE3o autorizada.");
+      }
+      if (typeof deviceId !== "string" || !/^[A-Za-z0-9_-]{22,64}$/.test(deviceId)) {
+        throw new TypeError("Identificador aleat\xF3rio do aparelho inv\xE1lido.");
+      }
+      if (!cryptoImpl?.getRandomValues || !cryptoImpl?.subtle) throw new TypeError("Web Crypto indispon\xEDvel.");
+      const random = new Uint8Array(32);
+      cryptoImpl.getRandomValues(random);
+      const credential = base64Url(random);
+      const hash = await sha256Hex2(credential, cryptoImpl);
+      const record = {
+        version: 1,
+        userId: String(identity.id),
+        githubLogin: String(identity.login || "").slice(0, 39),
+        deviceId,
+        createdAt: new Date(now).toISOString(),
+        expiresAt: now + CREDENTIAL_TTL_SECONDS * 1e3
+      };
+      await kv.put(TOKEN_PREFIX + hash, JSON.stringify(record), { expirationTtl: CREDENTIAL_TTL_SECONDS });
+      return Object.freeze({ credential, expiresAt: record.expiresAt });
+    }
+    __name(issueDeviceCredential, "issueDeviceCredential");
+    async function authenticateDeviceCredential({ kv, credential, now = Date.now(), cryptoImpl = globalThis.crypto }) {
+      if (!kv || typeof kv.get !== "function" || typeof credential !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(credential)) return null;
+      const hash = await sha256Hex2(credential, cryptoImpl);
+      const raw = await kv.get(TOKEN_PREFIX + hash);
+      if (!raw) return null;
+      let record;
+      try {
+        record = typeof raw === "string" ? JSON.parse(raw) : raw;
+      } catch {
+        return null;
+      }
+      if (!isPlainObject(record) || record.version !== 1 || !/^[1-9][0-9]{0,19}$/.test(String(record.userId)) || !Number.isFinite(record.expiresAt) || record.expiresAt <= now || typeof record.deviceId !== "string") return null;
+      return Object.freeze({
+        userId: String(record.userId),
+        githubLogin: typeof record.githubLogin === "string" ? record.githubLogin : "",
+        deviceId: record.deviceId
+      });
+    }
+    __name(authenticateDeviceCredential, "authenticateDeviceCredential");
+    async function revokeDeviceCredential({ kv, credential, now = Date.now(), cryptoImpl = globalThis.crypto }) {
+      if (!kv || typeof kv.get !== "function" || typeof kv.delete !== "function" || typeof credential !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(credential)) return false;
+      const hash = await sha256Hex2(credential, cryptoImpl);
+      const tokenKey = TOKEN_PREFIX + hash;
+      const raw = await kv.get(tokenKey);
+      if (!raw) return false;
+      let record;
+      try {
+        record = typeof raw === "string" ? JSON.parse(raw) : raw;
+      } catch {
+        return false;
+      }
+      if (!isPlainObject(record) || record.version !== 1 || !/^[1-9][0-9]{0,19}$/.test(String(record.userId)) || typeof record.deviceId !== "string" || !Number.isFinite(record.expiresAt) || record.expiresAt <= now) return false;
+      await kv.delete(tokenKey);
+      const snapshotKey = SNAPSHOT_PREFIX + String(record.userId);
+      const snapshotRaw = await kv.get(snapshotKey);
+      if (snapshotRaw) {
+        try {
+          const saved = typeof snapshotRaw === "string" ? JSON.parse(snapshotRaw) : snapshotRaw;
+          if (isPlainObject(saved) && saved.userId === String(record.userId) && saved.deviceId === record.deviceId) await kv.delete(snapshotKey);
+        } catch {
+        }
+      }
+      return true;
+    }
+    __name(revokeDeviceCredential, "revokeDeviceCredential");
+    async function saveDeviceSnapshot({ kv, authenticatedDevice, snapshot, now = Date.now() }) {
+      if (!kv || typeof kv.put !== "function" || !authenticatedDevice || !/^[1-9][0-9]{0,19}$/.test(String(authenticatedDevice.userId)) || typeof authenticatedDevice.deviceId !== "string") {
+        throw new TypeError("Aparelho n\xE3o autenticado.");
+      }
+      const safeSnapshot = validateSnapshot(snapshot, now);
+      const record = {
+        version: 1,
+        userId: String(authenticatedDevice.userId),
+        deviceId: authenticatedDevice.deviceId,
+        receivedAt: new Date(now).toISOString(),
+        snapshot: safeSnapshot
+      };
+      await kv.put(SNAPSHOT_PREFIX + record.userId, JSON.stringify(record), {
+        expirationTtl: CREDENTIAL_TTL_SECONDS
+      });
+      return Object.freeze({ saved: true, receivedAt: record.receivedAt });
+    }
+    __name(saveDeviceSnapshot, "saveDeviceSnapshot");
+    async function readDeviceSnapshot2({ kv, userId, now = Date.now() }) {
+      if (!kv || typeof kv.get !== "function" || !/^[1-9][0-9]{0,19}$/.test(String(userId))) return null;
+      const raw = await kv.get(SNAPSHOT_PREFIX + String(userId));
+      if (!raw) return null;
+      let record;
+      try {
+        record = typeof raw === "string" ? JSON.parse(raw) : raw;
+      } catch {
+        return null;
+      }
+      if (!isPlainObject(record) || record.version !== 1 || record.userId !== String(userId) || typeof record.deviceId !== "string" || !Number.isFinite(Date.parse(record.receivedAt))) return null;
+      try {
+        const snapshot = validateSnapshot(record.snapshot, now);
+        return Object.freeze({ deviceId: record.deviceId, receivedAt: record.receivedAt, snapshot });
+      } catch {
+        return null;
+      }
+    }
+    __name(readDeviceSnapshot2, "readDeviceSnapshot");
+    module.exports = Object.freeze({
+      CREDENTIAL_TTL_SECONDS,
+      validateSnapshot,
+      issueDeviceCredential,
+      authenticateDeviceCredential,
+      revokeDeviceCredential,
+      saveDeviceSnapshot,
+      readDeviceSnapshot: readDeviceSnapshot2
+    });
+  }
+});
+
+// src/auto-ai-bridge/device-api.js
+var require_device_api = __commonJS({
+  "src/auto-ai-bridge/device-api.js"(exports, module) {
+    "use strict";
+    var {
+      issueDeviceCredential,
+      authenticateDeviceCredential,
+      revokeDeviceCredential,
+      saveDeviceSnapshot
+    } = require_device_store();
+    function json(body, status = 200) {
+      return Response.json(body, {
+        status,
+        headers: {
+          "Cache-Control": "no-store",
+          "Pragma": "no-cache",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer"
+        }
+      });
+    }
+    __name(json, "json");
+    function getBearer(request) {
+      const value = request.headers.get("Authorization") || "";
+      const match = /^Bearer ([A-Za-z0-9._~-]{20,500})$/.exec(value);
+      return match ? match[1] : "";
+    }
+    __name(getBearer, "getBearer");
+    async function readJson(request, maxBytes) {
+      if (!(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json")) {
+        throw new Error("invalid_content_type");
+      }
+      const length = request.headers.get("Content-Length");
+      if (length !== null && (!/^\d+$/.test(length) || Number(length) > maxBytes)) {
+        throw new Error("body_too_large");
+      }
+      if (!request.body) throw new Error("invalid_body");
+      const reader = request.body.getReader();
+      const decoder = new TextDecoder();
+      let total = 0;
+      let raw = "";
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > maxBytes) {
+            await reader.cancel();
+            throw new Error("body_too_large");
+          }
+          raw += decoder.decode(value, { stream: true });
+        }
+        raw += decoder.decode();
+      } finally {
+        reader.releaseLock();
+      }
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || Object.getPrototypeOf(parsed) !== Object.prototype && Object.getPrototypeOf(parsed) !== null) {
+        throw new Error("invalid_body");
+      }
+      return parsed;
+    }
+    __name(readJson, "readJson");
+    function createDeviceApiHandler2(options = {}) {
+      const { kv, allowedUserId, fetchIdentity } = options;
+      if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function" || typeof kv.delete !== "function" || typeof allowedUserId !== "string" || typeof fetchIdentity !== "function") {
+        throw new TypeError("Configura\xE7\xE3o da API de dispositivos inv\xE1lida.");
+      }
+      return /* @__PURE__ */ __name(async function handleDeviceApi(request) {
+        const url = new URL(request.url);
+        if (url.pathname === "/device/register") {
+          if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+          const githubToken = getBearer(request);
+          if (!githubToken) return json({ error: "unauthorized" }, 401);
+          let body;
+          try {
+            body = await readJson(request, 4096);
+            if (Object.keys(body).length !== 1 || typeof body.deviceId !== "string") throw new Error("invalid_body");
+          } catch {
+            return json({ error: "invalid_request" }, 400);
+          }
+          try {
+            const identity = await fetchIdentity(githubToken);
+            if (!identity || !Number.isSafeInteger(identity.id) || String(identity.id) !== allowedUserId) {
+              return json({ error: "forbidden" }, 403);
+            }
+            const issued = await issueDeviceCredential({
+              kv,
+              identity,
+              allowedUserId,
+              deviceId: body.deviceId
+            });
+            return json({
+              credential: issued.credential,
+              expiresAt: new Date(issued.expiresAt).toISOString()
+            });
+          } catch {
+            return json({ error: "pairing_failed" }, 401);
+          }
+        }
+        if (url.pathname === "/device/revoke") {
+          if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+          const credential = getBearer(request);
+          if (!credential) return json({ error: "unauthorized" }, 401);
+          const revoked = await revokeDeviceCredential({ kv, credential });
+          return json({ revoked });
+        }
+        if (url.pathname === "/device/snapshot") {
+          if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+          const credential = getBearer(request);
+          if (!credential) return json({ error: "unauthorized" }, 401);
+          const authenticatedDevice = await authenticateDeviceCredential({ kv, credential });
+          if (!authenticatedDevice || authenticatedDevice.userId !== allowedUserId) {
+            return json({ error: "unauthorized" }, 401);
+          }
+          try {
+            const snapshot = await readJson(request, 16 * 1024);
+            await saveDeviceSnapshot({ kv, authenticatedDevice, snapshot });
+            return json({ saved: true });
+          } catch {
+            return json({ error: "invalid_snapshot" }, 400);
+          }
+        }
+        return json({ error: "not_found" }, 404);
+      }, "handleDeviceApi");
+    }
+    __name(createDeviceApiHandler2, "createDeviceApiHandler");
+    module.exports = Object.freeze({ createDeviceApiHandler: createDeviceApiHandler2 });
+  }
+});
+
 // node_modules/@cloudflare/workers-oauth-provider/dist/oauth-provider.js
 import { WorkerEntrypoint } from "cloudflare:workers";
 var OAUTH_SCOPE_TOKEN_PATTERN = /^[\x21\x23-\x5B\x5D-\x7E]+$/;
@@ -5897,7 +6251,10 @@ var OAuthHelpersImpl = class {
 var import_core = __toESM(require_core(), 1);
 var import_worker = __toESM(require_worker(), 1);
 var import_github_oauth = __toESM(require_github_oauth(), 1);
+var import_device_store = __toESM(require_device_store(), 1);
+var import_device_api = __toESM(require_device_api(), 1);
 var { createBridgeCore } = import_core.default;
+var { createDeviceApiHandler } = import_device_api.default;
 var { createWorkerHandler } = import_worker.default;
 var {
   createPkcePair,
@@ -5908,11 +6265,42 @@ var {
   renderConsentPage,
   renderGithubRedirectPage
 } = import_github_oauth.default;
+var { readDeviceSnapshot } = import_device_store.default;
 var MCP_SCOPE = "mcp:read";
 var SERVER_INFO = Object.freeze({ status: "ok", service: "auto-ai-bridge", version: "0.1.0" });
 var core = createBridgeCore({
-  tools: [],
-  authorize: /* @__PURE__ */ __name(async ({ context }) => Boolean(context && Array.isArray(context.scopes) && context.scopes.includes(MCP_SCOPE)), "authorize")
+  tools: [{
+    name: "auto_get_device_status",
+    description: "Consulta o \xFAltimo diagn\xF3stico t\xE9cnico sincronizado pelo aparelho AUTO vinculado. Somente leitura; n\xE3o retorna localiza\xE7\xE3o, arquivos, credenciais ou conte\xFAdo pessoal.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    readOnly: true,
+    handler: /* @__PURE__ */ __name(async (_args, context) => {
+      const userId = String(context && context.githubUserId || "");
+      if (!userId || userId !== String(context.allowedGithubUserId || "")) {
+        throw new Error("Conta n\xE3o autorizada.");
+      }
+      const result = await readDeviceSnapshot({ kv: context.kv, userId });
+      if (!result) return { available: false, message: "Nenhum diagn\xF3stico recente foi sincronizado pelo AUTO." };
+      const data = result.snapshot;
+      return {
+        available: true,
+        device: { model: data.deviceModel, androidVersion: data.androidVersion },
+        battery: {
+          levelPercent: data.batteryLevelPercent,
+          temperatureC: data.batteryTemperatureC,
+          health: data.batteryHealth,
+          status: data.batteryStatus,
+          plugged: data.batteryPlugged
+        },
+        thermalStatus: data.thermalStatus,
+        memory: { totalRamBytes: data.totalRamBytes, availableRamBytes: data.availableRamBytes },
+        storage: { totalBytes: data.totalStorageBytes, freeBytes: data.freeStorageBytes },
+        capturedAt: data.capturedAt,
+        receivedAt: result.receivedAt
+      };
+    }, "handler")
+  }],
+  authorize: /* @__PURE__ */ __name(async ({ context }) => Boolean(context && Array.isArray(context.scopes) && context.scopes.includes(MCP_SCOPE) && String(context.githubUserId || "") === String(context.allowedGithubUserId || "")), "authorize")
 });
 var mcpHandler = createWorkerHandler(core);
 var cachedProvider;
@@ -5948,6 +6336,8 @@ function createProvider(env, issuer) {
         return mcpHandler.fetch(request, {
           githubUserId: props.githubUserId,
           githubLogin: props.githubLogin,
+          allowedGithubUserId: _env.ALLOWED_GITHUB_USER_ID,
+          kv: _env.OAUTH_KV,
           scopes
         });
       }
@@ -6114,6 +6504,14 @@ async function handleDefaultRequest(request, env) {
     return plainError("Servi\xE7o indispon\xEDvel ou host n\xE3o autorizado.", 503);
   }
   if (!isConfigured(env)) return plainError("Bridge ainda n\xE3o configurado.", 503);
+  if (url.pathname === "/device/register" || url.pathname === "/device/snapshot" || url.pathname === "/device/revoke") {
+    const deviceApi = createDeviceApiHandler({
+      kv: env.OAUTH_KV,
+      allowedUserId: env.ALLOWED_GITHUB_USER_ID,
+      fetchIdentity: fetchGithubIdentity
+    });
+    return deviceApi(request);
+  }
   if (url.pathname === "/authorize") return handleAuthorize(request, env, issuer);
   if (url.pathname === "/callback") return handleGithubCallback(request, env, issuer);
   return plainError("Not Found", 404);
