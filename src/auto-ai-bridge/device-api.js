@@ -7,14 +7,15 @@ const {
   saveDeviceSnapshot
 } = require("./device-store.js");
 
-function json(body, status = 200) {
+function json(body, status = 200, extraHeaders = {}) {
   return Response.json(body, {
     status,
     headers: {
       "Cache-Control": "no-store",
       "Pragma": "no-cache",
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer"
+      "Referrer-Policy": "no-referrer",
+      ...extraHeaders
     }
   });
 }
@@ -118,7 +119,12 @@ function createDeviceApiHandler(options = {}) {
         const snapshot = await readJson(request, 16 * 1024);
         await saveDeviceSnapshot({ kv, authenticatedDevice, snapshot });
         return json({ saved: true });
-      } catch {
+      } catch (error) {
+        if (error?.code === "snapshot_cooldown") {
+          return json({ error: "rate_limited", retryAfter: error.retryAfter }, 429, {
+            "Retry-After": String(error.retryAfter)
+          });
+        }
         return json({ error: "invalid_snapshot" }, 400);
       }
     }
