@@ -78,7 +78,9 @@ test("emite credencial aleatória, guarda somente o hash no KV e aplica TTL", as
   assert.ok(stored[0].startsWith("device-credential:v1:"));
   assert.equal(stored[0].includes(issued.credential), false);
   assert.equal(stored[1].includes(issued.credential), false);
-  assert.equal(await authenticateDeviceCredential({ kv, credential: issued.credential, now }), null === null ? await authenticateDeviceCredential({ kv, credential: issued.credential, now }) : null);
+  const authenticated = await authenticateDeviceCredential({ kv, credential: issued.credential, now });
+  assert.equal(authenticated.userId, "278554431");
+  assert.equal(authenticated.deviceId, "A".repeat(32));
 });
 
 test("recusa usuário não autorizado e identificador de aparelho previsível/curto", async () => {
