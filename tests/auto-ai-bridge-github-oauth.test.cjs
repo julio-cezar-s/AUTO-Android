@@ -118,4 +118,12 @@ test("página de consentimento escapa metadados não confiáveis e informa host 
   }
   assert.match(html, /name="decision" value="deny"/);
   assert.match(html, /frame-ancestors 'none'/);
+  assert.match(html, /script-src 'nonce-[A-Za-z0-9_-]+'/);
+  assert.match(html, /<script nonce="[A-Za-z0-9_-]+">/);
+  assert.match(html, /let submitted = false/);
+  assert.match(html, /if \(submitted\)/);
+  assert.match(html, /button\.disabled = true/);
+  assert.match(html, /Aguarde\.\.\./);
+  assert.match(html, /Enviando sua resposta com segurança/);
+  assert.match(html, /decision\.value = submitter\.value/);
 });
