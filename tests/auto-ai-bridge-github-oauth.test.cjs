@@ -8,7 +8,8 @@ const {
   exchangeGithubCode,
   fetchGithubIdentity,
   isAllowedGithubIdentity,
-  renderConsentPage
+  renderConsentPage,
+  renderGithubRedirectPage
 } = require("../src/auto-ai-bridge/github-oauth.js");
 
 test("gera PKCE S256 com verifier aleatório e challenge de 43 caracteres", async () => {
@@ -126,4 +127,15 @@ test("página de consentimento escapa metadados não confiáveis e informa host 
   assert.match(html, /Aguarde\.\.\./);
   assert.match(html, /Enviando sua resposta com segurança/);
   assert.match(html, /decision\.value = submitter\.value/);
+});
+
+test("página intermediária conduz ao GitHub com link manual e destino restrito", () => {
+  const target = "https://github.com/login/oauth/authorize?client_id=test&state=opaque&code_challenge=" + "a".repeat(43);
+  const html = renderGithubRedirectPage(target);
+  assert.match(html, /Continuar para GitHub/);
+  assert.match(html, /id="continue-github"/);
+  assert.match(html, /window\.location\.replace/);
+  assert.match(html, /referrer" content="no-referrer"/);
+  assert.throws(() => renderGithubRedirectPage("https://attacker.example/login"), /não autorizado/i);
+  assert.throws(() => renderGithubRedirectPage("javascript:alert(1)"));
 });
