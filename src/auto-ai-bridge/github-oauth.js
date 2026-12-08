@@ -123,6 +123,24 @@ function escapeHtml(value) {
   })[char]);
 }
 
+
+function renderGithubRedirectPage(authorizeUrl) {
+  if (typeof authorizeUrl !== "string" || !authorizeUrl) {
+    throw new TypeError("Destino OAuth GitHub inválido.");
+  }
+  const destination = new URL(authorizeUrl);
+  if (destination.origin !== "https://github.com" ||
+      destination.pathname !== "/login/oauth/authorize" ||
+      destination.username || destination.password || destination.hash) {
+    throw new TypeError("Destino OAuth GitHub não autorizado.");
+  }
+  const nonceBytes = new Uint8Array(18);
+  globalThis.crypto.getRandomValues(nonceBytes);
+  const nonce = base64Url(nonceBytes);
+  const safeUrl = escapeHtml(destination.toString());
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Continuar para GitHub</title></head><body><main><h1>Autorização do AUTO</h1><p>Sua aprovação foi recebida. Continue para o GitHub para concluir a identificação da conta.</p><p><a id="continue-github" href="${safeUrl}">Continuar para GitHub</a></p><p>Se a página não avançar automaticamente, toque no link acima.</p></main><script nonce="${nonce}">(() => { const link = document.getElementById("continue-github"); if (link) window.location.replace(link.href); })();</script></body></html>`;
+}
+
 function renderConsentPage(details, handle) {
   if (!details || typeof details !== "object" || typeof handle !== "string" || !handle) {
     throw new TypeError("Dados de consentimento inválidos.");
@@ -180,5 +198,6 @@ module.exports = Object.freeze({
   exchangeGithubCode,
   fetchGithubIdentity,
   isAllowedGithubIdentity,
-  renderConsentPage
+  renderConsentPage,
+  renderGithubRedirectPage
 });
