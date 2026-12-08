@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check www/js/supabase-database.js
           node --check www/js/settings-backup.js
+          node --check www/js/device-bridge.js
           node --check www/js/cloudflare.js
           node --check www/js/github-monitor-render.js
           node --check www/js/github-monitor-controller.js
