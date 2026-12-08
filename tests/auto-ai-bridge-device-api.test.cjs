@@ -100,6 +100,21 @@ test("sincronização exige credencial AUTO válida e aceita apenas métricas pe
   assert.equal(extra.status, 400);
 });
 
+test("sincronização repetida recebe 429 e Retry-After sem nova gravação KV", async () => {
+  const { kv, handler } = setup();
+  const token = "gho_" + "a".repeat(30);
+  const pair = await handler(makeRequest("/device/register", { deviceId: "R".repeat(32) }, token));
+  const credential = (await pair.json()).credential;
+  const first = await handler(makeRequest("/device/snapshot", snapshot(), credential));
+  assert.equal(first.status, 200);
+  const writesAfterFirst = kv.values.size;
+  const second = await handler(makeRequest("/device/snapshot", snapshot(), credential));
+  assert.equal(second.status, 429);
+  assert.equal(second.headers.get("Retry-After"), "900");
+  assert.equal((await second.json()).error, "rate_limited");
+  assert.equal(kv.values.size, writesAfterFirst);
+});
+
 test("sincronização rejeita credencial ausente, inválida e rota desconhecida", async () => {
   const { handler } = setup();
   assert.equal((await handler(makeRequest("/device/snapshot", snapshot()))).status, 401);
