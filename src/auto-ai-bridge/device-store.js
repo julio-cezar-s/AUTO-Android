@@ -146,6 +146,32 @@ async function authenticateDeviceCredential({ kv, credential, now = Date.now(), 
   });
 }
 
+async function revokeDeviceCredential({ kv, credential, now = Date.now(), cryptoImpl = globalThis.crypto }) {
+  if (!kv || typeof kv.get !== "function" || typeof kv.delete !== "function" ||
+      typeof credential !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(credential)) return false;
+  const hash = await sha256Hex(credential, cryptoImpl);
+  const tokenKey = TOKEN_PREFIX + hash;
+  const raw = await kv.get(tokenKey);
+  if (!raw) return false;
+  let record;
+  try { record = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { return false; }
+  if (!isPlainObject(record) || record.version !== 1 ||
+      !/^[1-9][0-9]{0,19}$/.test(String(record.userId)) ||
+      typeof record.deviceId !== "string" || !Number.isFinite(record.expiresAt) ||
+      record.expiresAt <= now) return false;
+  await kv.delete(tokenKey);
+  const snapshotKey = SNAPSHOT_PREFIX + String(record.userId);
+  const snapshotRaw = await kv.get(snapshotKey);
+  if (snapshotRaw) {
+    try {
+      const saved = typeof snapshotRaw === "string" ? JSON.parse(snapshotRaw) : snapshotRaw;
+      if (isPlainObject(saved) && saved.userId === String(record.userId) &&
+          saved.deviceId === record.deviceId) await kv.delete(snapshotKey);
+    } catch { }
+  }
+  return true;
+}
+
 async function saveDeviceSnapshot({ kv, authenticatedDevice, snapshot, now = Date.now() }) {
   if (!kv || typeof kv.put !== "function" || !authenticatedDevice ||
       !/^[1-9][0-9]{0,19}$/.test(String(authenticatedDevice.userId)) ||
@@ -187,6 +213,7 @@ module.exports = Object.freeze({
   validateSnapshot,
   issueDeviceCredential,
   authenticateDeviceCredential,
+  revokeDeviceCredential,
   saveDeviceSnapshot,
   readDeviceSnapshot
 });
