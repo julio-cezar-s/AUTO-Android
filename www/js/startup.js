@@ -8,6 +8,7 @@
     ["status", "init", true],
     ["settingsBackup", "init", false],
     ["diagnostics", "init", false],
+    ["deviceBridge", "init", false],
     ["githubMonitor", "init", false],
     ["codeAudit", "init", false],
     ["supabaseProjects", "init", false],
