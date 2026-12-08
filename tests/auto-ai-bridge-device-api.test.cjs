@@ -8,6 +8,7 @@ class MemoryKV {
   constructor() { this.values = new Map(); }
   async put(key, value, options) { this.values.set(key, value); this.lastPutOptions = options; }
   async get(key) { return this.values.get(key) ?? null; }
+  async delete(key) { this.values.delete(key); }
 }
 
 function snapshot(now = Date.now()) {
