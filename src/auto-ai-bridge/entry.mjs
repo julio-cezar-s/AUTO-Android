@@ -145,13 +145,13 @@ async function handleAuthorize(request, env, issuer) {
   const handle = String(form.get("handle") || "");
   if (form.get("decision") !== "approve") {
     const denied = await oauth.denyConsent(request, handle);
-    return new Response(null, { status: 302, headers: denied.headers });
+    return new Response(null, { status: 303, headers: denied.headers });
   }
 
   const selectedScopes = form.getAll("scope").map(String).filter(scope => scope === MCP_SCOPE);
   if (!selectedScopes.includes(MCP_SCOPE)) {
     const denied = await oauth.denyConsent(request, handle);
-    return new Response(null, { status: 302, headers: denied.headers });
+    return new Response(null, { status: 303, headers: denied.headers });
   }
   const approved = await oauth.approveConsent(request, handle, { scope: selectedScopes });
   if (!approved.request.scope.includes(MCP_SCOPE)) {
@@ -170,7 +170,7 @@ async function handleAuthorize(request, env, issuer) {
     codeChallenge: pkce.challenge
   });
   upstream.headers.set("Location", location);
-  return new Response(null, { status: 302, headers: upstream.headers });
+  return new Response(null, { status: 303, headers: upstream.headers });
 }
 
 async function handleGithubCallback(request, env, issuer) {
