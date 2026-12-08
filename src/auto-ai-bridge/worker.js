@@ -1,7 +1,7 @@
 "use strict";
 
 const MCP_PROTOCOL_VERSION = "2025-11-25";
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 256 * 1024;
 const SERVER_INFO = Object.freeze({ name: "auto-ai-bridge", version: "0.1.0" });
 
 function jsonResponse(body, status = 200) {
