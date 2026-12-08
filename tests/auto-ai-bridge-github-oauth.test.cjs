@@ -106,6 +106,16 @@ test("página de consentimento escapa metadados não confiáveis e informa host 
   assert.match(html, /&lt;img/);
   assert.match(html, /attacker.example/);
   assert.match(html, /mcp:read/);
+  const formStart = html.indexOf('<form method="post" action="/authorize">');
+  const formEnd = html.indexOf("</form>", formStart);
+  const scopeInput = html.indexOf('name="scope" value="mcp:read"');
+  const handleInput = html.indexOf('name="handle" value="opaque-handle"');
+  const approveButton = html.indexOf('name="decision" value="approve"');
+  const denyButton = html.indexOf('name="decision" value="deny"');
+  assert.ok(formStart >= 0 && formEnd > formStart, "formulário de consentimento deve existir");
+  for (const controlIndex of [scopeInput, handleInput, approveButton, denyButton]) {
+    assert.ok(controlIndex > formStart && controlIndex < formEnd, "escopo, handle e decisões devem estar dentro do formulário");
+  }
   assert.match(html, /name="decision" value="deny"/);
   assert.match(html, /frame-ancestors 'none'/);
 });
