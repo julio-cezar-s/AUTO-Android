@@ -108,6 +108,7 @@ window.AUTO.deviceBridge = {
 
   snapshotFrom(data) {
     const validInt = (value, min, max) =>
+      value !== null && value !== undefined && value !== "" &&
       Number.isSafeInteger(Number(value)) && Number(value) >= min && Number(value) <= max
         ? Number(value) : null;
     const totalRamBytes = Number(data.totalRamBytes);
@@ -123,7 +124,8 @@ window.AUTO.deviceBridge = {
       deviceModel: String(data.deviceModel || "Android").slice(0, 80),
       androidVersion: String(data.androidVersion || "Desconhecido").slice(0, 80),
       batteryLevelPercent: validInt(data.batteryLevelPercent, 0, 100),
-      batteryTemperatureC: Number.isFinite(Number(data.batteryTemperatureC))
+      batteryTemperatureC: data.batteryTemperatureC !== null &&
+        data.batteryTemperatureC !== undefined && Number.isFinite(Number(data.batteryTemperatureC))
         ? Number(data.batteryTemperatureC) : null,
       batteryHealth: validInt(data.batteryHealth, 1, 7),
       batteryStatus: validInt(data.batteryStatus, 1, 5),
@@ -138,14 +140,18 @@ window.AUTO.deviceBridge = {
   },
 
   async sync(data) {
-    const plugin = window.AUTO.nativePlugins?.AutoBridge;
-    if (!plugin?.hasCredential || !plugin?.syncSnapshot || !data) return false;
-    const exists = await plugin.hasCredential();
-    if (!exists?.exists) return false;
-    const snapshot = this.snapshotFrom(data);
-    await plugin.syncSnapshot({ snapshot });
-    this.status("Diagnóstico sincronizado com segurança • " + new Date().toLocaleTimeString("pt-BR"));
-    return true;
+    const operation = (async () => {
+      const plugin = window.AUTO.nativePlugins?.AutoBridge;
+      if (!plugin?.hasCredential || !plugin?.syncSnapshot || !data) return false;
+      const exists = await plugin.hasCredential();
+      if (!exists?.exists) return false;
+      const snapshot = this.snapshotFrom(data);
+      await plugin.syncSnapshot({ snapshot });
+      this.status("Diagnóstico sincronizado com segurança • " + new Date().toLocaleTimeString("pt-BR"));
+      return true;
+    })();
+    this.lastSyncPromise = operation;
+    return operation;
   },
 
   async pair() {
@@ -175,7 +181,8 @@ window.AUTO.deviceBridge = {
       this.status("Aparelho pareado. Atualizando diagnóstico para a primeira sincronização...");
       const data = await window.AUTO.diagnostics?.refresh?.();
       if (!data) throw new Error("Pareamento concluído, mas não foi possível obter o diagnóstico inicial.");
-      await this.sync(data);
+      const synced = this.lastSyncPromise ? await this.lastSyncPromise : await this.sync(data);
+      if (!synced) throw new Error("O aparelho foi pareado, mas a sincronização inicial não foi confirmada.");
       if (codePanel) codePanel.hidden = true;
       this.status("AUTO vinculado e diagnóstico sincronizado com segurança.");
     } catch (error) {
