@@ -57,7 +57,7 @@ function setup(identity = { id: 278554431, login: "julio-cezar-s" }) {
 test("pareamento exige POST e token GitHub no cabeçalho", async () => {
   const { handler } = setup();
   assert.equal((await handler(makeRequest("/device/register", {}, null, "GET"))).status, 405);
-  assert.equal((await handler(makeRequest("/device/register", { deviceId: "A".repeat(32) })).status, 401);
+  assert.equal((await handler(makeRequest("/device/register", { deviceId: "A".repeat(32) }))).status, 401);
 });
 
 test("pareamento rejeita corpo inválido e propriedades adicionais", async () => {
