@@ -460,8 +460,8 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_NAME=$(node -e "const p=require('./package.json'); process.stdout.write(p.autoVersion || '')")
-          if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::autoVersion inválida em package.json: $VERSION_NAME"
+          if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::autoVersion inválida em package.json: $VERSION_NAME (formato esperado: X.Y.Z)"
             exit 1
           fi
           echo "AUTO_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
