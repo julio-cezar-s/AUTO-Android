@@ -891,6 +891,217 @@ var require_device_api = __commonJS({
   }
 });
 
+// src/auto-ai-bridge/pairing-api.js
+var require_pairing_api = __commonJS({
+  "src/auto-ai-bridge/pairing-api.js"(exports, module) {
+    "use strict";
+    var {
+      createPkcePair: createPkcePair2,
+      buildGithubAuthorizeUrl: buildGithubAuthorizeUrl2,
+      exchangeGithubCode: exchangeGithubCode2,
+      fetchGithubIdentity: fetchGithubIdentity2,
+      isAllowedGithubIdentity: isAllowedGithubIdentity2
+    } = require_github_oauth();
+    var { issueDeviceCredential } = require_device_store();
+    var ACCOUNT_COORDINATOR = "auto-authorized-account-v1";
+    var NO_STORE = Object.freeze({
+      "Cache-Control": "no-store",
+      "Pragma": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer"
+    });
+    function json(body, status = 200) {
+      return Response.json(body, { status, headers: NO_STORE });
+    }
+    __name(json, "json");
+    function base64Url(bytes) {
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+    __name(base64Url, "base64Url");
+    function randomId(prefix, bytes = 24) {
+      const value = new Uint8Array(bytes);
+      crypto.getRandomValues(value);
+      return prefix + base64Url(value);
+    }
+    __name(randomId, "randomId");
+    async function sha256Hex2(value) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+      return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+    __name(sha256Hex2, "sha256Hex");
+    async function readJson(request, maxBytes = 2048) {
+      if (!(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json")) {
+        throw new Error("invalid_request");
+      }
+      const bytes = await request.arrayBuffer();
+      if (bytes.byteLength < 2 || bytes.byteLength > maxBytes) throw new Error("invalid_request");
+      const value = JSON.parse(new TextDecoder().decode(bytes));
+      if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+        throw new Error("invalid_request");
+      }
+      return value;
+    }
+    __name(readJson, "readJson");
+    function htmlPage(title, message) {
+      const escape = /* @__PURE__ */ __name((value) => String(value).replace(/[&<>"]/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;"
+      })[c]), "escape");
+      return new Response(
+        `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escape(title)}</title></head><body><main><h1>${escape(title)}</h1><p>${escape(message)}</p><p>Voc\xEA pode voltar ao aplicativo AUTO.</p></main></body></html>`,
+        { status: 200, headers: { ...NO_STORE, "Content-Type": "text/html; charset=utf-8" } }
+      );
+    }
+    __name(htmlPage, "htmlPage");
+    function getCoordinator(env) {
+      if (!env.PAIRING_COORDINATOR || typeof env.PAIRING_COORDINATOR.getByName !== "function") {
+        throw new Error("pairing_unavailable");
+      }
+      return env.PAIRING_COORDINATOR.getByName(ACCOUNT_COORDINATOR);
+    }
+    __name(getCoordinator, "getCoordinator");
+    function createPairingApiHandler2({ env, issuer }) {
+      if (!env || !env.OAUTH_KV || !env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.ALLOWED_GITHUB_USER_ID || !issuer) {
+        throw new TypeError("Configura\xE7\xE3o de pareamento indispon\xEDvel.");
+      }
+      return /* @__PURE__ */ __name(async function handlePairingApi(request) {
+        const url = new URL(request.url);
+        if (url.pathname === "/device/register") {
+          if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+          let input;
+          try {
+            input = await readJson(request);
+          } catch {
+            return json({ error: "invalid_request" }, 400);
+          }
+          if (Object.keys(input).some((key) => !["deviceId", "challenge"].includes(key)) || typeof input.deviceId !== "string" || !/^[A-Za-z0-9_-]{32,64}$/.test(input.deviceId) || typeof input.challenge !== "string" || !/^[a-f0-9]{64}$/.test(input.challenge)) {
+            return json({ error: "invalid_request" }, 400);
+          }
+          try {
+            const pkce = await createPkcePair2();
+            const pairingId = randomId("pair_");
+            const state = randomId("state_", 32);
+            const now = Date.now();
+            const coordinator = getCoordinator(env);
+            const created = await coordinator.createPairingRequest({
+              pairingId,
+              state,
+              deviceId: input.deviceId,
+              challenge: input.challenge,
+              pkceVerifier: pkce.verifier,
+              now
+            });
+            const authorizationUrl = buildGithubAuthorizeUrl2({
+              clientId: env.GITHUB_CLIENT_ID,
+              redirectUri: `${issuer}/device/pair/callback`,
+              state,
+              codeChallenge: pkce.challenge
+            });
+            return json({ pairingId, authorizationUrl, expiresAt: created.expiresAt });
+          } catch {
+            return json({ error: "pairing_unavailable" }, 503);
+          }
+        }
+        if (url.pathname === "/device/pair/status") {
+          if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+          let input;
+          try {
+            input = await readJson(request);
+          } catch {
+            return json({ error: "invalid_request" }, 400);
+          }
+          if (Object.keys(input).some((key) => !["pairingId", "deviceSecret"].includes(key)) || typeof input.pairingId !== "string" || !/^pair_[A-Za-z0-9_-]{32,64}$/.test(input.pairingId) || typeof input.deviceSecret !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(input.deviceSecret)) {
+            return json({ error: "invalid_request" }, 400);
+          }
+          try {
+            const challenge = await sha256Hex2(input.deviceSecret);
+            const approved = await getCoordinator(env).consumeApprovedPairing({
+              pairingId: input.pairingId,
+              challenge,
+              now: Date.now()
+            });
+            if (!approved) return json({ status: "pending" }, 202);
+            const identity = {
+              id: Number(approved.githubUserId),
+              login: approved.githubLogin || ""
+            };
+            if (!isAllowedGithubIdentity2(identity, env.ALLOWED_GITHUB_USER_ID)) {
+              return json({ error: "authorization_failed" }, 403);
+            }
+            const issued = await issueDeviceCredential({
+              kv: env.OAUTH_KV,
+              identity,
+              allowedUserId: env.ALLOWED_GITHUB_USER_ID,
+              deviceId: approved.deviceId
+            });
+            return json({ status: "paired", credential: issued.credential, expiresAt: issued.expiresAt });
+          } catch {
+            return json({ error: "pairing_unavailable" }, 503);
+          }
+        }
+        if (url.pathname === "/device/pair/callback") {
+          if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
+          const params = url.searchParams;
+          const state = params.get("state") || "";
+          if (!/^state_[A-Za-z0-9_-]{40,80}$/.test(state)) {
+            return htmlPage("Pareamento inv\xE1lido", "N\xE3o foi poss\xEDvel validar esta solicita\xE7\xE3o. Inicie novamente pelo AUTO.");
+          }
+          let pending;
+          try {
+            pending = await getCoordinator(env).consumeOAuthState({ state, now: Date.now() });
+          } catch {
+            return htmlPage("Servi\xE7o indispon\xEDvel", "N\xE3o foi poss\xEDvel concluir o pareamento. Inicie novamente pelo AUTO.");
+          }
+          if (!pending) return htmlPage("Solicita\xE7\xE3o expirada", "Inicie um novo pareamento pelo aplicativo AUTO.");
+          if (params.has("error") || !params.get("code")) {
+            try {
+              await getCoordinator(env).denyPairing({ pairingId: pending.pairingId, now: Date.now() });
+            } catch {
+            }
+            return htmlPage("Pareamento cancelado", "A autoriza\xE7\xE3o n\xE3o foi conclu\xEDda. Voc\xEA pode iniciar novamente pelo AUTO.");
+          }
+          try {
+            const accessToken = await exchangeGithubCode2({
+              code: params.get("code"),
+              verifier: pending.pkceVerifier,
+              redirectUri: `${issuer}/device/pair/callback`,
+              clientId: env.GITHUB_CLIENT_ID,
+              clientSecret: env.GITHUB_CLIENT_SECRET
+            });
+            const identity = await fetchGithubIdentity2(accessToken);
+            if (!isAllowedGithubIdentity2(identity, env.ALLOWED_GITHUB_USER_ID)) {
+              await getCoordinator(env).denyPairing({ pairingId: pending.pairingId, now: Date.now() });
+              return htmlPage("Conta n\xE3o autorizada", "Use a conta GitHub autorizada para este AUTO.");
+            }
+            const approved = await getCoordinator(env).approvePairing({
+              pairingId: pending.pairingId,
+              githubUserId: String(identity.id),
+              githubLogin: identity.login,
+              allowedUserId: env.ALLOWED_GITHUB_USER_ID,
+              now: Date.now()
+            });
+            if (!approved) return htmlPage("Solicita\xE7\xE3o expirada", "Inicie um novo pareamento pelo aplicativo AUTO.");
+            return htmlPage("Autoriza\xE7\xE3o aprovada", "O aparelho AUTO pode concluir o pareamento. Volte ao aplicativo.");
+          } catch {
+            try {
+              await getCoordinator(env).denyPairing({ pairingId: pending.pairingId, now: Date.now() });
+            } catch {
+            }
+            return htmlPage("Falha na autoriza\xE7\xE3o", "N\xE3o foi poss\xEDvel validar a conta GitHub. Inicie novamente pelo AUTO.");
+          }
+        }
+        return json({ error: "not_found" }, 404);
+      }, "handlePairingApi");
+    }
+    __name(createPairingApiHandler2, "createPairingApiHandler");
+    module.exports = Object.freeze({ createPairingApiHandler: createPairingApiHandler2 });
+  }
+});
+
 // ../../../../../tmp/auto-ai-bridge-ci/node_modules/@cloudflare/workers-oauth-provider/dist/oauth-provider.js
 import { WorkerEntrypoint } from "cloudflare:workers";
 var OAUTH_SCOPE_TOKEN_PATTERN = /^[\x21\x23-\x5B\x5D-\x7E]+$/;
@@ -6251,6 +6462,7 @@ var import_worker = __toESM(require_worker(), 1);
 var import_github_oauth = __toESM(require_github_oauth(), 1);
 var import_device_store = __toESM(require_device_store(), 1);
 var import_device_api = __toESM(require_device_api(), 1);
+var import_pairing_api = __toESM(require_pairing_api(), 1);
 
 // src/auto-ai-bridge/pairing-coordinator.mjs
 import { DurableObject } from "cloudflare:workers";
@@ -6377,6 +6589,7 @@ var PairingCoordinator = class extends DurableObject {
 // src/auto-ai-bridge/entry.mjs
 var { createBridgeCore } = import_core.default;
 var { createDeviceApiHandler } = import_device_api.default;
+var { createPairingApiHandler } = import_pairing_api.default;
 var { createWorkerHandler } = import_worker.default;
 var {
   createPkcePair,
@@ -6626,7 +6839,11 @@ async function handleDefaultRequest(request, env) {
     return plainError("Servi\xE7o indispon\xEDvel ou host n\xE3o autorizado.", 503);
   }
   if (!isConfigured(env)) return plainError("Bridge ainda n\xE3o configurado.", 503);
-  if (url.pathname === "/device/register" || url.pathname === "/device/snapshot" || url.pathname === "/device/revoke") {
+  if (url.pathname === "/device/register" || url.pathname === "/device/pair/status" || url.pathname === "/device/pair/callback") {
+    const pairingApi = createPairingApiHandler({ env, issuer });
+    return pairingApi(request);
+  }
+  if (url.pathname === "/device/snapshot" || url.pathname === "/device/revoke") {
     const deviceApi = createDeviceApiHandler({
       kv: env.OAUTH_KV,
       allowedUserId: env.ALLOWED_GITHUB_USER_ID
