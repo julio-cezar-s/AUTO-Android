@@ -1,30 +1,38 @@
 <section class="section" id="securityCredentials">
   <h2>Segurança e credenciais</h2>
-  <div class="panel">
-    <h3>🔐 Central de proteção do AUTO</h3>
-    <p>Gerencie aqui os acessos protegidos usados pelo aplicativo. As credenciais permanecem separadas por serviço e são armazenadas pelos mecanismos seguros do Android.</p>
-    <p class="github-monitor-note">A biometria, o reconhecimento facial ou a senha/PIN do aparelho continuam sendo solicitados nas operações sensíveis. Esta central não libera todos os serviços de uma só vez.</p>
-  </div>
 
-  <div class="panel security-credential-group">
-    <h3>🐙 GitHub • Monitoramento</h3>
-    <p class="github-monitor-note">Token opcional usado para ampliar as consultas do monitoramento GitHub.</p>
-    <div id="securityGithubMonitor"></div>
-  </div>
+  <div class="panel security-hub">
+    <div class="security-hub-heading">
+      <h3>🔐 Central de proteção do AUTO</h3>
+      <p>Gerencie em um só lugar os acessos protegidos do aplicativo. Cada serviço mantém sua própria credencial e continua exigindo a proteção do Android nas operações sensíveis.</p>
+    </div>
 
-  <div class="panel security-credential-group">
-    <h3>🐙 GitHub • Edição e envio de arquivos</h3>
-    <p class="github-monitor-note">Credencial separada, protegida pelo Android, usada nas operações de edição e envio.</p>
-    <div id="securityGithubProtected"></div>
-  </div>
+    <div class="security-service-list">
+      <details class="github-collapsible security-service">
+        <summary>🐙 GitHub • Monitoramento</summary>
+        <p class="github-monitor-note">Token opcional usado para ampliar as consultas do monitoramento GitHub.</p>
+        <div id="securityGithubMonitor"></div>
+      </details>
 
-  <div class="panel security-credential-group">
-    <h3>🟢 Supabase</h3>
-    <div id="securitySupabase"></div>
-  </div>
+      <details class="github-collapsible security-service">
+        <summary>🐙 GitHub • Edição e envio de arquivos</summary>
+        <p class="github-monitor-note">Credencial separada, protegida pelo Android, usada nas operações de edição e envio.</p>
+        <div id="securityGithubProtected"></div>
+      </details>
 
-  <div class="panel security-credential-group">
-    <h3>☁️ Cloudflare</h3>
-    <div id="securityCloudflare"></div>
+      <details class="github-collapsible security-service">
+        <summary>🟢 Supabase</summary>
+        <p class="github-monitor-note">Acesso protegido à conta e aos projetos Supabase.</p>
+        <div id="securitySupabase"></div>
+      </details>
+
+      <details class="github-collapsible security-service">
+        <summary>☁️ Cloudflare</summary>
+        <p class="github-monitor-note">Acesso protegido para consultar os recursos da conta Cloudflare.</p>
+        <div id="securityCloudflare"></div>
+      </details>
+    </div>
+
+    <p class="github-monitor-note security-hub-note">A biometria, o reconhecimento facial ou a senha/PIN do aparelho continuam sendo solicitados quando necessário. Abrir esta central não libera todos os serviços de uma só vez.</p>
   </div>
 </section>
