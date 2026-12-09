@@ -136,6 +136,8 @@ test("página intermediária conduz ao GitHub com link manual e destino restrito
   assert.match(html, /id="continue-github"/);
   assert.match(html, /window\.location\.replace/);
   assert.match(html, /referrer" content="no-referrer"/);
+  assert.match(html, /Toque uma única vez/);
+  assert.doesNotMatch(html, /<script/);
   assert.throws(() => renderGithubRedirectPage("https://attacker.example/login"), /não autorizado/i);
   assert.throws(() => renderGithubRedirectPage("javascript:alert(1)"));
 });
