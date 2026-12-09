@@ -41,6 +41,10 @@ jobs:
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc --outdir /tmp/auto-ai-bridge-worker
       - name: Executar testes de segurança
         run: npm run test:bridge
+      - name: Instalar runtime de testes Cloudflare (somente CI)
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund vitest@^4.1.0 @cloudflare/vitest-plugin@^1.4.0
+      - name: Testar Worker no runtime Cloudflare
+        run: npx vitest run --config vitest.config.mjs
 
       - name: Preparar bundle para publicação segura
         if: github.event_name == 'push'
