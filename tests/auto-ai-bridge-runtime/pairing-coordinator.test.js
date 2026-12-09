@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { runDurableObjectAlarm } from "cloudflare:test";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 const namespace = env.PAIRING_COORDINATOR;
@@ -216,7 +216,11 @@ describe("AUTO pairing Durable Object", () => {
     };
 
     await stub.createPairingRequest(input);
-    await expect(runDurableObjectAlarm(stub)).resolves.toBe(true);
+    await runDurableObjectAlarm(stub);
+    const remaining = await runInDurableObject(stub, async (_instance, state) =>
+      state.storage.sql.exec("SELECT COUNT(*) AS count FROM pairing_requests").one().count
+    );
+    expect(remaining).toBe(0);
     await expect(stub.consumeOAuthState({
       state: input.state,
       now: Date.now()
