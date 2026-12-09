@@ -1,0 +1,165 @@
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+
+const namespace = env.PAIRING_COORDINATOR;
+
+function coordinator(name) {
+  return namespace.get(namespace.idFromName(name));
+}
+
+describe("AUTO pairing Durable Object", () => {
+  it("stores OAuth state once and consumes it only once", async () => {
+    const stub = coordinator("oauth-state-once");
+    const input = {
+      state: "state_" + "a".repeat(40),
+      pairingId: "pair_" + "b".repeat(32),
+      deviceId: "c".repeat(32),
+      challenge: "d".repeat(64),
+      pkceVerifier: "e".repeat(43),
+      now: 1_800_000_000_000
+    };
+
+    await stub.createPairingRequest(input);
+
+    const first = await stub.consumeOAuthState({
+      state: input.state,
+      now: input.now + 1
+    });
+    const second = await stub.consumeOAuthState({
+      state: input.state,
+      now: input.now + 2
+    });
+
+    expect(first).toMatchObject({
+      pairingId: input.pairingId,
+      deviceId: input.deviceId,
+      challenge: input.challenge,
+      pkceVerifier: input.pkceVerifier
+    });
+    expect(second).toBeNull();
+  });
+
+  it("rejects an OAuth state after its five-minute expiry", async () => {
+    const stub = coordinator("oauth-state-expired");
+    const now = 1_800_000_000_000;
+    const input = {
+      state: "state_" + "f".repeat(40),
+      pairingId: "pair_" + "g".repeat(32),
+      deviceId: "h".repeat(32),
+      challenge: "i".repeat(64),
+      pkceVerifier: "j".repeat(43),
+      now
+    };
+
+    await stub.createPairingRequest(input);
+
+    await expect(stub.consumeOAuthState({
+      state: input.state,
+      now: now + 5 * 60 * 1000 + 1
+    })).resolves.toBeNull();
+  });
+
+  it("only approves the configured GitHub identity", async () => {
+    const stub = coordinator("github-identity-check");
+    const now = 1_800_000_000_000;
+    const input = {
+      state: "state_" + "k".repeat(40),
+      pairingId: "pair_" + "l".repeat(32),
+      deviceId: "m".repeat(32),
+      challenge: "n".repeat(64),
+      pkceVerifier: "o".repeat(43),
+      now
+    };
+
+    await stub.createPairingRequest(input);
+    await expect(stub.approvePairing({
+      pairingId: input.pairingId,
+      githubUserId: "999999",
+      githubLogin: "other-user",
+      allowedUserId: "278554431",
+      now: now + 1
+    })).resolves.toBe(false);
+
+    await expect(stub.approvePairing({
+      pairingId: input.pairingId,
+      githubUserId: "278554431",
+      githubLogin: "julio-cezar-s",
+      allowedUserId: "278554431",
+      now: now + 2
+    })).resolves.toBe(true);
+  });
+
+  it("does not reveal or consume a pairing when the device challenge is wrong", async () => {
+    const stub = coordinator("wrong-device-challenge");
+    const now = 1_800_000_000_000;
+    const input = {
+      state: "state_" + "p".repeat(40),
+      pairingId: "pair_" + "q".repeat(32),
+      deviceId: "r".repeat(32),
+      challenge: "s".repeat(64),
+      pkceVerifier: "t".repeat(43),
+      now
+    };
+
+    await stub.createPairingRequest(input);
+    await stub.approvePairing({
+      pairingId: input.pairingId,
+      githubUserId: "278554431",
+      githubLogin: "julio-cezar-s",
+      allowedUserId: "278554431",
+      now: now + 1
+    });
+
+    await expect(stub.consumeApprovedPairing({
+      pairingId: input.pairingId,
+      challenge: "0".repeat(64),
+      now: now + 2
+    })).resolves.toBeNull();
+
+    await expect(stub.consumeApprovedPairing({
+      pairingId: input.pairingId,
+      challenge: input.challenge,
+      now: now + 3
+    })).resolves.toMatchObject({ deviceId: input.deviceId });
+  });
+
+  it("allows only one concurrent confirmation to consume an approved pairing", async () => {
+    const stub = coordinator("concurrent-pairing-consumption");
+    const now = 1_800_000_000_000;
+    const input = {
+      state: "state_" + "u".repeat(40),
+      pairingId: "pair_" + "v".repeat(32),
+      deviceId: "w".repeat(32),
+      challenge: "x".repeat(64),
+      pkceVerifier: "y".repeat(43),
+      now
+    };
+
+    await stub.createPairingRequest(input);
+    await stub.approvePairing({
+      pairingId: input.pairingId,
+      githubUserId: "278554431",
+      githubLogin: "julio-cezar-s",
+      allowedUserId: "278554431",
+      now: now + 1
+    });
+
+    const results = await Promise.all([
+      stub.consumeApprovedPairing({
+        pairingId: input.pairingId,
+        challenge: input.challenge,
+        now: now + 2
+      }),
+      stub.consumeApprovedPairing({
+        pairingId: input.pairingId,
+        challenge: input.challenge,
+        now: now + 2
+      })
+    ]);
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(results.filter(Boolean)[0]).toMatchObject({
+      deviceId: input.deviceId
+    });
+  });
+});
