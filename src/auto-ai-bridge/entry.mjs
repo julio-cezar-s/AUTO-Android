@@ -9,10 +9,12 @@ import workerModule from "./worker.js";
 import githubOAuthModule from "./github-oauth.js";
 import deviceStoreModule from "./device-store.js";
 import deviceApiModule from "./device-api.js";
+import pairingApiModule from "./pairing-api.js";
 import { PairingCoordinator } from "./pairing-coordinator.mjs";
 
 const { createBridgeCore } = coreModule;
 const { createDeviceApiHandler } = deviceApiModule;
+const { createPairingApiHandler } = pairingApiModule;
 const { createWorkerHandler } = workerModule;
 const {
   createPkcePair,
@@ -284,7 +286,12 @@ async function handleDefaultRequest(request, env) {
   }
   if (!isConfigured(env)) return plainError("Bridge ainda não configurado.", 503);
 
-  if (url.pathname === "/device/register" || url.pathname === "/device/snapshot" || url.pathname === "/device/revoke") {
+  if (url.pathname === "/device/register" || url.pathname === "/device/pair/status" ||
+      url.pathname === "/device/pair/callback") {
+    const pairingApi = createPairingApiHandler({ env, issuer });
+    return pairingApi(request);
+  }
+  if (url.pathname === "/device/snapshot" || url.pathname === "/device/revoke") {
     const deviceApi = createDeviceApiHandler({
       kv: env.OAUTH_KV,
       allowedUserId: env.ALLOWED_GITHUB_USER_ID
