@@ -309,7 +309,7 @@ var require_worker = __commonJS({
                   protocolVersion: MCP_PROTOCOL_VERSION,
                   capabilities: { tools: { listChanged: false } },
                   serverInfo: SERVER_INFO2,
-                  instructions: "AUTO AI Bridge em fase de testes. Nenhuma ferramenta de acesso a dados est\xE1 habilitada."
+                  instructions: "AUTO AI Bridge em fase de testes. Ap\xF3s autoriza\xE7\xE3o, disponibiliza somente a consulta de m\xE9tricas t\xE9cnicas do aparelho AUTO vinculado; n\xE3o permite altera\xE7\xF5es nem acessa arquivos, localiza\xE7\xE3o ou credenciais."
                 }
               });
             }
