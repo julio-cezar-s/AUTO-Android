@@ -366,3 +366,15 @@ footer {
   min-width: 0;
   font-size: 0.9rem;
 }
+
+
+/* Central de segurança e credenciais */
+#securityCredentials .security-credential-group { margin-top: 14px; }
+#securityCredentials .github-collapsible { margin-top: 12px; border: 1px solid var(--border); border-radius: 9px; background: #050d18; padding: 0 12px 12px; }
+#securityCredentials .github-collapsible summary { min-height: 48px; display: flex; align-items: center; color: #e6eff8; font-size: 12px; font-weight: 700; cursor: pointer; }
+#securityCredentials .github-collapsible[open] summary { border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+#securityCredentials .github-monitor-label { display: block; margin-top: 10px; color: var(--muted); font-size: 12px; }
+#securityCredentials .github-monitor-input { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 11px; border: 1px solid var(--border); border-radius: 8px; background: #071426; color: var(--white); font-size: 13px; }
+#securityCredentials .github-token-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#securityCredentials .github-token-actions button { flex: 1 1 140px; min-width: 0; margin-top: 0; }
+#securityCredentials .github-collapsible .result { overflow-wrap: anywhere; }
