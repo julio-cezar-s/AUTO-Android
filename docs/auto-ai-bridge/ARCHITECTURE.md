@@ -85,4 +85,5 @@ A exposição de dados de projetos e serviços externos dependerá de uma revis�
 
 - Branch criada a partir de `main`.
 - Documento de arquitetura inicial.
-- Nenhum Worker publicado, nenhuma configuração de faturamento alterada e nenhuma credencial transferida.
+- Nenhum deploy desta versão da bridge foi executado; o endpoint remoto pode conter uma versão anterior e não deve ser considerado atualizado.
+- Nenhuma configuração de faturamento foi alterada e nenhuma credencial foi transferida.
