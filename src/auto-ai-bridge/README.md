@@ -1,27 +1,18 @@
 # AUTO AI Bridge — servidor MCP
 
-Esta pasta contém a base do servidor remoto do AUTO AI Bridge. O servidor ainda não está publicado.
+Esta pasta contém o Worker remoto e a integração de pareamento do AUTO AI Bridge. O desenvolvimento permanece exclusivamente na branch `auto-ai-bridge`; não fazer deploy nem migração remota sem autorização explícita.
 
 ## Estado atual
 
-- Transporte HTTP MCP sem estado, com JSON-RPC.
-- Inicialização, ping e listagem de ferramentas.
-- Endpoint de saúde em `GET /health`.
-- Limite de 64 KiB para o corpo de cada requisição, com leitura em fluxo.
-- Verificação de Origin para reduzir risco de DNS rebinding.
-- Sem CORS aberto, sem armazenamento persistente e sem bindings de serviços Cloudflare.
-- Chamadas de ferramentas respondem com bloqueio até a autenticação OAuth estar pronta.
-- Nenhuma ferramenta de dados está registrada.
-
-## Desenvolvimento local
-
-O Worker usa o arquivo `wrangler.jsonc`. Para executar localmente, instale Wrangler em ambiente de desenvolvimento e rode:
-
-```sh
-npx wrangler dev --config wrangler.jsonc
-```
-
-A verificação de saúde local fica em `http://localhost:8787/health`; o endpoint MCP é `http://localhost:8787/mcp`.
+- Transporte MCP HTTP com JSON-RPC e escopo `mcp:read`.
+- Login MCP por GitHub separado do consentimento do cliente MCP, com PKCE.
+- Identidade GitHub restrita pelo ID imutável configurado em `ALLOWED_GITHUB_USER_ID`.
+- Ferramenta `auto_get_device_status` somente leitura, limitada a métricas técnicas permitidas.
+- Pareamento Android em implementação: `POST /device/register`, confirmação em `POST /device/pair/status` e callback OAuth compartilhado `/callback`.
+- Durable Object SQLite coordena estados de pareamento, consumo único, limite de 60 tentativas e limpeza por alarm.
+- Credencial permanente do aparelho é aleatória; somente seu hash é armazenado no KV.
+- O endpoint antigo que aceitava token pessoal do GitHub permanece desativado.
+- O cliente Android ainda precisa ser atualizado para o novo fluxo nativo; o fluxo atual do APK não é compatível com essas novas rotas.
 
 ## Testes
 
@@ -31,14 +22,12 @@ Na raiz do repositório:
 npm run test:bridge
 ```
 
-## Autenticação planejada
-
-A primeira versão usará **GitHub como único provedor de login**. O GitHub identifica a conta; o OAuth do AUTO AI Bridge concede separadamente acesso ao cliente MCP, somente leitura. Não serão solicitadas permissões a repositórios.
-
-Cloudflare Access não será exigido junto com o GitHub no endpoint MCP. Poderá ser avaliado futuramente para rotas administrativas, se continuar gratuito e não impedir clientes MCP remotos.
+A workflow `Testes AUTO AI Bridge` também valida o bundle com `wrangler deploy --dry-run` e executa testes no runtime Cloudflare. A etapa de dry-run não publica o Worker.
 
 ## Segurança e publicação
 
-Não há segredos ou credenciais neste diretório. Não publique este Worker antes de concluir OAuth 2.1, autorização por escopo e testes de segurança. Não use `wrangler deploy` nesta fase.
-
-O projeto não cria KV, D1, R2, Durable Objects, domínio personalizado, plano pago ou integração com OpenAI API. O nome e a configuração do Worker são apenas preparação local; nada foi provisionado na conta Cloudflare.
+- Não enviar tokens GitHub pessoais do aparelho ao Worker.
+- Não colocar segredos no código, configuração versionada, testes ou logs.
+- Não habilitar faturamento, plano pago ou serviços pagos.
+- Não executar `wrangler deploy`, migrações remotas ou alterar a branch `main` sem autorização explícita.
+- Não considerar o pareamento pronto até o cliente Android, os testes de integração OAuth e a revisão de segurança estarem concluídos.
