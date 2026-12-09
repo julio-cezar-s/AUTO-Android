@@ -42,9 +42,34 @@ async function readJson(request, maxBytes = 2048) {
   if (!(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json")) {
     throw new Error("invalid_request");
   }
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength < 2 || bytes.byteLength > maxBytes) throw new Error("invalid_request");
-  const value = JSON.parse(new TextDecoder().decode(bytes));
+  const contentLength = request.headers.get("Content-Length");
+  if (contentLength !== null &&
+      (!/^\\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
+    throw new Error("invalid_request");
+  }
+  if (!request.body) throw new Error("invalid_request");
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("invalid_request");
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+  if (total < 2) throw new Error("invalid_request");
+  const value = JSON.parse(text);
   if (!value || typeof value !== "object" || Array.isArray(value) ||
       (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
     throw new Error("invalid_request");
