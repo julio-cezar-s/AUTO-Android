@@ -104,7 +104,7 @@ function createPairingApiHandler({ env, issuer }) {
         });
         const authorizationUrl = buildGithubAuthorizeUrl({
           clientId: env.GITHUB_CLIENT_ID,
-          redirectUri: `${issuer}/device/pair/callback`,
+          redirectUri: `${issuer}/callback`,
           state,
           codeChallenge: pkce.challenge
         });
@@ -152,7 +152,7 @@ function createPairingApiHandler({ env, issuer }) {
       }
     }
 
-    if (url.pathname === "/device/pair/callback") {
+    if (url.pathname === "/callback") {
       if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
       const params = url.searchParams;
       const state = params.get("state") || "";
@@ -178,7 +178,7 @@ function createPairingApiHandler({ env, issuer }) {
         const accessToken = await exchangeGithubCode({
           code: params.get("code"),
           verifier: pending.pkceVerifier,
-          redirectUri: `${issuer}/device/pair/callback`,
+          redirectUri: `${issuer}/callback`,
           clientId: env.GITHUB_CLIENT_ID,
           clientSecret: env.GITHUB_CLIENT_SECRET
         });
