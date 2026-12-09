@@ -284,8 +284,7 @@ async function handleDefaultRequest(request, env) {
   if (url.pathname === "/device/register" || url.pathname === "/device/snapshot" || url.pathname === "/device/revoke") {
     const deviceApi = createDeviceApiHandler({
       kv: env.OAUTH_KV,
-      allowedUserId: env.ALLOWED_GITHUB_USER_ID,
-      fetchIdentity: fetchGithubIdentity
+      allowedUserId: env.ALLOWED_GITHUB_USER_ID
     });
     return deviceApi(request);
   }
