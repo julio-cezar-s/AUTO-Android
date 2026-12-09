@@ -134,11 +134,8 @@ function renderGithubRedirectPage(authorizeUrl) {
       destination.username || destination.password || destination.hash) {
     throw new TypeError("Destino OAuth GitHub não autorizado.");
   }
-  const nonceBytes = new Uint8Array(18);
-  globalThis.crypto.getRandomValues(nonceBytes);
-  const nonce = base64Url(nonceBytes);
   const safeUrl = escapeHtml(destination.toString());
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Continuar para GitHub</title></head><body><main><h1>Autorização do AUTO</h1><p>Sua aprovação foi recebida. Continue para o GitHub para concluir a identificação da conta.</p><p><a id="continue-github" href="${safeUrl}">Continuar para GitHub</a></p><p>Se a página não avançar automaticamente, toque no link acima.</p></main><script nonce="${nonce}">(() => { const link = document.getElementById("continue-github"); if (link) window.location.replace(link.href); })();</script></body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Continuar para GitHub</title></head><body><main><h1>Autorização do AUTO</h1><p>Sua aprovação foi recebida. Toque uma única vez no botão abaixo para abrir o GitHub e concluir a identificação da conta.</p><p><a id="continue-github" href="${safeUrl}">Continuar para GitHub</a></p></main></body></html>`;
 }
 
 function renderConsentPage(details, handle) {
