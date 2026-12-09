@@ -456,14 +456,14 @@ jobs:
           print("Permissões de localização verificadas:", ", ".join(permissions))
           PY
 
-      - name: Ler versão definida do AUTO
+      - name: Calcular versão automática
+        env:
+          AUTO_BASE_RUN_NUMBER: "538"
         run: |
           set -euo pipefail
-          VERSION_NAME=$(node -e "const p=require('./package.json'); process.stdout.write(p.autoVersion || '')")
-          if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::autoVersion inválida em package.json: $VERSION_NAME (formato esperado: X.Y.Z)"
-            exit 1
-          fi
+          PATCH=$((GITHUB_RUN_NUMBER - AUTO_BASE_RUN_NUMBER))
+          if [ "$PATCH" -lt 0 ]; then PATCH=0; fi
+          VERSION_NAME="1.4.$PATCH"
           echo "AUTO_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "Versão desta compilação: $VERSION_NAME"
 
