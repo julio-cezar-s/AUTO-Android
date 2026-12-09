@@ -6488,6 +6488,7 @@ var PairingCoordinator = class extends DurableObject {
           status TEXT NOT NULL CHECK (status IN ('pending', 'oauth_consumed', 'approved', 'consumed', 'denied')),
           github_user_id TEXT,
           github_login TEXT,
+          attempts INTEGER NOT NULL DEFAULT 0,
           created_at INTEGER NOT NULL,
           expires_at INTEGER NOT NULL
         )
@@ -6515,6 +6516,8 @@ var PairingCoordinator = class extends DurableObject {
       input.now,
       expiresAt
     );
+    const nextExpiry = this.ctx.storage.sql.exec("SELECT MIN(expires_at) AS expires_at FROM pairing_requests").toArray()[0]?.expires_at;
+    if (Number.isSafeInteger(nextExpiry)) await this.ctx.storage.setAlarm(nextExpiry);
     return { created: true, expiresAt };
   }
   async consumeOAuthState(input) {
@@ -6568,21 +6571,29 @@ var PairingCoordinator = class extends DurableObject {
     if (!input || !validString(input.pairingId, /^pair_[A-Za-z0-9_-]{32,64}$/) || !validString(input.challenge, /^[a-f0-9]{64}$/) || !Number.isSafeInteger(input.now)) return null;
     const rows = this.ctx.storage.sql.exec(
       `UPDATE pairing_requests
-       SET status = 'consumed'
-       WHERE pairing_id = ? AND challenge_hash = ?
-         AND status = 'approved' AND expires_at > ?
-       RETURNING device_id, github_user_id, github_login`,
-      input.pairingId,
+       SET attempts = attempts + 1,
+           status = CASE WHEN challenge_hash = ? AND status = 'approved' THEN 'consumed' ELSE status END
+       WHERE pairing_id = ?
+         AND status IN ('pending', 'oauth_consumed', 'approved')
+         AND expires_at > ? AND attempts < 60
+       RETURNING status, challenge_hash, device_id, github_user_id, github_login`,
       input.challenge,
+      input.pairingId,
       input.now
     ).toArray();
     const row = rows[0];
-    if (!row) return null;
+    if (!row || row.status !== "consumed" || row.challenge_hash !== input.challenge) return null;
     return {
       deviceId: row.device_id,
       githubUserId: row.github_user_id,
       githubLogin: row.github_login
     };
+  }
+  async alarm() {
+    this.ctx.storage.sql.exec("DELETE FROM pairing_requests WHERE expires_at <= ?", Date.now());
+    const next = this.ctx.storage.sql.exec("SELECT MIN(expires_at) AS expires_at FROM pairing_requests").toArray()[0]?.expires_at;
+    if (Number.isSafeInteger(next)) await this.ctx.storage.setAlarm(next);
+    else await this.ctx.storage.deleteAlarm();
   }
 };
 
