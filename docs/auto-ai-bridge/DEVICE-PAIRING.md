@@ -46,7 +46,8 @@ A implementação deve permanecer na branch `auto-ai-bridge`. Não publicar Work
 - Estado OAuth: 5 minutos e uso único.
 - Segredo do aparelho: 32 bytes aleatórios, codificados em base64url quando transportado.
 - Desafio armazenado: SHA-256 em hexadecimal.
-- Limitar tentativas inválidas e responder com erros genéricos, sem revelar se um dispositivo ou conta existe.
+- Limitar cada pedido a 60 consultas de confirmação; desafio incorreto e estado ainda pendente retornam a mesma resposta genérica.
+- Usar alarm do Durable Object para remover registros expirados e reagendar a próxima expiração.
 
 ## Plano gratuito e custo
 
