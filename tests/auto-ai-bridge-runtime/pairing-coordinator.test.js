@@ -72,6 +72,7 @@ describe("AUTO pairing Durable Object", () => {
     };
 
     await stub.createPairingRequest(input);
+    await stub.consumeOAuthState({ state: input.state, now: now + 1 });
     await expect(stub.approvePairing({
       pairingId: input.pairingId,
       githubUserId: "999999",
@@ -102,6 +103,7 @@ describe("AUTO pairing Durable Object", () => {
     };
 
     await stub.createPairingRequest(input);
+    await stub.consumeOAuthState({ state: input.state, now: now + 1 });
     await stub.approvePairing({
       pairingId: input.pairingId,
       githubUserId: "278554431",
@@ -136,6 +138,7 @@ describe("AUTO pairing Durable Object", () => {
     };
 
     await stub.createPairingRequest(input);
+    await stub.consumeOAuthState({ state: input.state, now: now + 1 });
     await stub.approvePairing({
       pairingId: input.pairingId,
       githubUserId: "278554431",
