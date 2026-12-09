@@ -6,8 +6,12 @@ window.AUTO.sections = {
   moveCredentialControls() {
     const move = (node, targetId, label) => {
       const target = document.getElementById(targetId);
-      if (!node || !target) throw new Error("Não foi possível organizar as credenciais: " + label);
+      if (!node || !target) {
+        window.AUTO.log?.("Não foi possível mover o controle de credencial: " + label, "warning");
+        return false;
+      }
       target.appendChild(node);
+      return true;
     };
 
     move(document.getElementById("githubToken")?.closest("details"), "securityGithubMonitor", "GitHub monitoramento");
