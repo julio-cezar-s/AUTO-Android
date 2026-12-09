@@ -165,6 +165,23 @@ test("GitHub callback validates the account and approves the matching pairing re
   }
 });
 
+test("pairing endpoints reject oversized bodies before parsing JSON", async () => {
+  const { handler, calls } = setup();
+  const oversizedBody = JSON.stringify({
+    deviceId: "d".repeat(32),
+    challenge: "a".repeat(64),
+    padding: "x".repeat(2048)
+  });
+  const response = await handler(new Request("https://bridge.example.test/device/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: oversizedBody
+  }));
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "invalid_request" });
+  assert.equal(calls.length, 0);
+});
+
 test("pairing endpoints reject methods other than POST", async () => {
   const { handler } = setup();
   const response = await handler(request("/device/register", undefined, "GET"));
