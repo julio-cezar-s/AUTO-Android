@@ -230,6 +230,11 @@ async function handleGithubCallback(request, env, issuer) {
   try {
     resumed = await oauth.finishUpstream(request);
   } catch (error) {
+    const callbackState = new URL(request.url).searchParams.get("state") || "";
+    if (error instanceof AuthorizationError && /^state_[A-Za-z0-9_-]{40,80}$/.test(callbackState)) {
+      const pairingApi = createPairingApiHandler({ env, issuer });
+      return pairingApi(request);
+    }
     if (error instanceof AuthorizationError) return plainError("Retorno OAuth inválido ou expirado. Inicie a conexão novamente.", 400);
     throw error;
   }
@@ -286,8 +291,7 @@ async function handleDefaultRequest(request, env) {
   }
   if (!isConfigured(env)) return plainError("Bridge ainda não configurado.", 503);
 
-  if (url.pathname === "/device/register" || url.pathname === "/device/pair/status" ||
-      url.pathname === "/device/pair/callback") {
+  if (url.pathname === "/device/register" || url.pathname === "/device/pair/status") {
     const pairingApi = createPairingApiHandler({ env, issuer });
     return pairingApi(request);
   }
