@@ -64,7 +64,7 @@ test("device registration creates a short-lived GitHub OAuth request without rec
   assert.match(body.authorizationUrl, /^https:\/\/github\.com\/login\/oauth\/authorize\?/);
   const authorize = new URL(body.authorizationUrl);
   assert.equal(authorize.searchParams.get("scope"), "read:user");
-  assert.equal(authorize.searchParams.get("redirect_uri"), "https://bridge.example.test/device/pair/callback");
+  assert.equal(authorize.searchParams.get("redirect_uri"), "https://bridge.example.test/callback");
   assert.equal(calls[0].method, "create");
   assert.equal(calls[0].input.challenge, "a".repeat(64));
   assert.equal(Object.hasOwn(calls[0].input, "deviceSecret"), false);
