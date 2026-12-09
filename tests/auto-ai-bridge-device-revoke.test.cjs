@@ -44,11 +44,10 @@ test("revogar credencial remove o hash e o snapshot daquele aparelho", async () 
   assert.equal(await revokeDeviceCredential({ kv, credential: issued.credential }), false);
 });
 
-test("rota de revogação exige credencial e invalida o pareamento no servidor", async () => {
+test("rota de revogação não cria nem aceita pareamento sem autorização própria", async () => {
   const kv = new MemoryKV();
   const handler = createDeviceApiHandler({
-    kv, allowedUserId: "278554431",
-    fetchIdentity: async () => ({ id: 278554431, login: "julio-cezar-s" })
+    kv, allowedUserId: "278554431"
   });
   const pair = await handler(new Request("https://bridge.example/device/register", {
     method: "POST",
@@ -58,12 +57,12 @@ test("rota de revogação exige credencial e invalida o pareamento no servidor",
     },
     body: JSON.stringify({ deviceId: "S".repeat(32) })
   }));
-  const { credential } = await pair.json();
+  assert.equal(pair.status, 503);
   const denied = await handler(new Request("https://bridge.example/device/revoke", { method: "POST" }));
   assert.equal(denied.status, 401);
   const revoked = await handler(new Request("https://bridge.example/device/revoke", {
-    method: "POST", headers: { Authorization: "Bearer " + credential }
+    method: "POST", headers: { Authorization: "Bearer " + "x".repeat(43) }
   }));
-  assert.deepEqual(await revoked.json(), { revoked: true });
-  assert.equal(await authenticateDeviceCredential({ kv, credential }), null);
+  assert.deepEqual(await revoked.json(), { revoked: false });
+  assert.equal(kv.values.size, 0);
 });
