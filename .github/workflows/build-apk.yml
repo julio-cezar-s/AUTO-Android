@@ -456,16 +456,32 @@ jobs:
           print("Permissões de localização verificadas:", ", ".join(permissions))
           PY
 
-      - name: Calcular versão automática
-        env:
-          AUTO_BASE_RUN_NUMBER: "398"
+      - name: Ler versão definida do AUTO
         run: |
           set -euo pipefail
-          PATCH=$((GITHUB_RUN_NUMBER - AUTO_BASE_RUN_NUMBER))
-          if [ "$PATCH" -lt 0 ]; then PATCH=0; fi
-          VERSION_NAME="1.3.$PATCH"
+          VERSION_NAME=$(node -e "const p=require('./package.json'); process.stdout.write(p.autoVersion || '')")
+          if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::autoVersion inválida em package.json: $VERSION_NAME"
+            exit 1
+          fi
           echo "AUTO_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "Versão desta compilação: $VERSION_NAME"
+
+      - name: Aplicar versão ao projeto Android
+        env:
+          AUTO_VERSION_CODE: ${{ github.run_number }}
+          AUTO_VERSION_NAME: ${{ env.AUTO_VERSION_NAME }}
+        run: |
+          set -euo pipefail
+          cat > android/app/version.gradle <<'EOF'
+          android {
+              defaultConfig {
+                  versionCode Integer.parseInt(System.getenv("AUTO_VERSION_CODE"))
+                  versionName System.getenv("AUTO_VERSION_NAME")
+              }
+          }
+          EOF
+          printf "\\napply from: 'version.gradle'\\n" >> android/app/build.gradle
 
       - name: Configurar assinatura permanente e versão
         if: github.ref == 'refs/heads/main'
@@ -513,10 +529,6 @@ jobs:
 
           cat > android/app/signing.gradle <<'EOF'
           android {
-              defaultConfig {
-                  versionCode Integer.parseInt(System.getenv("AUTO_VERSION_CODE"))
-                  versionName System.getenv("AUTO_VERSION_NAME")
-              }
               signingConfigs {
                   release {
                       storeFile file(System.getenv("GITHUB_WORKSPACE") + "/android/app/auto-release.p12")
