@@ -891,7 +891,7 @@ var require_device_api = __commonJS({
   }
 });
 
-// node_modules/@cloudflare/workers-oauth-provider/dist/oauth-provider.js
+// ../../../../../tmp/auto-ai-bridge-ci/node_modules/@cloudflare/workers-oauth-provider/dist/oauth-provider.js
 import { WorkerEntrypoint } from "cloudflare:workers";
 var OAUTH_SCOPE_TOKEN_PATTERN = /^[\x21\x23-\x5B\x5D-\x7E]+$/;
 function authorizationErrorRedirect(request, code, description) {
