@@ -40,6 +40,7 @@ public class AutoBridgePlugin extends Plugin {
     private static final String CREDENTIAL_KEY = "encrypted_device_credential";
     private static final String DEVICE_ID_KEY = "device_id";
     private static final String BRIDGE_ORIGIN = "https://auto-ai-bridge.juliocezar.workers.dev";
+    private static final String GITHUB_CLIENT_ID = "Ov23liMw96nbAOS2hnGs";
     private static final int MAX_SNAPSHOT_BYTES = 16 * 1024;
 
     @PluginMethod
@@ -49,6 +50,7 @@ public class AutoBridgePlugin extends Plugin {
         if (parsed == null || !"https".equals(parsed.getScheme()) ||
             !"github.com".equals(parsed.getHost()) ||
             !"/login/oauth/authorize".equals(parsed.getPath()) ||
+            !GITHUB_CLIENT_ID.equals(parsed.getQueryParameter("client_id")) ||
             !BRIDGE_ORIGIN.concat("/callback").equals(parsed.getQueryParameter("redirect_uri")) ||
             !"read:user".equals(parsed.getQueryParameter("scope")) ||
             !"S256".equals(parsed.getQueryParameter("code_challenge_method"))) {
@@ -164,9 +166,13 @@ public class AutoBridgePlugin extends Plugin {
             return "https".equals(uri.getScheme()) &&
                 "github.com".equals(uri.getHost()) &&
                 "/login/oauth/authorize".equals(uri.getPath()) &&
+                GITHUB_CLIENT_ID.equals(uri.getQueryParameter("client_id")) &&
                 (BRIDGE_ORIGIN + "/callback").equals(uri.getQueryParameter("redirect_uri")) &&
                 "read:user".equals(uri.getQueryParameter("scope")) &&
                 "S256".equals(uri.getQueryParameter("code_challenge_method")) &&
+                "false".equals(uri.getQueryParameter("allow_signup")) &&
+                uri.getQueryParameter("code_challenge") != null &&
+                uri.getQueryParameter("code_challenge").matches("[A-Za-z0-9_-]{43}") &&
                 uri.getQueryParameter("state") != null &&
                 uri.getQueryParameter("state").matches("state_[A-Za-z0-9_-]{40,80}");
         } catch (Exception ignored) {
