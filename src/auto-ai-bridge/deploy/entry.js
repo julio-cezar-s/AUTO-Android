@@ -936,7 +936,7 @@ var require_pairing_api = __commonJS({
         throw new Error("invalid_request");
       }
       const contentLength = request.headers.get("Content-Length");
-      if (contentLength !== null && (!/^\\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
+      if (contentLength !== null && (!/^\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
         throw new Error("invalid_request");
       }
       if (!request.body) throw new Error("invalid_request");
