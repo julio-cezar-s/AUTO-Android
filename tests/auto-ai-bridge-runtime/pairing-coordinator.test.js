@@ -46,7 +46,7 @@ describe("AUTO pairing Durable Object", () => {
       state: "state_" + "f".repeat(40),
       pairingId: "pair_" + "g".repeat(32),
       deviceId: "h".repeat(32),
-      challenge: "i".repeat(64),
+      challenge: "1".repeat(64),
       pkceVerifier: "j".repeat(43),
       now
     };
@@ -66,7 +66,7 @@ describe("AUTO pairing Durable Object", () => {
       state: "state_" + "k".repeat(40),
       pairingId: "pair_" + "l".repeat(32),
       deviceId: "m".repeat(32),
-      challenge: "n".repeat(64),
+      challenge: "2".repeat(64),
       pkceVerifier: "o".repeat(43),
       now
     };
@@ -97,7 +97,7 @@ describe("AUTO pairing Durable Object", () => {
       state: "state_" + "p".repeat(40),
       pairingId: "pair_" + "q".repeat(32),
       deviceId: "r".repeat(32),
-      challenge: "s".repeat(64),
+      challenge: "3".repeat(64),
       pkceVerifier: "t".repeat(43),
       now
     };
@@ -132,7 +132,7 @@ describe("AUTO pairing Durable Object", () => {
       state: "state_" + "u".repeat(40),
       pairingId: "pair_" + "v".repeat(32),
       deviceId: "w".repeat(32),
-      challenge: "x".repeat(64),
+      challenge: "4".repeat(64),
       pkceVerifier: "y".repeat(43),
       now
     };
