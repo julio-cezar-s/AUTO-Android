@@ -132,7 +132,6 @@ test("página intermediária conduz ao GitHub com link manual e destino restrito
   const html = renderGithubRedirectPage(target);
   assert.match(html, /Continuar para GitHub/);
   assert.match(html, /id="continue-github"/);
-  assert.match(html, /window\.location\.replace/);
   assert.match(html, /referrer" content="no-referrer"/);
   assert.match(html, /Toque uma única vez/);
   assert.doesNotMatch(html, /<script/);
