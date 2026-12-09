@@ -32,5 +32,5 @@ test("módulo é carregado, inicializado e validado na compilação",()=>{
   assert.match(startup,/githubFileCompare/);
   assert.match(workflow,/node --check www\/js\/github-file-compare\.js/);
   assert.match(pkg.scripts["test:all"],/test:github-compare/);
-  assert.equal(pkg.version,"1.3.0");
+  assert.equal(pkg.version,"1.4.0");
 });
