@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [
     cloudflareTest({
+      wrangler: { configPath: "./wrangler.jsonc" },
       main: "./src/auto-ai-bridge/entry.mjs",
       miniflare: {
         compatibilityDate: "2026-12-05",
