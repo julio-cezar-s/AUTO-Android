@@ -6251,6 +6251,117 @@ var import_worker = __toESM(require_worker(), 1);
 var import_github_oauth = __toESM(require_github_oauth(), 1);
 var import_device_store = __toESM(require_device_store(), 1);
 var import_device_api = __toESM(require_device_api(), 1);
+
+// src/auto-ai-bridge/pairing-coordinator.mjs
+import { DurableObject } from "cloudflare:workers";
+var PAIRING_TTL_MS = 5 * 60 * 1e3;
+function validString(value, pattern) {
+  return typeof value === "string" && pattern.test(value);
+}
+__name(validString, "validString");
+var PairingCoordinator = class extends DurableObject {
+  static {
+    __name(this, "PairingCoordinator");
+  }
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ctx.blockConcurrencyWhile(async () => {
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS pairing_requests (
+          pairing_id TEXT PRIMARY KEY,
+          oauth_state TEXT NOT NULL UNIQUE,
+          device_id TEXT NOT NULL,
+          challenge_hash TEXT NOT NULL,
+          pkce_verifier TEXT NOT NULL,
+          status TEXT NOT NULL CHECK (status IN ('pending', 'oauth_consumed', 'approved', 'consumed', 'denied')),
+          github_user_id TEXT,
+          github_login TEXT,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(
+        "CREATE INDEX IF NOT EXISTS pairing_requests_expiry ON pairing_requests(expires_at)"
+      );
+    });
+  }
+  async createPairingRequest(input) {
+    if (!input || !validString(input.state, /^state_[A-Za-z0-9_-]{40,80}$/) || !validString(input.pairingId, /^pair_[A-Za-z0-9_-]{32,64}$/) || !validString(input.deviceId, /^[A-Za-z0-9_-]{32,64}$/) || !validString(input.challenge, /^[a-f0-9]{64}$/) || !validString(input.pkceVerifier, /^[A-Za-z0-9._~-]{43,128}$/) || !Number.isSafeInteger(input.now) || input.now < 1) {
+      throw new TypeError("Solicita\xE7\xE3o de pareamento inv\xE1lida.");
+    }
+    const expiresAt = input.now + PAIRING_TTL_MS;
+    this.ctx.storage.sql.exec(
+      `INSERT INTO pairing_requests
+       (pairing_id, oauth_state, device_id, challenge_hash, pkce_verifier,
+        status, created_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
+      input.pairingId,
+      input.state,
+      input.deviceId,
+      input.challenge,
+      input.pkceVerifier,
+      input.now,
+      expiresAt
+    );
+    return { created: true, expiresAt };
+  }
+  async consumeOAuthState(input) {
+    if (!input || !validString(input.state, /^state_[A-Za-z0-9_-]{40,80}$/) || !Number.isSafeInteger(input.now)) return null;
+    const rows = this.ctx.storage.sql.exec(
+      `UPDATE pairing_requests
+       SET status = 'oauth_consumed'
+       WHERE oauth_state = ? AND status = 'pending' AND expires_at > ?
+       RETURNING pairing_id, device_id, challenge_hash, pkce_verifier`,
+      input.state,
+      input.now
+    ).toArray();
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      pairingId: row.pairing_id,
+      deviceId: row.device_id,
+      challenge: row.challenge_hash,
+      pkceVerifier: row.pkce_verifier
+    };
+  }
+  async approvePairing(input) {
+    if (!input || !validString(input.pairingId, /^pair_[A-Za-z0-9_-]{32,64}$/) || typeof input.githubUserId !== "string" || typeof input.allowedUserId !== "string" || !Number.isSafeInteger(input.now)) return false;
+    if (input.githubUserId !== input.allowedUserId) return false;
+    const rows = this.ctx.storage.sql.exec(
+      `UPDATE pairing_requests
+       SET status = 'approved', github_user_id = ?, github_login = ?
+       WHERE pairing_id = ? AND status = 'oauth_consumed' AND expires_at > ?
+       RETURNING pairing_id`,
+      input.githubUserId,
+      typeof input.githubLogin === "string" ? input.githubLogin.slice(0, 39) : "",
+      input.pairingId,
+      input.now
+    ).toArray();
+    return rows.length === 1;
+  }
+  async consumeApprovedPairing(input) {
+    if (!input || !validString(input.pairingId, /^pair_[A-Za-z0-9_-]{32,64}$/) || !validString(input.challenge, /^[a-f0-9]{64}$/) || !Number.isSafeInteger(input.now)) return null;
+    const rows = this.ctx.storage.sql.exec(
+      `UPDATE pairing_requests
+       SET status = 'consumed'
+       WHERE pairing_id = ? AND challenge_hash = ?
+         AND status = 'approved' AND expires_at > ?
+       RETURNING device_id, github_user_id, github_login`,
+      input.pairingId,
+      input.challenge,
+      input.now
+    ).toArray();
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      deviceId: row.device_id,
+      githubUserId: row.github_user_id,
+      githubLogin: row.github_login
+    };
+  }
+};
+
+// src/auto-ai-bridge/entry.mjs
 var { createBridgeCore } = import_core.default;
 var { createDeviceApiHandler } = import_device_api.default;
 var { createWorkerHandler } = import_worker.default;
@@ -6537,6 +6648,7 @@ var entry_default = {
   }
 };
 export {
+  PairingCoordinator,
   entry_default as default
 };
 //# sourceMappingURL=entry.js.map
