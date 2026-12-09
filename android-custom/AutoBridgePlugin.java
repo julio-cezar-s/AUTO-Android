@@ -116,7 +116,7 @@ public class AutoBridgePlugin extends Plugin {
                 getContext().startActivity(intent);
 
                 while (System.currentTimeMillis() < expiresAt) {
-                    Thread.sleep(3000L);
+                    Thread.sleep(5000L);
                     JSONObject statusBody = new JSONObject();
                     statusBody.put("pairingId", pairingId);
                     statusBody.put("deviceSecret", deviceSecret);
