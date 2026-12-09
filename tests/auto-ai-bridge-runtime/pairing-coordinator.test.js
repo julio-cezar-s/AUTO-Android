@@ -165,4 +165,41 @@ describe("AUTO pairing Durable Object", () => {
       deviceId: input.deviceId
     });
   });
+  it("limits confirmation attempts and refuses a correct secret after the limit", async () => {
+    const stub = coordinator("pairing-attempt-limit");
+    const now = 1_800_000_000_000;
+    const input = {
+      state: "state_" + "z".repeat(40),
+      pairingId: "pair_" + "a".repeat(32),
+      deviceId: "b".repeat(32),
+      challenge: "5".repeat(64),
+      pkceVerifier: "c".repeat(43),
+      now
+    };
+
+    await stub.createPairingRequest(input);
+    await stub.consumeOAuthState({ state: input.state, now: now + 1 });
+    await stub.approvePairing({
+      pairingId: input.pairingId,
+      githubUserId: "278554431",
+      githubLogin: "julio-cezar-s",
+      allowedUserId: "278554431",
+      now: now + 1
+    });
+
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      await expect(stub.consumeApprovedPairing({
+        pairingId: input.pairingId,
+        challenge: "6".repeat(64),
+        now: now + 2 + attempt
+      })).resolves.toBeNull();
+    }
+
+    await expect(stub.consumeApprovedPairing({
+      pairingId: input.pairingId,
+      challenge: input.challenge,
+      now: now + 100
+    })).resolves.toBeNull();
+  });
+
 });
