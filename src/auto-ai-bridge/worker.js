@@ -149,7 +149,7 @@ function createWorkerHandler(core) {
               protocolVersion: MCP_PROTOCOL_VERSION,
               capabilities: { tools: { listChanged: false } },
               serverInfo: SERVER_INFO,
-              instructions: "AUTO AI Bridge em fase de testes. Nenhuma ferramenta de acesso a dados está habilitada."
+              instructions: "AUTO AI Bridge em fase de testes. Após autorização, disponibiliza somente a consulta de métricas técnicas do aparelho AUTO vinculado; não permite alterações nem acessa arquivos, localização ou credenciais."
             }
           });
         }
