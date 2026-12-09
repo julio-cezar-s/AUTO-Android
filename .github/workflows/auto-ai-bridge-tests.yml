@@ -30,6 +30,8 @@ jobs:
         run: |
           mkdir -p /tmp/auto-ai-bridge-ci
           npm install --prefix /tmp/auto-ai-bridge-ci --no-save --no-package-lock --ignore-scripts --no-audit --no-fund vitest@^4.1.0 @cloudflare/vitest-plugin@^1.4.0 wrangler@4 @cloudflare/workers-oauth-provider@1.4.0
+      - name: Disponibilizar dependências ao resolvedor do projeto
+        run: ln -s /tmp/auto-ai-bridge-ci/node_modules node_modules
       - name: Validar sintaxe
         run: |
           node --check src/auto-ai-bridge/core.js
