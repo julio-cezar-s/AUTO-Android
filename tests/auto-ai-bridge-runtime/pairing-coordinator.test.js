@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { runDurableObjectAlarm } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 const namespace = env.PAIRING_COORDINATOR;
@@ -200,6 +201,27 @@ describe("AUTO pairing Durable Object", () => {
       challenge: input.challenge,
       now: now + 100
     })).resolves.toBeNull();
+  });
+
+  it("cleans expired pairing records through the Durable Object alarm", async () => {
+    const stub = coordinator("pairing-expiry-cleanup");
+    const now = Date.now() - 6 * 60 * 1000;
+    const input = {
+      state: "state_" + "d".repeat(40),
+      pairingId: "pair_" + "e".repeat(32),
+      deviceId: "f".repeat(32),
+      challenge: "7".repeat(64),
+      pkceVerifier: "g".repeat(43),
+      now
+    };
+
+    await stub.createPairingRequest(input);
+    await expect(runDurableObjectAlarm(stub)).resolves.toBe(true);
+    await expect(stub.consumeOAuthState({
+      state: input.state,
+      now: Date.now()
+    })).resolves.toBeNull();
+    await expect(runDurableObjectAlarm(stub)).resolves.toBe(false);
   });
 
 });
