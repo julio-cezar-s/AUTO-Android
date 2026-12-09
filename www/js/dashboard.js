@@ -53,6 +53,11 @@
         nodes: [body.querySelector("#cloudflareIntegration")]
       },
       {
+        id: "security", icon: "🔐", title: "Central de Proteção",
+        description: "Credenciais e acessos protegidos de GitHub, Supabase e Cloudflare.",
+        nodes: [body.querySelector("#securityCredentials")]
+      },
+      {
         id: "whatsapp", icon: "whatsapp", title: "WhatsApp",
         description: "Abrir o WhatsApp, iniciar conversas e compartilhar conteúdo.",
         nodes: [findSection("WhatsApp")]
