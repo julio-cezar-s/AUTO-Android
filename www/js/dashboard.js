@@ -78,6 +78,11 @@
         nodes: [findSection("Central de automações")]
       },
       {
+        id: "settings", icon: "🛡️", title: "Proteção das configurações",
+        description: "Exportar e restaurar suas preferências com segurança.",
+        nodes: [body.querySelector("#settingsBackup")]
+      },
+      {
         id: "activity", icon: "📋", title: "Atividades",
         description: "Registro e histórico de atividades do AUTO.",
         nodes: [findSection("Registro de atividades")]
