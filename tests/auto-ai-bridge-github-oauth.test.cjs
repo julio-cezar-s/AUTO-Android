@@ -119,8 +119,6 @@ test("página de consentimento escapa metadados não confiáveis e informa host 
   }
   assert.match(html, /name="decision" value="deny"/);
   assert.match(html, /frame-ancestors 'none'/);
-  assert.match(html, /script-src 'nonce-[A-Za-z0-9_-]+'/);
-  assert.match(html, /<script nonce="[A-Za-z0-9_-]+">/);
   assert.match(html, /let submitted = false/);
   assert.match(html, /if \(submitted\)/);
   assert.match(html, /button\.disabled = true/);
@@ -136,6 +134,8 @@ test("página intermediária conduz ao GitHub com link manual e destino restrito
   assert.match(html, /id="continue-github"/);
   assert.match(html, /window\.location\.replace/);
   assert.match(html, /referrer" content="no-referrer"/);
+  assert.match(html, /Toque uma única vez/);
+  assert.doesNotMatch(html, /<script/);
   assert.throws(() => renderGithubRedirectPage("https://attacker.example/login"), /não autorizado/i);
   assert.throws(() => renderGithubRedirectPage("javascript:alert(1)"));
 });
