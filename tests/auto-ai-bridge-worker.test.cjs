@@ -36,6 +36,7 @@ test("negocia inicialização MCP sem criar sessão ou armazenar estado do clien
   assert.equal(response.status, 200);
   assert.equal(body.result.protocolVersion, MCP_PROTOCOL_VERSION);
   assert.deepEqual(body.result.capabilities, { tools: { listChanged: false } });
+  assert.match(body.result.instructions, /somente a consulta de métricas técnicas/);
 });
 
 test("lista ferramentas vazias enquanto autenticação não estiver pronta", async () => {
