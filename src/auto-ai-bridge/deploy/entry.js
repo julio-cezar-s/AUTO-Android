@@ -786,7 +786,6 @@ var require_device_api = __commonJS({
   "src/auto-ai-bridge/device-api.js"(exports, module) {
     "use strict";
     var {
-      issueDeviceCredential,
       authenticateDeviceCredential,
       revokeDeviceCredential,
       saveDeviceSnapshot
@@ -846,41 +845,15 @@ var require_device_api = __commonJS({
     }
     __name(readJson, "readJson");
     function createDeviceApiHandler2(options = {}) {
-      const { kv, allowedUserId, fetchIdentity } = options;
-      if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function" || typeof kv.delete !== "function" || typeof allowedUserId !== "string" || typeof fetchIdentity !== "function") {
+      const { kv, allowedUserId } = options;
+      if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function" || typeof kv.delete !== "function" || typeof allowedUserId !== "string") {
         throw new TypeError("Configura\xE7\xE3o da API de dispositivos inv\xE1lida.");
       }
       return /* @__PURE__ */ __name(async function handleDeviceApi(request) {
         const url = new URL(request.url);
         if (url.pathname === "/device/register") {
           if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
-          const githubToken = getBearer(request);
-          if (!githubToken) return json({ error: "unauthorized" }, 401);
-          let body;
-          try {
-            body = await readJson(request, 4096);
-            if (Object.keys(body).length !== 1 || typeof body.deviceId !== "string") throw new Error("invalid_body");
-          } catch {
-            return json({ error: "invalid_request" }, 400);
-          }
-          try {
-            const identity = await fetchIdentity(githubToken);
-            if (!identity || !Number.isSafeInteger(identity.id) || String(identity.id) !== allowedUserId) {
-              return json({ error: "forbidden" }, 403);
-            }
-            const issued = await issueDeviceCredential({
-              kv,
-              identity,
-              allowedUserId,
-              deviceId: body.deviceId
-            });
-            return json({
-              credential: issued.credential,
-              expiresAt: new Date(issued.expiresAt).toISOString()
-            });
-          } catch {
-            return json({ error: "pairing_failed" }, 401);
-          }
+          return json({ error: "pairing_temporarily_unavailable" }, 503);
         }
         if (url.pathname === "/device/revoke") {
           if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
@@ -6532,8 +6505,7 @@ async function handleDefaultRequest(request, env) {
   if (url.pathname === "/device/register" || url.pathname === "/device/snapshot" || url.pathname === "/device/revoke") {
     const deviceApi = createDeviceApiHandler({
       kv: env.OAUTH_KV,
-      allowedUserId: env.ALLOWED_GITHUB_USER_ID,
-      fetchIdentity: fetchGithubIdentity
+      allowedUserId: env.ALLOWED_GITHUB_USER_ID
     });
     return deviceApi(request);
   }
