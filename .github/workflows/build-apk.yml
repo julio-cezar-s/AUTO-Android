@@ -422,7 +422,7 @@ jobs:
 
       - name: Calcular versão automática
         env:
-          AUTO_BASE_RUN_NUMBER: "537"
+          AUTO_BASE_RUN_NUMBER: "538"
         run: |
           set -euo pipefail
           PATCH=$((GITHUB_RUN_NUMBER - AUTO_BASE_RUN_NUMBER))
