@@ -44,7 +44,7 @@ async function readJson(request, maxBytes = 2048) {
   }
   const contentLength = request.headers.get("Content-Length");
   if (contentLength !== null &&
-      (!/^\\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
+      (!/^\d+$/.test(contentLength) || Number(contentLength) > maxBytes)) {
     throw new Error("invalid_request");
   }
   if (!request.body) throw new Error("invalid_request");
