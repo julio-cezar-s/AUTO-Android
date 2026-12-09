@@ -18,10 +18,14 @@ jobs:
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
-      - name: Configurar Node.js
+      - name: Configurar Node.js e npm atualizados
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
+      - name: Confirmar versões do Node.js e npm
+        run: |
+          node --version
+          npm --version
       - name: Instalar runtime Cloudflare isolado (somente CI)
         run: |
           mkdir -p /tmp/auto-ai-bridge-ci
