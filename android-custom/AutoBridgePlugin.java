@@ -22,6 +22,8 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.UUID;
 
 import javax.crypto.Cipher;
@@ -37,18 +39,24 @@ public class AutoBridgePlugin extends Plugin {
     private static final String PREFS = "auto_bridge_secure";
     private static final String CREDENTIAL_KEY = "encrypted_device_credential";
     private static final String DEVICE_ID_KEY = "device_id";
-    private static final String BRIDGE_ORIGIN = "https://auto-ai-bridge.juliocezar-s.workers.dev";
+    private static final String BRIDGE_ORIGIN = "https://auto-ai-bridge.juliocezar.workers.dev";
     private static final int MAX_SNAPSHOT_BYTES = 16 * 1024;
 
     @PluginMethod
     public void openVerification(PluginCall call) {
         String target = call.getString("url");
-        if (!"https://github.com/login/device".equals(target)) {
-            call.reject("Endereço de verificação não autorizado.");
+        Uri parsed = target == null ? null : Uri.parse(target);
+        if (parsed == null || !"https".equals(parsed.getScheme()) ||
+            !"github.com".equals(parsed.getHost()) ||
+            !"/login/oauth/authorize".equals(parsed.getPath()) ||
+            !BRIDGE_ORIGIN.concat("/callback").equals(parsed.getQueryParameter("redirect_uri")) ||
+            !"read:user".equals(parsed.getQueryParameter("scope")) ||
+            !"S256".equals(parsed.getQueryParameter("code_challenge_method"))) {
+            call.reject("Endereço de autorização não autorizado.");
             return;
         }
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(target));
+            Intent intent = new Intent(Intent.ACTION_VIEW, parsed);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
             call.resolve();
@@ -79,29 +87,91 @@ public class AutoBridgePlugin extends Plugin {
 
     @PluginMethod
     public void registerDevice(PluginCall call) {
-        String githubToken = call.getString("githubAccessToken");
-        if (githubToken == null || githubToken.length() < 20 || githubToken.length() > 500) {
-            call.reject("Token temporário do GitHub inválido.");
-            return;
-        }
         new Thread(() -> {
+            byte[] secretBytes = new byte[32];
             try {
+                new SecureRandom().nextBytes(secretBytes);
+                String deviceSecret = base64Url(secretBytes);
+                String challenge = sha256Hex(deviceSecret);
                 String deviceId = getOrCreateDeviceId();
-                JSONObject body = new JSONObject();
-                body.put("deviceId", deviceId);
-                JSONObject response = postJson("/device/register", body, githubToken);
-                String credential = response.optString("credential", "");
-                if (!credential.matches("[A-Za-z0-9_-]{43}")) {
-                    throw new Exception("invalid_credential");
+
+                JSONObject registration = new JSONObject();
+                registration.put("deviceId", deviceId);
+                registration.put("challenge", challenge);
+                JSONObject started = postJson("/device/register", registration, null);
+
+                String pairingId = started.optString("pairingId", "");
+                String authorizationUrl = started.optString("authorizationUrl", "");
+                long expiresAt = started.optLong("expiresAt", 0L);
+                if (!pairingId.matches("pair_[A-Za-z0-9_-]{32,64}") ||
+                    expiresAt <= System.currentTimeMillis() ||
+                    !isAllowedAuthorizationUrl(authorizationUrl)) {
+                    throw new IllegalStateException("invalid_pairing_request");
                 }
-                saveCredential(credential);
-                JSObject result = new JSObject();
-                result.put("expiresAt", response.optString("expiresAt", ""));
-                call.resolve(result);
+
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(authorizationUrl));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(intent);
+
+                while (System.currentTimeMillis() < expiresAt) {
+                    Thread.sleep(3000L);
+                    JSONObject statusBody = new JSONObject();
+                    statusBody.put("pairingId", pairingId);
+                    statusBody.put("deviceSecret", deviceSecret);
+                    JSONObject status = postJson("/device/pair/status", statusBody, null);
+                    if ("paired".equals(status.optString("status"))) {
+                        String credential = status.optString("credential", "");
+                        if (!credential.matches("[A-Za-z0-9_-]{43}")) {
+                            throw new IllegalStateException("invalid_credential");
+                        }
+                        saveCredential(credential);
+                        JSObject result = new JSObject();
+                        result.put("expiresAt", status.optLong("expiresAt", 0L));
+                        call.resolve(result);
+                        return;
+                    }
+                    if (!"pending".equals(status.optString("status"))) {
+                        throw new IllegalStateException("pairing_not_pending");
+                    }
+                }
+                throw new IllegalStateException("pairing_expired");
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                call.reject("Pareamento interrompido. Inicie novamente.");
             } catch (Exception error) {
-                call.reject("Não foi possível concluir o pareamento seguro com o AUTO AI Bridge.");
+                call.reject("Não foi possível concluir o pareamento seguro. Verifique a autorização no GitHub e tente novamente.");
+            } finally {
+                java.util.Arrays.fill(secretBytes, (byte) 0);
             }
         }, "AUTO-Bridge-Register").start();
+    }
+
+    private String base64Url(byte[] value) {
+        return Base64.encodeToString(value, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+    }
+
+    private String sha256Hex(String value) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256")
+            .digest(value.getBytes(StandardCharsets.UTF_8));
+        StringBuilder result = new StringBuilder(64);
+        for (byte item : digest) result.append(String.format(java.util.Locale.US, "%02x", item & 0xff));
+        return result.toString();
+    }
+
+    private boolean isAllowedAuthorizationUrl(String value) {
+        try {
+            Uri uri = Uri.parse(value);
+            return "https".equals(uri.getScheme()) &&
+                "github.com".equals(uri.getHost()) &&
+                "/login/oauth/authorize".equals(uri.getPath()) &&
+                (BRIDGE_ORIGIN + "/callback").equals(uri.getQueryParameter("redirect_uri")) &&
+                "read:user".equals(uri.getQueryParameter("scope")) &&
+                "S256".equals(uri.getQueryParameter("code_challenge_method")) &&
+                uri.getQueryParameter("state") != null &&
+                uri.getQueryParameter("state").matches("state_[A-Za-z0-9_-]{40,80}");
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     @PluginMethod
@@ -226,11 +296,16 @@ public class AutoBridgePlugin extends Plugin {
     }
 
     private JSONObject postJson(String path, JSONObject body, String bearer) throws Exception {
-        if (!path.equals("/device/register") && !path.equals("/device/snapshot") && !path.equals("/device/revoke")) {
+        if (!path.equals("/device/register") && !path.equals("/device/pair/status") &&
+            !path.equals("/device/snapshot") && !path.equals("/device/revoke")) {
             throw new IllegalArgumentException("endpoint_not_allowed");
         }
-        if (bearer == null || bearer.length() < 20 || bearer.length() > 500) {
+        boolean requiresBearer = path.equals("/device/snapshot") || path.equals("/device/revoke");
+        if (requiresBearer && (bearer == null || !bearer.matches("[A-Za-z0-9_-]{43}"))) {
             throw new IllegalArgumentException("bearer_invalid");
+        }
+        if (!requiresBearer && bearer != null) {
+            throw new IllegalArgumentException("unexpected_bearer");
         }
         HttpsURLConnection connection = null;
         try {
@@ -242,7 +317,7 @@ public class AutoBridgePlugin extends Plugin {
             connection.setReadTimeout(18000);
             connection.setDoOutput(true);
             connection.setUseCaches(false);
-            connection.setRequestProperty("Authorization", "Bearer " + bearer);
+            if (requiresBearer) connection.setRequestProperty("Authorization", "Bearer " + bearer);
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
