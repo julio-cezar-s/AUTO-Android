@@ -1,6 +1,6 @@
 window.AUTO = window.AUTO || {};
 
-window.AUTO.version = "1.2.0";
+window.AUTO.version = "1.3.0";
 window.AUTO.modules = window.AUTO.modules || {};
 
 window.AUTO.register = function(name, module) {
