@@ -3,6 +3,23 @@ window.AUTO = window.AUTO || {};
 window.AUTO.sections = {
   loading: null,
 
+  moveCredentialControls() {
+    const move = (node, targetId, label) => {
+      const target = document.getElementById(targetId);
+      if (!node || !target) {
+        window.AUTO.log?.("Não foi possível mover o controle de credencial: " + label, "warning");
+        return false;
+      }
+      target.appendChild(node);
+      return true;
+    };
+
+    move(document.getElementById("githubToken")?.closest("details"), "securityGithubMonitor", "GitHub monitoramento");
+    move(document.getElementById("githubSecureManager"), "securityGithubProtected", "GitHub protegido");
+    move(document.getElementById("supabaseSettings"), "securitySupabase", "Supabase");
+    move(document.getElementById("cloudflareSettings"), "securityCloudflare", "Cloudflare");
+  },
+
   load() {
     if (this.loading) return this.loading;
 
@@ -13,6 +30,7 @@ window.AUTO.sections = {
       "diagnostics",
       "supabase",
       "cloudflare",
+      "security",
       "whatsapp",
       "macrodroid",
       "automation",
@@ -30,7 +48,10 @@ window.AUTO.sections = {
       const template = document.createElement("template");
       template.innerHTML = markup;
       placeholder.replaceWith(template.content);
-    })).then(() => true);
+    })).then(() => {
+      this.moveCredentialControls();
+      return true;
+    });
 
     return this.loading;
   }
