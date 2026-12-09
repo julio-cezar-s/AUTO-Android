@@ -1,0 +1,98 @@
+name: Testes AUTO AI Bridge
+
+on:
+  push:
+    branches:
+      - auto-ai-bridge
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-ai-bridge-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bridge-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Node.js e npm atualizados
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Confirmar versões do Node.js e npm
+        run: |
+          node --version
+          npm --version
+      - name: Instalar dependências isoladas do Worker (somente CI)
+        run: |
+          mkdir -p /tmp/auto-ai-bridge-ci
+          npm install --prefix /tmp/auto-ai-bridge-ci --no-save --no-package-lock --ignore-scripts --no-audit --no-fund vitest@^4.1.0 @cloudflare/vitest-plugin@^1.4.0 wrangler@4 @cloudflare/workers-oauth-provider@1.4.0
+      - name: Disponibilizar dependências ao resolvedor do projeto
+        run: ln -s /tmp/auto-ai-bridge-ci/node_modules node_modules
+      - name: Validar sintaxe
+        run: |
+          node --check src/auto-ai-bridge/core.js
+          node --check src/auto-ai-bridge/worker.js
+          node --check src/auto-ai-bridge/github-oauth.js
+          node --check src/auto-ai-bridge/device-store.js
+          node --check src/auto-ai-bridge/device-api.js
+          node --check src/auto-ai-bridge/pairing-api.js
+          node --check www/js/device-bridge.js
+          node --check tests/auto-ai-bridge-device-api.test.cjs
+          node --check tests/auto-ai-bridge-device-null-metrics.test.cjs
+          node --check tests/auto-ai-bridge-device-revoke.test.cjs
+          node --check tests/auto-ai-bridge-device-api-limits.test.cjs
+          node --check tests/auto-ai-bridge-pairing-api.test.cjs
+          node --check src/auto-ai-bridge/entry.mjs
+          node --check src/auto-ai-bridge/pairing-coordinator.mjs
+      - name: Validar bundle do Worker sem publicar
+        run: /tmp/auto-ai-bridge-ci/node_modules/.bin/wrangler deploy --dry-run --config wrangler.jsonc --outdir /tmp/auto-ai-bridge-worker
+      - name: Executar testes de segurança
+        run: npm run test:bridge
+      - name: Testar Worker no runtime Cloudflare
+        run: /tmp/auto-ai-bridge-ci/node_modules/.bin/vitest run --config vitest.config.mjs
+
+      - name: Preparar bundle para publicação segura
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p src/auto-ai-bridge/deploy
+          cp /tmp/auto-ai-bridge-worker/entry.js src/auto-ai-bridge/deploy/entry.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/auto-ai-bridge/deploy/entry.js
+          if git diff --cached --quiet; then
+            echo "Bundle sem alterações."
+          else
+            git commit -m "Build AUTO AI Bridge deployment bundle [skip ci]"
+            for attempt in 1 2 3; do
+              git fetch origin "${GITHUB_REF_NAME}"
+              if ! git rebase "origin/${GITHUB_REF_NAME}"; then
+                git rebase --abort || true
+                echo "::error::Conflito ao atualizar o bundle gerado. A execução foi interrompida para evitar publicar um bundle possivelmente desatualizado."
+                exit 1
+              fi
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                exit 0
+              fi
+              echo "A branch avançou durante o push; tentando novamente (${attempt}/3)."
+            done
+            echo "Não foi possível publicar o bundle após três tentativas."
+            exit 1
+          fi
+      - name: Disponibilizar bundle validado para publicação manual
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-ai-bridge-worker-bundle
+          path: /tmp/auto-ai-bridge-worker
+          if-no-files-found: error
+          retention-days: 1

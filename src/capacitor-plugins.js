@@ -25,5 +25,6 @@ window.AUTO.nativePlugins.AutoDiagnostics = registerPlugin("AutoDiagnostics");
 window.AUTO.nativePlugins.AutoGitHub = registerPlugin("AutoGitHub");
 window.AUTO.nativePlugins.AutoSupabase = registerPlugin("AutoSupabase");
 window.AUTO.nativePlugins.AutoCloudflare = registerPlugin("AutoCloudflare");
+window.AUTO.nativePlugins.AutoBridge = registerPlugin("AutoBridge");
 window.AUTO.nativePlugins.AutoFlashlight = registerPlugin("AutoFlashlight");
 window.AUTO.nativePlugins.AutoSensors = registerPlugin("AutoSensors");

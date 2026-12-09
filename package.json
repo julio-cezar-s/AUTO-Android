@@ -10,7 +10,7 @@
     "build:plugins": "esbuild src/capacitor-plugins.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/js/capacitor-plugins.js",
     "test:supabase-columns": "node --test tests/supabase-column-visibility.test.cjs",
     "test:backup": "node --test tests/settings-backup.test.cjs",
-    "test:all": "npm run test:supabase-columns && npm run test:supabase-ui && npm run test:backup && npm run test:cloudflare && npm run test:github-details && npm run test:github-filters && npm run test:github-commits && npm run test:github-branches && npm run test:github-actions && npm run test:github-compare && npm run test:github-explorer && npm run test:github-editor",
+    "test:all": "npm run test:supabase-columns && npm run test:supabase-ui && npm run test:backup && npm run test:cloudflare && npm run test:github-details && npm run test:github-filters && npm run test:github-commits && npm run test:github-branches && npm run test:github-actions && npm run test:github-compare && npm run test:github-explorer && npm run test:github-editor && npm run test:bridge",
     "test:cloudflare": "node --test tests/cloudflare-storage.test.cjs",
     "test:github-details": "node --test tests/github-details.test.cjs",
     "test:github-filters": "node --test tests/github-repository-filters.test.cjs",
@@ -20,7 +20,8 @@
     "test:github-compare": "node --test tests/github-file-compare.test.cjs",
     "test:github-explorer": "node --test tests/github-file-explorer.test.cjs",
     "test:github-editor": "node --test tests/github-file-editor.test.cjs",
-    "test:supabase-ui": "node --test tests/supabase-ui.test.cjs"
+    "test:supabase-ui": "node --test tests/supabase-ui.test.cjs",
+    "test:bridge": "node --check tests/auto-ai-bridge-device-api.test.cjs && node --check tests/auto-ai-bridge-device-revoke.test.cjs && node --test tests/auto-ai-bridge-core.test.cjs tests/auto-ai-bridge-worker.test.cjs tests/auto-ai-bridge-github-oauth.test.cjs tests/auto-ai-bridge-device-store.test.cjs tests/auto-ai-bridge-device-api.test.cjs tests/auto-ai-bridge-device-null-metrics.test.cjs tests/auto-ai-bridge-device-revoke.test.cjs tests/auto-ai-bridge-device-api-limits.test.cjs tests/auto-ai-bridge-pairing-api.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
@@ -32,7 +33,8 @@
     "@capacitor/share": "^8.0.0",
     "@capacitor/splash-screen": "^8.0.0",
     "@aparajita/capacitor-secure-storage": "^8.0.1",
-    "@aparajita/capacitor-biometric-auth": "^10.0.0"
+    "@aparajita/capacitor-biometric-auth": "^10.0.0",
+    "@cloudflare/workers-oauth-provider": "1.4.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

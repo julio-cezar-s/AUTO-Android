@@ -9,7 +9,7 @@ function hash(value) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function setup(approved = null) {
+function setup(approved = null, callbackPending = null) {
   const writes = new Map();
   const calls = [];
   const coordinator = {
@@ -25,8 +25,15 @@ function setup(approved = null) {
       approved = null;
       return value;
     },
-    async consumeOAuthState() { return null; },
-    async approvePairing() { return false; },
+    async consumeOAuthState(input) {
+      calls.push({ method: "consume-state", input });
+      return callbackPending && input.state === callbackPending.state ? callbackPending.value : null;
+    },
+    async approvePairing(input) {
+      calls.push({ method: "approve", input });
+      return Boolean(callbackPending && input.pairingId === callbackPending.value.pairingId &&
+        input.githubUserId === "278554431" && input.allowedUserId === "278554431");
+    },
     async denyPairing() { return true; }
   };
   const kv = {
@@ -117,6 +124,62 @@ test("successful confirmation returns a credential once and stores only its hash
   assert.equal(entries[0][0].endsWith(body.credential), false);
   assert.equal(entries[0][1].value.includes(body.credential), false);
   assert.ok(entries[0][1].options.expirationTtl > 0);
+});
+
+
+test("GitHub callback validates the account and approves the matching pairing request", async () => {
+  const state = "state_" + "q".repeat(40);
+  const pairingId = "pair_" + "r".repeat(32);
+  const { handler, calls } = setup(null, {
+    state,
+    value: { pairingId, pkceVerifier: "v".repeat(43) }
+  });
+  const originalFetch = global.fetch;
+  const requests = [];
+  global.fetch = async (url, options = {}) => {
+    requests.push({ url: String(url), options });
+    if (String(url) === "https://github.com/login/oauth/access_token") {
+      return new Response(JSON.stringify({ access_token: "github-temporary-test-token" }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (String(url) === "https://api.github.com/user") {
+      return new Response(JSON.stringify({ id: 278554431, login: "julio-cezar-s", type: "User" }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    throw new Error("unexpected_github_url");
+  };
+  try {
+    const response = await handler(request("/callback?state=" + state + "&code=oauth-code", undefined, "GET"));
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /Autorização aprovada/);
+    assert.deepEqual(requests.map(item => item.url), [
+      "https://github.com/login/oauth/access_token",
+      "https://api.github.com/user"
+    ]);
+    assert.equal(calls.some(item => item.method === "approve" &&
+      item.input.pairingId === pairingId && item.input.githubUserId === "278554431"), true);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("pairing endpoints reject oversized bodies before parsing JSON", async () => {
+  const { handler, calls } = setup();
+  const oversizedBody = JSON.stringify({
+    deviceId: "d".repeat(32),
+    challenge: "a".repeat(64),
+    padding: "x".repeat(2048)
+  });
+  const response = await handler(new Request("https://bridge.example.test/device/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: oversizedBody
+  }));
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "invalid_request" });
+  assert.equal(calls.length, 0);
 });
 
 test("pairing endpoints reject methods other than POST", async () => {
