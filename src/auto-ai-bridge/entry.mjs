@@ -9,6 +9,7 @@ import workerModule from "./worker.js";
 import githubOAuthModule from "./github-oauth.js";
 import deviceStoreModule from "./device-store.js";
 import deviceApiModule from "./device-api.js";
+import { PairingCoordinator } from "./pairing-coordinator.mjs";
 
 const { createBridgeCore } = coreModule;
 const { createDeviceApiHandler } = deviceApiModule;
@@ -23,6 +24,8 @@ const {
   renderGithubRedirectPage
 } = githubOAuthModule;
 const { readDeviceSnapshot } = deviceStoreModule;
+
+export { PairingCoordinator };
 
 const MCP_SCOPE = "mcp:read";
 const SERVER_INFO = Object.freeze({ status: "ok", service: "auto-ai-bridge", version: "0.1.0" });
