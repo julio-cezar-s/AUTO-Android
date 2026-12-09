@@ -39,12 +39,15 @@ jobs:
           node --check src/auto-ai-bridge/github-oauth.js
           node --check src/auto-ai-bridge/device-store.js
           node --check src/auto-ai-bridge/device-api.js
+          node --check src/auto-ai-bridge/pairing-api.js
           node --check www/js/device-bridge.js
           node --check tests/auto-ai-bridge-device-api.test.cjs
           node --check tests/auto-ai-bridge-device-null-metrics.test.cjs
           node --check tests/auto-ai-bridge-device-revoke.test.cjs
           node --check tests/auto-ai-bridge-device-api-limits.test.cjs
+          node --check tests/auto-ai-bridge-pairing-api.test.cjs
           node --check src/auto-ai-bridge/entry.mjs
+          node --check src/auto-ai-bridge/pairing-coordinator.mjs
       - name: Validar bundle do Worker sem publicar
         run: /tmp/auto-ai-bridge-ci/node_modules/.bin/wrangler deploy --dry-run --config wrangler.jsonc --outdir /tmp/auto-ai-bridge-worker
       - name: Executar testes de segurança
