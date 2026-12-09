@@ -26,10 +26,10 @@ jobs:
         run: |
           node --version
           npm --version
-      - name: Instalar runtime Cloudflare isolado (somente CI)
+      - name: Instalar dependências isoladas do Worker (somente CI)
         run: |
           mkdir -p /tmp/auto-ai-bridge-ci
-          npm install --prefix /tmp/auto-ai-bridge-ci --no-save --no-package-lock --ignore-scripts --no-audit --no-fund vitest@^4.1.0 @cloudflare/vitest-plugin@^1.4.0
+          npm install --prefix /tmp/auto-ai-bridge-ci --no-save --no-package-lock --ignore-scripts --no-audit --no-fund vitest@^4.1.0 @cloudflare/vitest-plugin@^1.4.0 wrangler@4 @cloudflare/workers-oauth-provider@1.4.0
       - name: Validar sintaxe
         run: |
           node --check src/auto-ai-bridge/core.js
@@ -44,7 +44,7 @@ jobs:
           node --check tests/auto-ai-bridge-device-api-limits.test.cjs
           node --check src/auto-ai-bridge/entry.mjs
       - name: Validar bundle do Worker sem publicar
-        run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc --outdir /tmp/auto-ai-bridge-worker
+        run: /tmp/auto-ai-bridge-ci/node_modules/.bin/wrangler deploy --dry-run --config wrangler.jsonc --outdir /tmp/auto-ai-bridge-worker
       - name: Executar testes de segurança
         run: npm run test:bridge
       - name: Testar Worker no runtime Cloudflare
