@@ -6339,6 +6339,19 @@ var PairingCoordinator = class extends DurableObject {
     ).toArray();
     return rows.length === 1;
   }
+  async denyPairing(input) {
+    if (!input || !validString(input.pairingId, /^pair_[A-Za-z0-9_-]{32,64}$/) || !Number.isSafeInteger(input.now)) return false;
+    const rows = this.ctx.storage.sql.exec(
+      `UPDATE pairing_requests
+       SET status = 'denied'
+       WHERE pairing_id = ? AND status IN ('pending', 'oauth_consumed')
+         AND expires_at > ?
+       RETURNING pairing_id`,
+      input.pairingId,
+      input.now
+    ).toArray();
+    return rows.length === 1;
+  }
   async consumeApprovedPairing(input) {
     if (!input || !validString(input.pairingId, /^pair_[A-Za-z0-9_-]{32,64}$/) || !validString(input.challenge, /^[a-f0-9]{64}$/) || !Number.isSafeInteger(input.now)) return null;
     const rows = this.ctx.storage.sql.exec(
