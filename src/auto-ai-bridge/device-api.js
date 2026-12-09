@@ -1,7 +1,6 @@
 "use strict";
 
 const {
-  issueDeviceCredential,
   authenticateDeviceCredential,
   revokeDeviceCredential,
   saveDeviceSnapshot
@@ -63,40 +62,19 @@ async function readJson(request, maxBytes) {
 }
 
 function createDeviceApiHandler(options = {}) {
-  const { kv, allowedUserId, fetchIdentity } = options;
+  const { kv, allowedUserId } = options;
   if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function" || typeof kv.delete !== "function" ||
-      typeof allowedUserId !== "string" || typeof fetchIdentity !== "function") {
+      typeof allowedUserId !== "string") {
     throw new TypeError("Configuração da API de dispositivos inválida.");
   }
 
   return async function handleDeviceApi(request) {
     const url = new URL(request.url);
     if (url.pathname === "/device/register") {
+      // Pairing stays disabled until the device can use a dedicated, short-lived
+      // authorization flow. Never accept a personal GitHub token from the app.
       if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
-      const githubToken = getBearer(request);
-      if (!githubToken) return json({ error: "unauthorized" }, 401);
-      let body;
-      try {
-        body = await readJson(request, 4096);
-        if (Object.keys(body).length !== 1 || typeof body.deviceId !== "string") throw new Error("invalid_body");
-      } catch {
-        return json({ error: "invalid_request" }, 400);
-      }
-      try {
-        const identity = await fetchIdentity(githubToken);
-        if (!identity || !Number.isSafeInteger(identity.id) || String(identity.id) !== allowedUserId) {
-          return json({ error: "forbidden" }, 403);
-        }
-        const issued = await issueDeviceCredential({
-          kv, identity, allowedUserId, deviceId: body.deviceId
-        });
-        return json({
-          credential: issued.credential,
-          expiresAt: new Date(issued.expiresAt).toISOString()
-        });
-      } catch {
-        return json({ error: "pairing_failed" }, 401);
-      }
+      return json({ error: "pairing_temporarily_unavailable" }, 503);
     }
 
     if (url.pathname === "/device/revoke") {
