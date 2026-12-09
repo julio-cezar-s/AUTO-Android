@@ -16,12 +16,12 @@ A implementação deve permanecer na branch `auto-ai-bridge`. Não publicar Work
 - A credencial permanente do dispositivo continua armazenada como hash no KV; nunca armazenar a credencial em texto claro no Worker.
 - O pareamento antigo por token pessoal do GitHub permanece permanentemente desativado.
 
-## Fluxo proposto
+## Fluxo implementado na branch (aguardando validação)
 
-1. O AUTO gera um segredo aleatório de 32 bytes e um identificador aleatório do dispositivo. O segredo fica no armazenamento seguro do Android.
+1. O plugin nativo do AUTO gera um segredo aleatório de 32 bytes e um identificador aleatório do dispositivo. O segredo fica somente na memória do processo durante o pareamento; a credencial permanente recebida ao final é criptografada com AES-GCM usando chave do Android Keystore.
 2. O AUTO calcula SHA-256 do segredo e envia `deviceId` e `challenge` para `POST /device/register`; o Worker devolve `pairingId` e `authorizationUrl`. O segredo original nunca é enviado nessa etapa.
 3. O Worker cria um estado OAuth aleatório, guarda no Durable Object o estado, o verificador PKCE e os dados temporários do dispositivo, com validade máxima de 5 minutos, e redireciona ao GitHub.
-4. O AUTO abre `authorizationUrl` no navegador. O callback `/callback` existente tenta primeiro retomar o OAuth MCP; quando o estado aleatório tem o formato reservado ao pareamento e não pertence ao fluxo MCP, encaminha ao coordenador de pareamento. O fluxo OAuth MCP permanece separado.
+4. O plugin Android valida host, caminho, Client ID, callback, escopo, PKCE S256 e state antes de abrir `authorizationUrl` no navegador. O callback `/callback` existente tenta primeiro retomar o OAuth MCP; quando o estado aleatório tem o formato reservado ao pareamento e não pertence ao fluxo MCP, encaminha ao coordenador de pareamento. O fluxo OAuth MCP permanece separado.
 5. O Worker troca o código OAuth, consulta `GET /user` e compara o ID imutável com `ALLOWED_GITHUB_USER_ID`. Só a conta autorizada pode aprovar o pareamento.
 6. O Worker marca o pedido como aprovado no Durable Object. A autorização expira em 5 minutos e não pode ser aprovada novamente.
 7. O AUTO consulta `POST /device/pair/status` enviando `pairingId` e o segredo original por HTTPS. O Worker calcula SHA-256, confere o desafio e o Durable Object consome a autorização em uma operação atômica. Respostas para desafio incorreto não distinguem pedido pendente de aprovado.
