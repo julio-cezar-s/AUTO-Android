@@ -997,7 +997,7 @@ var require_pairing_api = __commonJS({
             });
             const authorizationUrl = buildGithubAuthorizeUrl2({
               clientId: env.GITHUB_CLIENT_ID,
-              redirectUri: `${issuer}/device/pair/callback`,
+              redirectUri: `${issuer}/callback`,
               state,
               codeChallenge: pkce.challenge
             });
@@ -1043,7 +1043,7 @@ var require_pairing_api = __commonJS({
             return json({ error: "pairing_unavailable" }, 503);
           }
         }
-        if (url.pathname === "/device/pair/callback") {
+        if (url.pathname === "/callback") {
           if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
           const params = url.searchParams;
           const state = params.get("state") || "";
@@ -1068,7 +1068,7 @@ var require_pairing_api = __commonJS({
             const accessToken = await exchangeGithubCode2({
               code: params.get("code"),
               verifier: pending.pkceVerifier,
-              redirectUri: `${issuer}/device/pair/callback`,
+              redirectUri: `${issuer}/callback`,
               clientId: env.GITHUB_CLIENT_ID,
               clientSecret: env.GITHUB_CLIENT_SECRET
             });
@@ -6788,6 +6788,11 @@ async function handleGithubCallback(request, env, issuer) {
   try {
     resumed = await oauth.finishUpstream(request);
   } catch (error) {
+    const callbackState = new URL(request.url).searchParams.get("state") || "";
+    if (error instanceof AuthorizationError && /^state_[A-Za-z0-9_-]{40,80}$/.test(callbackState)) {
+      const pairingApi = createPairingApiHandler({ env, issuer });
+      return pairingApi(request);
+    }
     if (error instanceof AuthorizationError) return plainError("Retorno OAuth inv\xE1lido ou expirado. Inicie a conex\xE3o novamente.", 400);
     throw error;
   }
@@ -6839,7 +6844,7 @@ async function handleDefaultRequest(request, env) {
     return plainError("Servi\xE7o indispon\xEDvel ou host n\xE3o autorizado.", 503);
   }
   if (!isConfigured(env)) return plainError("Bridge ainda n\xE3o configurado.", 503);
-  if (url.pathname === "/device/register" || url.pathname === "/device/pair/status" || url.pathname === "/device/pair/callback") {
+  if (url.pathname === "/device/register" || url.pathname === "/device/pair/status") {
     const pairingApi = createPairingApiHandler({ env, issuer });
     return pairingApi(request);
   }
