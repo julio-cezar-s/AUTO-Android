@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createDeviceApiHandler } = require("../src/auto-ai-bridge/device-api.js");
 
-test("a API de pareamento rejeita corpos acima do limite antes de consultar o GitHub", async () => {
+test("pareamento desativado rejeita requisições sem consultar o GitHub", async () => {
   const kv = {
     async get() { return null; },
     async put() {},
@@ -24,6 +24,7 @@ test("a API de pareamento rejeita corpos acima do limite antes de consultar o Gi
     },
     body: JSON.stringify({ deviceId: "A".repeat(32), extra: "x".repeat(5000) })
   }));
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "pairing_temporarily_unavailable" });
   assert.equal(identityCalls, 0);
 });
