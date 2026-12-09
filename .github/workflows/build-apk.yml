@@ -550,6 +550,9 @@ jobs:
       - name: Compilar APK Debug para validação da branch
         if: github.ref == 'refs/heads/auto-ai-bridge'
         working-directory: android
+        env:
+          AUTO_VERSION_CODE: ${{ github.run_number }}
+          AUTO_VERSION_NAME: ${{ env.AUTO_VERSION_NAME }}
         run: bash ./gradlew assembleDebug --no-daemon
 
       - name: Disponibilizar APK Debug para teste na branch
