@@ -12,7 +12,7 @@ Esta pasta contém o Worker remoto e a integração de pareamento do AUTO AI Bri
 - Durable Object SQLite coordena estados de pareamento, consumo único, limite de 60 tentativas e limpeza por alarm.
 - Credencial permanente do aparelho é aleatória; somente seu hash é armazenado no KV.
 - O endpoint antigo que aceitava token pessoal do GitHub permanece desativado.
-- O plugin Android foi atualizado para o novo fluxo nativo: segredo aleatório em memória, desafio SHA-256, OAuth no navegador, confirmação HTTPS e credencial criptografada pelo Android Keystore. A integração ainda aguarda validação completa em CI e teste real no aparelho.
+- O plugin Android foi atualizado para o novo fluxo nativo: segredo aleatório em memória, desafio SHA-256, OAuth no navegador, confirmação HTTPS e credencial criptografada pelo Android Keystore. Os testes de CI, segurança e runtime Cloudflare passaram; ainda falta o teste real no aparelho e a validação contra a versão atual do Worker. Nenhum deploy desta versão foi executado.
 
 ## Testes
 
