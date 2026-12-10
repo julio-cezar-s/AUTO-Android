@@ -451,6 +451,45 @@ var require_github_oauth = __commonJS({
       return { id: user.id, login: user.login, type: user.type };
     }
     __name(fetchGithubIdentity2, "fetchGithubIdentity");
+    async function inspectUpstreamCallback2({ request, kv, cryptoImpl = globalThis.crypto }) {
+      const state = new URL(request.url).searchParams.get("state") || "";
+      const result = {
+        statePresent: Boolean(state),
+        cookiePresent: false,
+        cookieMatches: false,
+        transactionPresent: false,
+        storageCheck: "not_checked"
+      };
+      if (!state) return result;
+      if (!cryptoImpl || !cryptoImpl.subtle) {
+        result.storageCheck = "crypto_unavailable";
+        return result;
+      }
+      const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(state));
+      const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const cookieName = `__Host-auto-bridge-upstream-${hash.slice(0, 16)}`;
+      const cookieHeader = request.headers.get("Cookie") || "";
+      let cookieValue;
+      for (const part of cookieHeader.split(";")) {
+        const separator = part.indexOf("=");
+        if (separator < 0) continue;
+        if (part.slice(0, separator).trim() === cookieName) {
+          cookieValue = part.slice(separator + 1).trim();
+          break;
+        }
+      }
+      result.cookiePresent = typeof cookieValue === "string" && cookieValue.length > 0;
+      result.cookieMatches = result.cookiePresent && cookieValue === hash;
+      try {
+        const stored = await kv.get(`transaction:${hash}`);
+        result.transactionPresent = typeof stored === "string" && stored.length > 0;
+        result.storageCheck = "ok";
+      } catch {
+        result.storageCheck = "unavailable";
+      }
+      return result;
+    }
+    __name(inspectUpstreamCallback2, "inspectUpstreamCallback");
     function isAllowedGithubIdentity2(identity, allowedUserId) {
       return Boolean(identity && Number.isSafeInteger(identity.id) && identity.id > 0 && typeof allowedUserId === "string" && /^[1-9][0-9]{0,19}$/.test(allowedUserId) && String(identity.id) === allowedUserId);
     }
@@ -530,6 +569,7 @@ var require_github_oauth = __commonJS({
       exchangeGithubCode: exchangeGithubCode2,
       fetchGithubIdentity: fetchGithubIdentity2,
       isAllowedGithubIdentity: isAllowedGithubIdentity2,
+      inspectUpstreamCallback: inspectUpstreamCallback2,
       renderConsentPage: renderConsentPage2,
       renderGithubRedirectPage: renderGithubRedirectPage2
     });
@@ -6628,6 +6668,7 @@ var {
   exchangeGithubCode,
   fetchGithubIdentity,
   isAllowedGithubIdentity,
+  inspectUpstreamCallback,
   renderConsentPage,
   renderGithubRedirectPage
 } = import_github_oauth.default;
@@ -6824,6 +6865,22 @@ async function handleGithubCallback(request, env, issuer) {
       const pairingApi = createPairingApiHandler({ env, issuer });
       return pairingApi(request);
     }
+    let diagnostics;
+    try {
+      diagnostics = await inspectUpstreamCallback({ request, kv: env.OAUTH_KV });
+    } catch {
+      diagnostics = {
+        statePresent: Boolean(callbackState),
+        cookiePresent: false,
+        cookieMatches: false,
+        transactionPresent: false,
+        storageCheck: "diagnostic_failed"
+      };
+    }
+    console.warn("[AUTO AI Bridge] upstream_callback_rejected", JSON.stringify({
+      errorType: error instanceof AuthorizationError ? "authorization_error" : "unexpected_error",
+      ...diagnostics
+    }));
     if (error instanceof AuthorizationError) return plainError("Retorno OAuth inv\xE1lido ou expirado. Inicie a conex\xE3o novamente.", 400);
     throw error;
   }
