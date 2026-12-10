@@ -1,4 +1,5 @@
 name: Testes AUTO AI Bridge
+# Revalidação do bundle após ajuste do fluxo de publicação.
 
 on:
   push:
@@ -59,7 +60,6 @@ jobs:
         run: npm run test:bridge
       - name: Testar Worker no runtime Cloudflare
         run: /tmp/auto-ai-bridge-ci/node_modules/.bin/vitest run --config vitest.config.mjs
-
       - name: Preparar bundle para publicação segura
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
@@ -78,7 +78,7 @@ jobs:
               git fetch origin "${GITHUB_REF_NAME}"
               if ! git rebase "origin/${GITHUB_REF_NAME}"; then
                 git rebase --abort || true
-                echo "::error::Conflito ao atualizar o bundle gerado. A execução foi interrompida para evitar publicar um bundle possivelmente desatualizado."
+                echo "::error::Conflito ao atualizar o bundle gerado."
                 exit 1
               fi
               if git push origin "HEAD:${GITHUB_REF_NAME}"; then
