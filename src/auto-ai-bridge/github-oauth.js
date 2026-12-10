@@ -111,7 +111,7 @@ async function fetchGithubIdentity(accessToken, fetchImpl = fetch) {
   return { id: user.id, login: user.login, type: user.type };
 }
 
-async async function inspectUpstreamCallback({ request, kv, cryptoImpl = globalThis.crypto }) {
+async function inspectUpstreamCallback({ request, kv, cryptoImpl = globalThis.crypto }) {
   const state = new URL(request.url).searchParams.get("state") || "";
   const result = {
     statePresent: Boolean(state),
