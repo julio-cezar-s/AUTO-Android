@@ -8,6 +8,7 @@ const {
   exchangeGithubCode,
   fetchGithubIdentity,
   isAllowedGithubIdentity,
+  inspectUpstreamCallback,
   renderConsentPage,
   renderGithubRedirectPage
 } = require("../src/auto-ai-bridge/github-oauth.js");
@@ -137,4 +138,75 @@ test("página intermediária conduz ao GitHub com link manual e destino restrito
   assert.doesNotMatch(html, /<script/);
   assert.throws(() => renderGithubRedirectPage("https://attacker.example/login"), /não autorizado/i);
   assert.throws(() => renderGithubRedirectPage("javascript:alert(1)"));
+});
+
+test("diagnóstico OAuth identifica cookie e transação sem expor valores sensíveis", async () => {
+  const state = "state_" + "a".repeat(43);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state));
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const cookieName = `__Host-auto-bridge-upstream-${hash.slice(0, 16)}`;
+  const request = new Request(`https://bridge.example/callback?state=${state}`, {
+    headers: { Cookie: `${cookieName}=${hash}` }
+  });
+  const result = await inspectUpstreamCallback({
+    request,
+    kv: { get: async key => key === `transaction:${hash}` ? "encrypted-record" : null }
+  });
+  assert.deepEqual(result, {
+    statePresent: true,
+    cookiePresent: true,
+    cookieMatches: true,
+    transactionPresent: true,
+    storageCheck: "ok"
+  });
+  assert.equal(JSON.stringify(result).includes(state), false);
+  assert.equal(JSON.stringify(result).includes(hash), false);
+});
+
+test("diagnóstico OAuth distingue cookie ausente de transação ausente", async () => {
+  const state = "state_" + "b".repeat(43);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state));
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const cookieName = `__Host-auto-bridge-upstream-${hash.slice(0, 16)}`;
+  const missingCookie = await inspectUpstreamCallback({
+    request: new Request(`https://bridge.example/callback?state=${state}`),
+    kv: { get: async () => "encrypted-record" }
+  });
+  assert.equal(missingCookie.cookiePresent, false);
+  assert.equal(missingCookie.transactionPresent, true);
+
+  const wrongCookie = await inspectUpstreamCallback({
+    request: new Request(`https://bridge.example/callback?state=${state}`, {
+      headers: { Cookie: `${cookieName}=wrong-value` }
+    }),
+    kv: { get: async () => null }
+  });
+  assert.equal(wrongCookie.cookiePresent, true);
+  assert.equal(wrongCookie.cookieMatches, false);
+  assert.equal(wrongCookie.transactionPresent, false);
+});
+
+test("diagnóstico OAuth informa indisponibilidade do KV sem propagar dados", async () => {
+  const result = await inspectUpstreamCallback({
+    request: new Request("https://bridge.example/callback?state=state_example"),
+    kv: { get: async () => { throw new Error("storage detail must not escape"); } }
+  });
+  assert.equal(result.storageCheck, "unavailable");
+  assert.equal(result.transactionPresent, false);
+});
+
+test("diagnóstico OAuth não consulta KV quando state está ausente", async () => {
+  let called = false;
+  const result = await inspectUpstreamCallback({
+    request: new Request("https://bridge.example/callback"),
+    kv: { get: async () => { called = true; return null; } }
+  });
+  assert.equal(called, false);
+  assert.deepEqual(result, {
+    statePresent: false,
+    cookiePresent: false,
+    cookieMatches: false,
+    transactionPresent: false,
+    storageCheck: "not_checked"
+  });
 });
