@@ -6844,6 +6844,9 @@ async function handleAuthorize(request, env, issuer) {
     state: upstream.state,
     codeChallenge: pkce.challenge
   });
+  console.info("[AUTO AI Bridge] upstream_cookie_issued", JSON.stringify({
+    setCookieHeaderPresent: upstream.headers.has("Set-Cookie")
+  }));
   upstream.headers.delete("Location");
   upstream.headers.set("Content-Type", "text/html; charset=utf-8");
   upstream.headers.set("Cache-Control", "no-store");
