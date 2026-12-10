@@ -111,6 +111,48 @@ async function fetchGithubIdentity(accessToken, fetchImpl = fetch) {
   return { id: user.id, login: user.login, type: user.type };
 }
 
+async function inspectUpstreamCallback({ request, kv, cryptoImpl = globalThis.crypto }) {
+  const state = new URL(request.url).searchParams.get("state") || "";
+  const result = {
+    statePresent: Boolean(state),
+    cookiePresent: false,
+    cookieMatches: false,
+    transactionPresent: false,
+    storageCheck: "not_checked"
+  };
+  if (!state) return result;
+
+  if (!cryptoImpl || !cryptoImpl.subtle) {
+    result.storageCheck = "crypto_unavailable";
+    return result;
+  }
+
+  const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(state));
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const cookieName = `__Host-auto-bridge-upstream-${hash.slice(0, 16)}`;
+  const cookieHeader = request.headers.get("Cookie") || "";
+  let cookieValue;
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    if (part.slice(0, separator).trim() === cookieName) {
+      cookieValue = part.slice(separator + 1).trim();
+      break;
+    }
+  }
+  result.cookiePresent = typeof cookieValue === "string" && cookieValue.length > 0;
+  result.cookieMatches = result.cookiePresent && cookieValue === hash;
+
+  try {
+    const stored = await kv.get(`transaction:${hash}`);
+    result.transactionPresent = typeof stored === "string" && stored.length > 0;
+    result.storageCheck = "ok";
+  } catch {
+    result.storageCheck = "unavailable";
+  }
+  return result;
+}
+
 function isAllowedGithubIdentity(identity, allowedUserId) {
   return Boolean(identity && Number.isSafeInteger(identity.id) && identity.id > 0 &&
     typeof allowedUserId === "string" && /^[1-9][0-9]{0,19}$/.test(allowedUserId) &&
