@@ -22,6 +22,7 @@ const {
   exchangeGithubCode,
   fetchGithubIdentity,
   isAllowedGithubIdentity,
+  inspectUpstreamCallback,
   renderConsentPage,
   renderGithubRedirectPage
 } = githubOAuthModule;
@@ -235,6 +236,22 @@ async function handleGithubCallback(request, env, issuer) {
       const pairingApi = createPairingApiHandler({ env, issuer });
       return pairingApi(request);
     }
+    let diagnostics;
+    try {
+      diagnostics = await inspectUpstreamCallback({ request, kv: env.OAUTH_KV });
+    } catch {
+      diagnostics = {
+        statePresent: Boolean(callbackState),
+        cookiePresent: false,
+        cookieMatches: false,
+        transactionPresent: false,
+        storageCheck: "diagnostic_failed"
+      };
+    }
+    console.warn("[AUTO AI Bridge] upstream_callback_rejected", JSON.stringify({
+      errorType: error instanceof AuthorizationError ? "authorization_error" : "unexpected_error",
+      ...diagnostics
+    }));
     if (error instanceof AuthorizationError) return plainError("Retorno OAuth inválido ou expirado. Inicie a conexão novamente.", 400);
     throw error;
   }
