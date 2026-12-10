@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - auto-ai-bridge
+      - main
   pull_request:
     branches:
       - main
