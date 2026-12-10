@@ -60,7 +60,7 @@ jobs:
         run: /tmp/auto-ai-bridge-ci/node_modules/.bin/vitest run --config vitest.config.mjs
 
       - name: Preparar bundle para publicação segura
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
