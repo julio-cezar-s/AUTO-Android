@@ -1,0 +1,64 @@
+name: Publicar AUTO AI Bridge no Cloudflare
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-ai-bridge-cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Instalar dependências isoladas do Worker
+        run: |
+          mkdir -p /tmp/auto-ai-bridge-ci
+          npm install --prefix /tmp/auto-ai-bridge-ci --no-save --no-package-lock --ignore-scripts --no-audit --no-fund vitest@^4.1.0 @cloudflare/vitest-plugin@^1.4.0 wrangler@4 @cloudflare/workers-oauth-provider@1.4.0
+          ln -s /tmp/auto-ai-bridge-ci/node_modules node_modules
+
+      - name: Validar sintaxe e testes de segurança
+        run: |
+          node --check src/auto-ai-bridge/entry.mjs
+          node --check src/auto-ai-bridge/pairing-coordinator.mjs
+          npm run test:bridge
+          /tmp/auto-ai-bridge-ci/node_modules/.bin/vitest run --config vitest.config.mjs
+
+      - name: Validar credenciais de publicação
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Configure o segredo CLOUDFLARE_API_TOKEN nas configurações do repositório."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Configure o segredo CLOUDFLARE_ACCOUNT_ID nas configurações do repositório."; exit 1; }
+
+      - name: Publicar Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: /tmp/auto-ai-bridge-ci/node_modules/.bin/wrangler deploy --config wrangler.jsonc
+
+      - name: Confirmar saúde do serviço
+        run: |
+          for attempt in 1 2 3 4 5; do
+            status="$(curl -sS -o /tmp/auto-ai-bridge-health.json -w '%{http_code}' https://auto-ai-bridge.juliocezar.workers.dev/health || true)"
+            if [ "$status" = "200" ] && grep -q '"status":"ok"' /tmp/auto-ai-bridge-health.json; then
+              cat /tmp/auto-ai-bridge-health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::O endpoint /health não confirmou a publicação."
+          cat /tmp/auto-ai-bridge-health.json || true
+          exit 1
