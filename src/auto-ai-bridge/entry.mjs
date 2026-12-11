@@ -173,6 +173,9 @@ async function handleAuthorize(request, env, issuer) {
 
     const details = await oauth.describeConsent(authRequest);
     const consent = await oauth.beginConsent(authRequest);
+    console.warn("[AUTO AI Bridge] consent_page_issued", JSON.stringify({
+      setCookieHeaderPresent: consent.headers.has("Set-Cookie")
+    }));
     consent.headers.set("Content-Type", "text/html; charset=utf-8");
     consent.headers.set("Cache-Control", "no-store");
     consent.headers.set("Referrer-Policy", "no-referrer");
@@ -188,6 +191,11 @@ async function handleAuthorize(request, env, issuer) {
 
   const form = await request.formData();
   const handle = String(form.get("handle") || "");
+  console.warn("[AUTO AI Bridge] consent_submit_received", JSON.stringify({
+    handlePresent: Boolean(handle),
+    approveSelected: form.get("decision") === "approve",
+    selectedScopeCount: form.getAll("scope").length
+  }));
   if (form.get("decision") !== "approve") {
     const denied = await oauth.denyConsent(request, handle);
     return new Response(null, { status: 303, headers: denied.headers });
@@ -199,6 +207,9 @@ async function handleAuthorize(request, env, issuer) {
     return new Response(null, { status: 303, headers: denied.headers });
   }
   const approved = await oauth.approveConsent(request, handle, { scope: selectedScopes });
+  console.warn("[AUTO AI Bridge] consent_approved", JSON.stringify({
+    setCookieHeaderPresent: approved.headers.has("Set-Cookie")
+  }));
   if (!approved.request.scope.includes(MCP_SCOPE)) {
     return plainError("Permissão de leitura obrigatória não concedida.", 403);
   }
@@ -214,8 +225,16 @@ async function handleAuthorize(request, env, issuer) {
     state: upstream.state,
     codeChallenge: pkce.challenge
   });
-  console.info("[AUTO AI Bridge] upstream_cookie_issued", JSON.stringify({
-    setCookieHeaderPresent: upstream.headers.has("Set-Cookie")
+  const setCookieHeaders = typeof upstream.headers.getSetCookie === "function"
+    ? upstream.headers.getSetCookie()
+    : [];
+  const combinedSetCookie = upstream.headers.get("Set-Cookie") || "";
+  console.warn("[AUTO AI Bridge] upstream_cookie_issued", JSON.stringify({
+    setCookieHeaderPresent: upstream.headers.has("Set-Cookie"),
+    setCookieHeaderCount: setCookieHeaders.length || null,
+    upstreamCookiePresent: setCookieHeaders.some(value =>
+      value.startsWith("__Host-auto-bridge-upstream-")
+    ) || /(?:^|,\\s*)__Host-auto-bridge-upstream-/.test(combinedSetCookie)
   }));
   upstream.headers.delete("Location");
   upstream.headers.set("Content-Type", "text/html; charset=utf-8");
