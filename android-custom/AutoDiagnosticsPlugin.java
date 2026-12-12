@@ -4,6 +4,7 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Debug;
@@ -98,4 +99,22 @@ public class AutoDiagnosticsPlugin extends Plugin {
             call.reject("Não foi possível consultar o diagnóstico do aparelho.", error);
         }
     }
+
+    @PluginMethod
+    public void openDeviceCare(PluginCall call) {
+        try {
+            final String packageName = "com.samsung.android.lool";
+            PackageManager packageManager = getContext().getPackageManager();
+            Intent launchIntent = packageManager.getLaunchIntentForPackage(packageName);
+            if (launchIntent == null) {
+                call.reject("A Assistência do aparelho da Samsung não foi encontrada ou não possui uma tela de abertura disponível.");
+                return;
+            }
+            getActivity().startActivity(launchIntent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Não foi possível abrir a Assistência do aparelho da Samsung.", error);
+        }
+    }
+
 }
