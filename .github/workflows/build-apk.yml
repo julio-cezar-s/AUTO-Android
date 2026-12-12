@@ -441,6 +441,7 @@ jobs:
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           test -f "$MANIFEST"
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           path = Path("android/app/src/main/AndroidManifest.xml")
@@ -454,14 +455,14 @@ jobs:
               if f'android:name="{permission}"' not in content
           ]
           if missing:
-              marker = "    <application"
-              if marker not in content:
+              application_match = re.search(r"<application\\b", content)
+              if not application_match:
                   raise SystemExit("Não foi possível localizar a tag <application> no AndroidManifest.xml")
               declarations = "".join(
                   f'    <uses-permission android:name="{permission}" />\n'
                   for permission in missing
               )
-              content = content.replace(marker, declarations + marker, 1)
+              content = content[:application_match.start()] + declarations + content[application_match.start():]
               path.write_text(content, encoding="utf-8")
           print("Permissões de localização verificadas:", ", ".join(permissions))
           PY
