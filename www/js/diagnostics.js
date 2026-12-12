@@ -121,6 +121,7 @@ window.AUTO.diagnostics = {
     const level = percent >= 90 ? "critical" : percent >= 75 ? "high" : percent >= 50 ? "moderate" : "low";
     track.classList.remove("level-low", "level-moderate", "level-high", "level-critical");
     track.classList.add("level-" + level);
+    if (bar) bar.style.backgroundSize = (10000 / Math.max(percent, 1)) + "% 100%";
     if (label) {
       label.textContent = percent + "%";
       label.dataset.level = level;
