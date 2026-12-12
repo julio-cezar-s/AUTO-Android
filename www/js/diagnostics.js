@@ -368,7 +368,41 @@ window.AUTO.diagnostics = {
     }
   },
 
+  async openDeviceCare() {
+    const button = document.getElementById("openDeviceCare");
+    const status = document.getElementById("deviceCareStatus");
+    const plugin = window.AUTO.nativePlugins?.AutoDiagnostics;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "ABRINDO...";
+    }
+    try {
+      if (!window.Capacitor?.isNativePlatform?.() || !plugin?.openDeviceCare) {
+        throw new Error("Este recurso está disponível somente no APK Android atualizado.");
+      }
+      await plugin.openDeviceCare();
+      if (status) status.textContent = "Assistência do aparelho aberta. Toque em Otimizar agora no aplicativo Samsung, se desejar.";
+      window.AUTO.logs?.add("Assistência do aparelho Samsung aberta.");
+      return true;
+    } catch (error) {
+      const message = String(error?.message || "Não foi possível abrir a Assistência do aparelho.");
+      if (status) status.textContent = message;
+      window.AUTO.logs?.add("Falha ao abrir a Assistência do aparelho Samsung.", "warning");
+      return false;
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "ABRIR ASSISTÊNCIA DO APARELHO";
+      }
+    }
+  },
+
   init() {
+    const deviceCareButton = document.getElementById("openDeviceCare");
+    if (deviceCareButton && !deviceCareButton.dataset.bound) {
+      deviceCareButton.dataset.bound = "true";
+      deviceCareButton.addEventListener("click", () => this.openDeviceCare());
+    }
     const performanceButton = document.getElementById("performanceAnalyze");
     if (performanceButton && !performanceButton.dataset.bound) {
       performanceButton.dataset.bound = "true";
