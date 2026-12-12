@@ -90,3 +90,25 @@ test("barras de RAM e armazenamento mantêm o gradiente neon completo", () => {
   assert.match(source, /diagnosticsRamBar/);
   assert.match(source, /diagnosticsStorageBar/);
 });
+
+
+test("diagnóstico da CPU identifica processadores disponíveis e não afirma núcleos físicos", () => {
+  assert.equal(diagnostics.cpuProcessorLabel({ cpuCores: 8, cpuArchitecture: "arm64-v8a" }),
+    "8 processadores lógicos disponíveis ao app • arm64-v8a");
+  assert.equal(diagnostics.cpuProcessorLabel({ cpuCores: 0, cpuArchitecture: "arm64-v8a" }), "arm64-v8a");
+});
+
+test("modelo e fabricante do SoC ausentes ou desconhecidos são apresentados com segurança", () => {
+  assert.equal(diagnostics.cpuSocValue("Exynos 1480"), "Exynos 1480");
+  assert.equal(diagnostics.cpuSocValue("Samsung"), "Samsung");
+  assert.equal(diagnostics.cpuSocValue(null), "Não informado pelo Android");
+  assert.equal(diagnostics.cpuSocValue("unknown"), "Não informado pelo Android");
+});
+
+test("interface mantém os campos independentes de modelo e fabricante do SoC", () => {
+  const section = fs.readFileSync("www/sections/diagnostics.html", "utf8");
+  assert.match(section, /id="diagnosticsCpuSoc"/);
+  assert.match(section, /id="diagnosticsCpuManufacturer"/);
+  assert.ok(source.includes('this.setText("diagnosticsCpuSoc", this.cpuSocValue(data.cpuSocModel))'));
+  assert.ok(source.includes('this.setText("diagnosticsCpuManufacturer", this.cpuSocValue(data.cpuSocManufacturer))'));
+});
