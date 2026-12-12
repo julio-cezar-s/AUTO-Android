@@ -81,3 +81,12 @@ test("atalho da Assistência Samsung usa somente o método nativo dedicado", () 
   assert.match(source, /Assistência do aparelho aberta/);
   assert.match(source, /Este recurso está disponível somente no APK Android atualizado/);
 });
+
+
+test("barras de RAM e armazenamento mantêm o gradiente neon completo", () => {
+  const css = fs.readFileSync("www/css/style-diagnostics.css", "utf8");
+  assert.match(css, /\.diagnostic-track span\{[^}]*background-image:linear-gradient\(90deg,#14e087 0%,#14e087 12%,#b8f52b 28%,#ffd13d 52%,#ff7a29 76%,#ff384a 100%\)/);
+  assert.match(source, /bar\.style\.backgroundSize = \(10000 \/ Math\.max\(percent, 1\)\) \+ "% 100%"/);
+  assert.match(source, /diagnosticsRamBar/);
+  assert.match(source, /diagnosticsStorageBar/);
+});
