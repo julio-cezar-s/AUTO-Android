@@ -114,6 +114,20 @@ window.AUTO.diagnostics = {
     }
   },
 
+  setMetricLevel(bar, percent, labelId) {
+    const track = bar?.closest(".diagnostic-track");
+    const label = document.getElementById(labelId);
+    if (!track) return;
+    const level = percent >= 90 ? "critical" : percent >= 75 ? "high" : percent >= 50 ? "moderate" : "low";
+    track.classList.remove("level-low", "level-moderate", "level-high", "level-critical");
+    track.classList.add("level-" + level);
+    if (label) {
+      label.textContent = percent + "%";
+      label.dataset.level = level;
+      label.style.color = level === "critical" ? "#ff384a" : level === "high" ? "#ff7a29" : level === "moderate" ? "#ffd13d" : "#14e087";
+    }
+  },
+
   renderSnapshot(data, updatedAt, saved = false) {
     if (!data || typeof data !== "object") return false;
     this.latest = data;
@@ -152,8 +166,18 @@ window.AUTO.diagnostics = {
     const storagePercent = totalStorage > 0 ? Math.min(100, Math.round((totalStorage - freeStorage) / totalStorage * 100)) : 0;
     const ramBar = document.getElementById("diagnosticsRamBar");
     const storageBar = document.getElementById("diagnosticsStorageBar");
-    if (ramBar) ramBar.style.width = ramPercent + "%";
-    if (storageBar) storageBar.style.width = storagePercent + "%";
+    if (ramBar) {
+      ramBar.style.width = ramPercent + "%";
+      this.setMetricLevel(ramBar, ramPercent, "diagnosticsRamPercent");
+    }
+    if (storageBar) {
+      storageBar.style.width = storagePercent + "%";
+      this.setMetricLevel(storageBar, storagePercent, "diagnosticsStoragePercent");
+    }
+    const ramTrack = ramBar?.closest(".diagnostic-track");
+    const storageTrack = storageBar?.closest(".diagnostic-track");
+    if (ramTrack) ramTrack.setAttribute("aria-valuenow", String(ramPercent));
+    if (storageTrack) storageTrack.setAttribute("aria-valuenow", String(storagePercent));
 
     const notes = [];
     const thermal = Number(data.thermalStatus);

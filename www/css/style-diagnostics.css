@@ -1,25 +1,49 @@
-/* Diagnóstico local do dispositivo */
-.auto-diagnostics{margin-top:12px}
-.diagnostic-metric{margin-top:18px}
-.diagnostic-label{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:11px;color:var(--muted)}
-.diagnostic-label strong{font-size:12px;color:#fff}
-.diagnostic-value{font-size:17px;font-weight:700;margin-top:7px}
-.diagnostic-track{height:8px;border-radius:10px;background:#050d18;border:1px solid var(--border);overflow:hidden;margin-top:8px}
-.diagnostic-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#16c784,#e2b86b);transition:width .3s}
-.diagnostic-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.diagnostic-details div{background:#050d18;border:1px solid var(--border);border-radius:9px;padding:10px;min-width:0}
-.diagnostic-details span,.diagnostic-details strong{display:block;overflow-wrap:anywhere}
-.diagnostic-details span{font-size:10px;color:var(--muted)}
-.diagnostic-details strong{font-size:12px;margin-top:6px}
-.diagnostic-analysis{background:#10243d;border:1px solid var(--border);border-radius:9px;padding:12px;margin-top:14px}
-.diagnostic-analysis strong{font-size:12px}
-.diagnostic-analysis p{margin-top:6px}
-.diagnostic-note{font-size:10px!important;color:#e2b86b!important}
-
-
-
-
-/* Métricas avançadas do diagnóstico */
-.diagnostic-details{grid-template-columns:repeat(2,minmax(0,1fr))}
-.diagnostic-details div{min-height:66px}
-.diagnostic-details strong{line-height:1.4}
+/* Painel de diagnóstico AUTO — visual neon azul-marinho */
+.auto-diagnostics-section{margin-top:28px}
+.auto-diagnostics-section>.auto-diagnostics-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.auto-diagnostics-eyebrow{display:inline-block;color:#66c7ff;font-size:9px;font-weight:800;letter-spacing:1.25px;margin-bottom:7px}
+.auto-diagnostics-heading h2{font-size:23px;line-height:1.2;margin:0 0 6px;color:#f5faff;letter-spacing:-.35px}
+.auto-diagnostics-heading p,.diagnostic-section-heading p{margin:0;color:#9eb5cf;font-size:11px;line-height:1.5}
+.auto-ai-free{flex:0 0 auto;padding:6px 10px;border:1px solid #15517a;border-radius:20px;background:#0d304d;color:#66c7ff;font-size:9px;font-weight:800;letter-spacing:.7px}
+.auto-diagnostics-status{display:flex;align-items:center;gap:10px;padding:14px 15px;margin:0 0 18px;border:1px solid #126b52;border-radius:16px;background:linear-gradient(135deg,#0b2933,#0a202d);box-shadow:0 0 16px rgba(20,224,135,.08)}
+.auto-diagnostics-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#14e087;box-shadow:0 0 7px #14e087,0 0 15px rgba(20,224,135,.65)}
+.auto-diagnostics-status>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.auto-diagnostics-status strong{font-size:13px;color:#eafcf5}
+.auto-diagnostics-status span:not(.auto-diagnostics-status-dot){font-size:10px;line-height:1.45;color:#9eb5cf;overflow-wrap:anywhere}
+.diagnostic-group{margin-top:19px}
+.diagnostic-section-heading{margin-bottom:10px}
+.diagnostic-section-heading h3{font-size:16px;color:#f5faff;margin:0 0 4px;font-weight:800;letter-spacing:-.2px}
+.diagnostic-metric{margin-top:10px;padding:14px;border:1px solid #1c3857;border-radius:15px;background:linear-gradient(145deg,#0d1c30,#0a192b);box-shadow:0 7px 18px rgba(0,0,0,.13)}
+.diagnostic-label{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:10px;color:#9eb5cf}
+.diagnostic-label strong{font-size:12px;line-height:1.35;color:#f5faff}
+.diagnostic-label span{text-align:right;font-size:9px;line-height:1.35}
+.diagnostic-value-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.diagnostic-value-row>strong{font-size:14px;line-height:1.4;color:#dceaff;overflow-wrap:anywhere}
+.diagnostic-percent{font-size:16px;font-weight:900;color:#14e087;text-shadow:0 0 9px currentColor}
+.diagnostic-track{height:10px;border-radius:20px;background:#030912;border:1px solid #1c3857;overflow:hidden;margin-top:9px;box-shadow:inset 0 1px 4px rgba(0,0,0,.55)}
+.diagnostic-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#14e087,#14e087);box-shadow:0 0 7px #14e087,0 0 14px rgba(20,224,135,.7);transition:width .45s ease,background .25s ease,box-shadow .25s ease}
+.diagnostic-track.level-low span{background:linear-gradient(90deg,#14e087,#35f5a0);box-shadow:0 0 7px #14e087,0 0 14px rgba(20,224,135,.72)}
+.diagnostic-track.level-moderate span{background:linear-gradient(90deg,#14e087,#ffd13d);box-shadow:0 0 7px #ffd13d,0 0 14px rgba(255,209,61,.7)}
+.diagnostic-track.level-high span{background:linear-gradient(90deg,#14e087,#ffd13d,#ff7a29);box-shadow:0 0 8px #ff7a29,0 0 16px rgba(255,122,41,.72)}
+.diagnostic-track.level-critical span{background:linear-gradient(90deg,#14e087,#ffd13d,#ff7a29,#ff384a);box-shadow:0 0 8px #ff384a,0 0 18px rgba(255,56,74,.85)}
+.diagnostic-track.level-moderate~.diagnostic-levels span:nth-child(2),.diagnostic-track.level-high~.diagnostic-levels span:nth-child(3),.diagnostic-track.level-critical~.diagnostic-levels span:nth-child(4){text-shadow:0 0 8px currentColor}
+.diagnostic-levels{display:flex;justify-content:space-between;gap:4px;margin-top:7px;font-size:7px;font-weight:900;letter-spacing:.15px}
+.diagnostic-levels span:nth-child(1){color:#14e087}.diagnostic-levels span:nth-child(2){color:#ffd13d}.diagnostic-levels span:nth-child(3){color:#ff7a29}.diagnostic-levels span:nth-child(4){color:#ff384a}
+.diagnostic-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.diagnostic-details>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;min-height:76px;padding:11px;border:1px solid #1c3857;border-radius:13px;background:linear-gradient(145deg,#0d1c30,#0a192b);box-shadow:0 5px 14px rgba(0,0,0,.12)}
+.diagnostic-details span{font-size:9px;line-height:1.4;color:#9eb5cf;overflow-wrap:anywhere}
+.diagnostic-details strong{font-size:13px;line-height:1.35;color:#f5faff;overflow-wrap:anywhere}
+.diagnostic-analysis,.diagnostic-bridge{margin-top:15px;padding:14px;border:1px solid #1f4d73;border-radius:15px;background:linear-gradient(145deg,#0e2438,#0b1d30)}
+.diagnostic-analysis-heading,.diagnostic-bridge-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.diagnostic-analysis-heading>strong,.diagnostic-bridge-heading>strong{font-size:13px;color:#f5faff}
+.diagnostic-analysis-indicator,.diagnostic-bridge-badge{padding:5px 7px;border-radius:12px;background:#0d304d;color:#82cfff;font-size:8px;font-weight:800;letter-spacing:.4px}
+.diagnostic-analysis p,.diagnostic-bridge p{margin:7px 0 0;color:#c4d4e5;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+#diagnosticsRefresh.diagnostic-refresh{margin-top:15px;min-height:50px;border:1px solid #397fc2;border-radius:13px;background:linear-gradient(110deg,#062044 0%,#0a2f5c 48%,#1967b5 100%);box-shadow:0 5px 17px rgba(10,75,150,.32),inset 0 1px 0 rgba(255,255,255,.1);font-size:12px;font-weight:900;letter-spacing:.45px}
+#diagnosticsRefresh.diagnostic-refresh:disabled{opacity:.72;filter:saturate(.8)}
+.diagnostic-bridge .btn-blue{margin-top:12px;background:linear-gradient(110deg,#092c50,#145d96);border:1px solid #2878b5}
+.diagnostic-bridge .btn-red{margin-top:9px}
+.diagnostic-note{font-size:9px!important;color:#9eb5cf!important;line-height:1.55!important}
+.diagnostic-privacy-note{margin-top:12px}
+.diagnostic-bridge [hidden]{display:none!important}
+@media(max-width:360px){.auto-diagnostics-heading h2{font-size:21px}.diagnostic-details{gap:7px}.diagnostic-details>div{padding:9px;min-height:72px}.diagnostic-details span{font-size:8px}.diagnostic-details strong{font-size:12px}.diagnostic-label{align-items:flex-start}.diagnostic-label strong{max-width:58%}}
+@media(min-width:600px){.diagnostic-details{grid-template-columns:repeat(3,minmax(0,1fr))}.diagnostic-metric{padding:16px}}
