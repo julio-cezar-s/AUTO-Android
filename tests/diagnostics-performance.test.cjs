@@ -73,3 +73,11 @@ test("sinalização lowMemory é respeitada mesmo sem números de RAM", () => {
   });
   assert.ok(report.items.some(item => item.title.includes("pouca memória")));
 });
+
+
+test("atalho da Assistência Samsung usa somente o método nativo dedicado", () => {
+  assert.match(source, /async openDeviceCare\(\)/);
+  assert.match(source, /plugin\.openDeviceCare\(\)/);
+  assert.match(source, /Assistência do aparelho aberta/);
+  assert.match(source, /Este recurso está disponível somente no APK Android atualizado/);
+});
