@@ -36,6 +36,9 @@ window.AUTO.device = {
     }
   },
 
+  openSystemUpdateSettings() {
+    return this.openAndroidSettings("openSystemUpdateSettings", "deviceSystemUpdateButton", "deviceSystemUpdateResult", "VERIFICANDO...");
+  },
   openAllApps() {
     return this.openAndroidSettings("openAllApps", "deviceAppsButton", "deviceAppsResult", "ABRINDO...");
   },
