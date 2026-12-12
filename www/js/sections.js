@@ -31,7 +31,6 @@ window.AUTO.sections = {
       "supabase",
       "cloudflare",
       "security",
-      "whatsapp",
       "macrodroid",
       "automation",
       "activity"

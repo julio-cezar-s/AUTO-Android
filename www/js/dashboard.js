@@ -58,11 +58,6 @@
         nodes: [body.querySelector("#securityCredentials")]
       },
       {
-        id: "whatsapp", icon: "whatsapp", title: "WhatsApp",
-        description: "Abrir o WhatsApp, iniciar conversas e compartilhar conteúdo.",
-        nodes: [findSection("WhatsApp")]
-      },
-      {
         id: "device", icon: "📱", title: "Dispositivo",
         description: "GPS, bateria, notificações, vibração e conexão.",
         nodes: [deviceHeading, deviceGrid]
@@ -125,7 +120,7 @@
       card.setAttribute("aria-label", "Abrir " + category.title);
 
       let icon;
-      if (["github", "supabase", "cloudflare", "whatsapp"].includes(category.icon)) {
+      if (["github", "supabase", "cloudflare"].includes(category.icon)) {
         icon = document.createElement("img");
         icon.src = "img/brands/" + category.icon + ".svg";
         icon.alt = category.title;

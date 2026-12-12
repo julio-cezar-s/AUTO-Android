@@ -14,7 +14,6 @@
     ["supabaseProjects", "init", false],
     ["supabaseDatabase", "init", false],
     ["cloudflare", "init", false],
-    ["whatsapp", "init", false],
     ["githubFiles", "init", false],
     ["githubEditor", "init", false],
     ["githubFileCompare", "init", false],
