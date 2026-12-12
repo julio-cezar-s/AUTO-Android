@@ -68,6 +68,18 @@ window.AUTO.diagnostics = {
     };
     return Number(value) >= 0 ? (labels[Number(value)] || "Não informado") : "Não disponível nesta versão";
   },
+  cpuProcessorLabel(data) {
+    const count = Number(data?.cpuCores);
+    const abi = data?.cpuArchitecture || "arquitetura não informada";
+    return Number.isFinite(count) && count > 0
+      ? count + " processadores lógicos disponíveis ao app • " + abi
+      : abi;
+  },
+
+  cpuSocValue(value) {
+    const normalized = typeof value === "string" ? value.trim() : "";
+    return normalized && normalized.toLowerCase() !== "unknown" ? normalized : "Não informado pelo Android";
+  },
 
   async checkBatteryTemperature() {
     const plugin = window.AUTO.nativePlugins?.AutoDiagnostics;
@@ -156,9 +168,9 @@ window.AUTO.diagnostics = {
     this.setText("diagnosticsThermal", this.thermalState(data.thermalStatus));
     this.setText("diagnosticsUptime", this.formatDuration(data.uptimeMs));
 
-    const cores = Number(data.cpuCores);
-    const abi = data.cpuArchitecture || "arquitetura não informada";
-    this.setText("diagnosticsCpu", Number.isFinite(cores) && cores > 0 ? cores + " núcleos • " + abi : abi);
+    this.setText("diagnosticsCpu", this.cpuProcessorLabel(data));
+    this.setText("diagnosticsCpuSoc", this.cpuSocValue(data.cpuSocModel));
+    this.setText("diagnosticsCpuManufacturer", this.cpuSocValue(data.cpuSocManufacturer));
     this.setText("diagnosticsAppCpu", this.formatDuration(data.appCpuTimeMs));
     this.setText("diagnosticsDevice",
       [data.deviceModel, data.androidVersion ? "Android " + data.androidVersion : ""].filter(Boolean).join(" • ") || "Não informado");
