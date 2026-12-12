@@ -139,6 +139,16 @@ jobs:
 
           manifest = root / "app/src/main/AndroidManifest.xml"
           xml = manifest.read_text(encoding="utf-8")
+          if "<queries>" not in xml:
+              queries = """
+              <queries>
+                  <package android:name="com.samsung.android.lool" />
+              </queries>
+              """
+              application_index = xml.find("<application")
+              if application_index < 0:
+                  raise SystemExit("Tag application não encontrada no Manifest.")
+              xml = xml[:application_index] + queries + "\\n" + xml[application_index:]
           activity_pattern = re.compile(r'<activity\b(?=[^>]*android:name="(?:' + re.escape(package_name) + r'\.)?\.?MainActivity")[^>]*>', re.S)
           activity_match = activity_pattern.search(xml)
           if not activity_match:
