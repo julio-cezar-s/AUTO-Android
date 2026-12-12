@@ -1,7 +1,10 @@
 package com.juliocezar.auto;
 
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -14,6 +17,32 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "AutoDeviceSettings")
 public class AutoDeviceSettingsPlugin extends Plugin {
+    @PluginMethod
+    public void openSystemUpdateSettings(PluginCall call) {
+        try {
+            Intent updateIntent = new Intent("android.settings.SYSTEM_UPDATE_SETTINGS");
+            PackageManager packageManager = getContext().getPackageManager();
+            ResolveInfo selected = null;
+            for (ResolveInfo candidate : packageManager.queryIntentActivities(
+                    updateIntent, PackageManager.MATCH_SYSTEM_ONLY)) {
+                if (candidate.activityInfo != null && candidate.priority > 0
+                        && (selected == null || candidate.priority > selected.priority)) {
+                    selected = candidate;
+                }
+            }
+            if (selected == null || selected.activityInfo == null) {
+                call.reject("A tela de atualização do sistema não está disponível nesta versão do Android ou neste aparelho.");
+                return;
+            }
+            updateIntent.setComponent(new ComponentName(
+                    selected.activityInfo.packageName, selected.activityInfo.name));
+            getActivity().startActivity(updateIntent);
+            resolve(call, "Tela oficial de atualização do Android aberta. A verificação e instalação são controladas pelo sistema.");
+        } catch (Exception error) {
+            call.reject("Não foi possível abrir a tela oficial de atualização do Android.", error);
+        }
+    }
+
     @PluginMethod
     public void openAllApps(PluginCall call) {
         try {
