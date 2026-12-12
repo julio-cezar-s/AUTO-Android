@@ -199,6 +199,118 @@ window.AUTO.diagnostics = {
     return true;
   },
 
+  buildPerformanceReport(data) {
+    const items = [];
+    const metric = (value) => value === null || value === undefined || value === "" ? null : Number(value);
+    const totalRam = metric(data?.totalRamBytes);
+    const availableRam = metric(data?.availableRamBytes);
+    const totalStorage = metric(data?.totalStorageBytes);
+    const freeStorage = metric(data?.freeStorageBytes);
+    const thermal = metric(data?.thermalStatus);
+    const batteryTemperature = metric(data?.batteryTemperatureC);
+    const batteryHealth = metric(data?.batteryHealth);
+
+    if (totalStorage > 0 && freeStorage !== null && Number.isFinite(freeStorage)) {
+      const freePercent = Math.max(0, Math.min(100, freeStorage / totalStorage * 100));
+      if (freePercent <= 10) {
+        items.push({ level: "critical", title: "Armazenamento quase cheio", detail: "Restam " + freePercent.toFixed(0) + "% livres. Revise arquivos grandes e downloads nas ferramentas do Android; não apague itens sem conferir." });
+      } else if (freePercent <= 20) {
+        items.push({ level: "warning", title: "Pouco espaço disponível", detail: "Restam " + freePercent.toFixed(0) + "% livres. Considere revisar downloads e arquivos que você reconhece." });
+      }
+    }
+
+    if (totalRam > 0 && availableRam !== null && Number.isFinite(availableRam)) {
+      const availablePercent = Math.max(0, Math.min(100, availableRam / totalRam * 100));
+      if (data.lowMemory || availablePercent <= 8) {
+        items.push({ level: "warning", title: "Pouca memória RAM disponível", detail: "O Android sinalizou pressão de memória. Feche manualmente apenas atividades que você não estiver usando; não é recomendado forçar o encerramento de todos os aplicativos." });
+      } else if (availablePercent <= 15) {
+        items.push({ level: "info", title: "Memória RAM com pouca folga", detail: "A memória disponível está reduzida nesta leitura. O Android gerencia automaticamente os processos em segundo plano." });
+      }
+    } else if (data?.lowMemory) {
+      items.push({ level: "warning", title: "Android sinalizou pouca memória", detail: "O sistema informou baixa memória disponível, mas não forneceu valores suficientes para calcular o percentual." });
+    }
+
+    if (thermal !== null && Number.isFinite(thermal)) {
+      if (thermal >= 3) {
+        items.push({ level: "critical", title: "Temperatura do sistema elevada", detail: "O Android sinalizou condição térmica " + this.thermalState(thermal).toLowerCase() + ". Reduza tarefas pesadas, desconecte o carregador se estiver aquecendo e deixe o aparelho esfriar." });
+      } else if (thermal === 2) {
+        items.push({ level: "warning", title: "Temperatura do sistema moderada", detail: "Evite jogos ou tarefas pesadas por enquanto e mantenha o aparelho em local ventilado." });
+      }
+    }
+
+    if (batteryTemperature !== null && Number.isFinite(batteryTemperature)) {
+      if (batteryTemperature >= 45) {
+        items.push({ level: "critical", title: "Bateria muito quente", detail: "A leitura foi de " + batteryTemperature.toFixed(1).replace(".", ",") + " °C. Interrompa tarefas pesadas e deixe o aparelho esfriar naturalmente." });
+      } else if (batteryTemperature >= 40) {
+        items.push({ level: "warning", title: "Bateria aquecida", detail: "A leitura foi de " + batteryTemperature.toFixed(1).replace(".", ",") + " °C. Evite uso intenso até a temperatura baixar." });
+      }
+    }
+
+    if (batteryHealth !== null && [3, 4, 5, 6, 7].includes(batteryHealth)) {
+      items.push({ level: "warning", title: "Condição da bateria merece atenção", detail: "O Android informou: " + this.batteryHealth(batteryHealth) + ". Consulte a assistência ou as ferramentas oficiais do fabricante se o aviso persistir." });
+    }
+
+    if (!items.length) {
+      items.push({ level: "good", title: "Nenhum problema relevante identificado", detail: "As métricas disponíveis não indicaram uma ação necessária. O Android já gerencia memória e processos automaticamente." });
+    }
+
+    const critical = items.filter(item => item.level === "critical").length;
+    const warning = items.filter(item => item.level === "warning").length;
+    const summary = critical ? "Foram encontrados pontos importantes que merecem atenção."
+      : warning ? "Há recomendações para ajudar a manter o aparelho em boas condições."
+      : "O aparelho não apresentou alertas relevantes nas métricas disponíveis.";
+    return { summary, items };
+  },
+
+  renderPerformanceReport(report) {
+    const container = document.getElementById("performanceResults");
+    if (!container || !report) return;
+    container.replaceChildren();
+    const summary = document.createElement("p");
+    summary.className = "performance-summary";
+    summary.textContent = report.summary;
+    container.appendChild(summary);
+
+    report.items.forEach((item) => {
+      const card = document.createElement("article");
+      card.className = "performance-result performance-" + item.level;
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const detail = document.createElement("p");
+      detail.textContent = item.detail;
+      card.append(title, detail);
+      container.appendChild(card);
+    });
+  },
+
+  async analyzePerformance() {
+    const button = document.getElementById("performanceAnalyze");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "ANALISANDO...";
+    }
+    try {
+      let data = this.latest;
+      if (!data) data = await this.refresh();
+      if (!data) {
+        this.renderPerformanceReport({
+          summary: "Não foi possível obter métricas atuais.",
+          items: [{ level: "warning", title: "Atualize o diagnóstico", detail: "Verifique se o AUTO está instalado como APK atualizado e tente novamente." }]
+        });
+        return null;
+      }
+      const report = this.buildPerformanceReport(data);
+      this.renderPerformanceReport(report);
+      window.AUTO.logs?.add("Análise segura de desempenho concluída.");
+      return report;
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "ANALISAR DESEMPENHO";
+      }
+    }
+  },
+
   restoreLatest() {
     try {
       const saved = JSON.parse(localStorage.getItem("auto.diagnostics.latest.v1") || "null");
@@ -257,6 +369,11 @@ window.AUTO.diagnostics = {
   },
 
   init() {
+    const performanceButton = document.getElementById("performanceAnalyze");
+    if (performanceButton && !performanceButton.dataset.bound) {
+      performanceButton.dataset.bound = "true";
+      performanceButton.addEventListener("click", () => this.analyzePerformance());
+    }
     const button = document.getElementById("diagnosticsRefresh");
     if (button && !button.dataset.bound) {
       button.dataset.bound = "true";
