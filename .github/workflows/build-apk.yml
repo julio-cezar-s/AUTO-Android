@@ -455,7 +455,7 @@ jobs:
               if f'android:name="{permission}"' not in content
           ]
           if missing:
-              application_match = re.search(r"<application\\b", content)
+              application_match = re.search(r"<application\b", content)
               if not application_match:
                   raise SystemExit("Não foi possível localizar a tag <application> no AndroidManifest.xml")
               declarations = "".join(
