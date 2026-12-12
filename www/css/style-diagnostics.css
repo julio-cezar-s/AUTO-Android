@@ -47,3 +47,26 @@
 .diagnostic-bridge [hidden]{display:none!important}
 @media(max-width:360px){.auto-diagnostics-heading h2{font-size:21px}.diagnostic-details{gap:7px}.diagnostic-details>div{padding:9px;min-height:72px}.diagnostic-details span{font-size:8px}.diagnostic-details strong{font-size:12px}.diagnostic-label{align-items:flex-start}.diagnostic-label strong{max-width:58%}}
 @media(min-width:600px){.diagnostic-details{grid-template-columns:repeat(3,minmax(0,1fr))}.diagnostic-metric{padding:16px}}
+
+
+/* Assistente local de desempenho — somente análise e recomendações */
+.performance-assistant{margin-top:18px;padding:15px;border:1px solid #24547a;border-radius:17px;background:linear-gradient(145deg,#102a42,#0a1b2d);box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.performance-assistant-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.performance-assistant-heading>div{min-width:0}
+.performance-assistant-eyebrow{display:block;margin-bottom:6px;color:#70caff;font-size:8px;font-weight:900;letter-spacing:1px}
+.performance-assistant-heading h3{margin:0 0 5px;color:#f5faff;font-size:17px;letter-spacing:-.2px}
+.performance-assistant-heading p{margin:0;color:#a9bfd5;font-size:10px;line-height:1.5}
+.performance-assistant-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #286b98;border-radius:12px;background:#0d3655;color:#8bd5ff;font-size:21px}
+#performanceAnalyze.performance-analyze{width:100%;min-height:47px;margin-top:13px;border:1px solid #3987c5;border-radius:12px;background:linear-gradient(110deg,#08264b,#0d4c83 58%,#1873bd);color:#fff;font-size:11px;font-weight:900;letter-spacing:.45px;box-shadow:0 5px 16px rgba(10,75,150,.25)}
+#performanceAnalyze:disabled{opacity:.7}
+.performance-results{display:grid;gap:8px;margin-top:12px}
+.performance-empty,.performance-summary{margin:0;color:#c5d7e8;font-size:10px;line-height:1.55}
+.performance-summary{font-weight:800;color:#eaf5ff}
+.performance-result{padding:11px 12px;border:1px solid #29445f;border-left:3px solid #69bfff;border-radius:10px;background:rgba(3,13,25,.48)}
+.performance-result strong{display:block;color:#f5faff;font-size:11px;line-height:1.4}
+.performance-result p{margin:5px 0 0;color:#b8cadc;font-size:10px;line-height:1.55}
+.performance-critical{border-left-color:#ff5364}
+.performance-warning{border-left-color:#ffb83d}
+.performance-info{border-left-color:#69bfff}
+.performance-good{border-left-color:#14e087}
+@media(min-width:600px){.performance-assistant{padding:18px}.performance-results{grid-template-columns:repeat(2,minmax(0,1fr))}.performance-summary{grid-column:1/-1}}
