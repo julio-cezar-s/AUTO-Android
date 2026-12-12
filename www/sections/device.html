@@ -3,6 +3,12 @@
 <p>Atalhos para as configurações oficiais do sistema. O Android mantém o controle das permissões e alterações.</p>
 <div class="grid device-management-grid">
   <div class="card">
+    <div class="ico">🔄</div><h3>Atualização do Android</h3>
+    <p>Abrir a tela oficial do sistema para verificar atualizações disponíveis. O AUTO não baixa nem instala atualizações.</p>
+    <button id="deviceSystemUpdateButton" class="btn-blue" type="button" onclick="AUTO.device.openSystemUpdateSettings()">VERIFICAR ATUALIZAÇÕES</button>
+    <div class="result" id="deviceSystemUpdateResult" aria-live="polite">A disponibilidade depende da versão do Android e do fabricante.</div>
+  </div>
+  <div class="card">
     <div class="ico">📱</div><h3>Aplicativos instalados</h3>
     <p>Consultar, configurar ou desinstalar aplicativos pelo Android.</p>
     <button id="deviceAppsButton" class="btn-blue" type="button" onclick="AUTO.device.openAllApps()">ABRIR APLICATIVOS</button>
