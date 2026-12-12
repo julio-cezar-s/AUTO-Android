@@ -47,7 +47,7 @@ async checkSensors() {
   },
 
   _sensorMonitorActive: false,
-  _sensorMonitorListener: null,,
+  _sensorMonitorListener: null,
 
 async toggleSensorMonitor() {
     const plugin = this.plugin("AutoSensors");
