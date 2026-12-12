@@ -11,10 +11,10 @@ const native = fs.readFileSync("android-custom/AutoDeviceSettingsPlugin.java", "
 
 function setup(isNative = true) {
   const calls = [];
-  const ids = ["deviceAppsButton","deviceAppsResult","devicePermissionsButton","devicePermissionsResult","deviceNotificationsButton","deviceNotificationsResult","deviceAppInfoButton","deviceAppInfoResult"];
+  const ids = ["deviceSystemUpdateButton","deviceSystemUpdateResult","deviceAppsButton","deviceAppsResult","devicePermissionsButton","devicePermissionsResult","deviceNotificationsButton","deviceNotificationsResult","deviceAppInfoButton","deviceAppInfoResult"];
   const elements = Object.fromEntries(ids.map(id => [id,{textContent:id.endsWith("Button")?id:"",disabled:false}]));
   const plugin = {};
-  for (const name of ["openAllApps","openPermissionManager","openNotificationManager","openAppInfo"]) {
+  for (const name of ["openSystemUpdateSettings","openAllApps","openPermissionManager","openNotificationManager","openAppInfo"]) {
     plugin[name] = async () => { calls.push(name); return {message:name+" OK"}; };
   }
   const window = {AUTO:{nativePlugins:{AutoDeviceSettings:plugin},logs:{add(){}}},Capacitor:{isNativePlatform:()=>isNative}};
@@ -24,11 +24,12 @@ function setup(isNative = true) {
 
 test("quatro atalhos chamam seus métodos nativos correspondentes",async()=>{
   const {device,calls}=setup();
+  assert.equal(await device.openSystemUpdateSettings(),true);
   assert.equal(await device.openAllApps(),true);
   assert.equal(await device.openPermissionManager(),true);
   assert.equal(await device.openNotificationManager(),true);
   assert.equal(await device.openAppInfo(),true);
-  assert.deepEqual(calls,["openAllApps","openPermissionManager","openNotificationManager","openAppInfo"]);
+  assert.deepEqual(calls,["openSystemUpdateSettings","openAllApps","openPermissionManager","openNotificationManager","openAppInfo"]);
 });
 test("fora do APK não chama plugin e informa indisponibilidade",async()=>{
   const {device,calls,elements}=setup(false);
@@ -45,7 +46,7 @@ test("botão volta ao estado normal após falha",async()=>{
   assert.match(elements.deviceAppsResult.textContent,/não conseguiu abrir/);
 });
 test("atalhos novos preservam funções existentes da seção",()=>{
-  for(const id of ["deviceAppsButton","devicePermissionsButton","deviceNotificationsButton","deviceAppInfoButton"]) assert.ok(html.includes(id));
+  for(const id of ["deviceSystemUpdateButton","deviceSystemUpdateResult","deviceAppsButton","devicePermissionsButton","deviceNotificationsButton","deviceAppInfoButton"]) assert.ok(html.includes(id));
   for(const id of ["gpsButton","batteryButton","flashlightButton","sensorsButton","sensorMonitorButton","vibrationButton","networkButton"]) assert.ok(html.includes(id));
 });
 test("plugin nativo está registrado e usa apenas intents de configurações",()=>{
@@ -53,5 +54,9 @@ test("plugin nativo está registrado e usa apenas intents de configurações",()
   assert.match(workflow,/AutoDeviceSettingsPlugin\.java/);
   assert.match(workflow,/registerPlugin\(AutoDeviceSettingsPlugin\.class\)/);
   for(const intent of ["ACTION_MANAGE_APPLICATIONS_SETTINGS","ACTION_PRIVACY_SETTINGS","ACTION_ALL_APPS_NOTIFICATION_SETTINGS","ACTION_APPLICATION_DETAILS_SETTINGS"]) assert.ok(native.includes(intent));
+  assert.match(native,/android\.settings\.SYSTEM_UPDATE_SETTINGS/);
+  assert.match(native,/PackageManager\.MATCH_SYSTEM_ONLY/);
+  assert.match(native,/candidate\.priority\s*>\s*0/);
+  assert.match(native,/setComponent\(new ComponentName/);
   assert.doesNotMatch(native,/QUERY_ALL_PACKAGES|requestPermissions|PackageManager\.getInstalledPackages/);
 });
