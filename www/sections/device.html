@@ -1,4 +1,33 @@
 <h2>Recursos do dispositivo</h2>
+<h3>Gerenciamento do Android</h3>
+<p>Atalhos para as configurações oficiais do sistema. O Android mantém o controle das permissões e alterações.</p>
+<div class="grid device-management-grid">
+  <div class="card">
+    <div class="ico">📱</div><h3>Aplicativos instalados</h3>
+    <p>Consultar, configurar ou desinstalar aplicativos pelo Android.</p>
+    <button id="deviceAppsButton" class="btn-blue" type="button" onclick="AUTO.device.openAllApps()">ABRIR APLICATIVOS</button>
+    <div class="result" id="deviceAppsResult" aria-live="polite">Abre o gerenciador oficial de aplicativos.</div>
+  </div>
+  <div class="card">
+    <div class="ico">🔐</div><h3>Privacidade e permissões</h3>
+    <p>Acessar o painel de privacidade e as configurações de permissões do sistema.</p>
+    <button id="devicePermissionsButton" class="btn-blue" type="button" onclick="AUTO.device.openPermissionManager()">ABRIR PRIVACIDADE</button>
+    <div class="result" id="devicePermissionsResult" aria-live="polite">As alterações são feitas nas configurações do Android.</div>
+  </div>
+  <div class="card">
+    <div class="ico">🔔</div><h3>Notificações dos aplicativos</h3>
+    <p>Gerenciar quais aplicativos podem enviar notificações.</p>
+    <button id="deviceNotificationsButton" class="btn-blue" type="button" onclick="AUTO.device.openNotificationManager()">GERENCIAR NOTIFICAÇÕES</button>
+    <div class="result" id="deviceNotificationsResult" aria-live="polite">Abre a lista geral quando disponível ou as notificações do AUTO.</div>
+  </div>
+  <div class="card">
+    <div class="ico">⚙️</div><h3>Informações do AUTO</h3>
+    <p>Consultar permissões, armazenamento, bateria e notificações deste aplicativo.</p>
+    <button id="deviceAppInfoButton" class="btn-blue" type="button" onclick="AUTO.device.openAppInfo()">INFORMAÇÕES DO AUTO</button>
+    <div class="result" id="deviceAppInfoResult" aria-live="polite">Abre a página oficial do AUTO no Android.</div>
+  </div>
+</div>
+
 <div class="grid">
   <div class="card">
     <div class="ico">📍</div>

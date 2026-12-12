@@ -4,3 +4,7 @@
 
 /* Monitor de sensores em tempo real */
 .device-sensor-monitor{white-space:pre-line;overflow-wrap:anywhere;min-height:42px;line-height:1.55}
+
+/* Atalhos do gerenciador Android */
+.device-management-grid{margin-bottom:18px}
+.device-management-grid .card{min-width:0}

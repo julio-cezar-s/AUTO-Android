@@ -28,3 +28,5 @@ window.AUTO.nativePlugins.AutoCloudflare = registerPlugin("AutoCloudflare");
 window.AUTO.nativePlugins.AutoBridge = registerPlugin("AutoBridge");
 window.AUTO.nativePlugins.AutoFlashlight = registerPlugin("AutoFlashlight");
 window.AUTO.nativePlugins.AutoSensors = registerPlugin("AutoSensors");
+
+window.AUTO.nativePlugins.AutoDeviceSettings = registerPlugin("AutoDeviceSettings");
