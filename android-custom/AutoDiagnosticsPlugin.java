@@ -73,6 +73,22 @@ public class AutoDiagnosticsPlugin extends Plugin {
             String[] abis = Build.SUPPORTED_ABIS;
             String architecture = (abis != null && abis.length > 0) ? abis[0] : "Não informada";
 
+            // SOC_MODEL e SOC_MANUFACTURER existem a partir do Android 12 (API 31).
+            // Em versões anteriores, ou quando o fabricante não informa o dado,
+            // os campos permanecem nulos em vez de apresentar valores inventados.
+            String socModel = null;
+            String socManufacturer = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                socModel = Build.SOC_MODEL;
+                socManufacturer = Build.SOC_MANUFACTURER;
+                if (socModel != null && (socModel.trim().isEmpty() || "unknown".equalsIgnoreCase(socModel.trim()))) {
+                    socModel = null;
+                }
+                if (socManufacturer != null && (socManufacturer.trim().isEmpty() || "unknown".equalsIgnoreCase(socManufacturer.trim()))) {
+                    socManufacturer = null;
+                }
+            }
+
             JSObject result = new JSObject();
             result.put("totalRamBytes", totalRam);
             result.put("availableRamBytes", availableRam);
@@ -91,6 +107,8 @@ public class AutoDiagnosticsPlugin extends Plugin {
             result.put("uptimeMs", SystemClock.elapsedRealtime());
             result.put("cpuCores", Runtime.getRuntime().availableProcessors());
             result.put("cpuArchitecture", architecture);
+            result.put("cpuSocModel", socModel);
+            result.put("cpuSocManufacturer", socManufacturer);
             result.put("appCpuTimeMs", android.os.Process.getElapsedCpuTime());
             result.put("deviceModel", Build.MANUFACTURER + " " + Build.MODEL);
             result.put("androidVersion", Build.VERSION.RELEASE);
