@@ -68,6 +68,7 @@ test("carregador mantém cada seção agrupada e dashboard move todo o conteúdo
   assert.match(sections,/dataset\.autoLoadedSection\s*=\s*name/);
   assert.match(sections,/section\.appendChild\(template\.content\)/);
   assert.match(dashboard,/body\.querySelector\('\[data-auto-loaded-section="device"\]'\)/);
+  assert.match(dashboard,/body\.querySelectorAll\("\.auto-loaded-section \.section"\)/);
   assert.doesNotMatch(dashboard,/const deviceGrid\s*=/);
   assert.doesNotMatch(dashboard,/nodes:\s*\[deviceHeading,\s*deviceGrid\]/);
 });
