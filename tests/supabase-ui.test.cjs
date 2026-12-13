@@ -253,3 +253,25 @@ test("a conta ativa controla as requisições e mantém o projeto selecionado is
   assert.ok(database.includes("supabaseProjects.getToken()"));
   assert.ok(projects.includes("this.getToken()"));
 });
+
+
+test("valida PAT antes de gravar ou substituir uma credencial", () => {
+  const projects = read("www/js/supabase-projects.js");
+  const add = projects.slice(projects.indexOf("async saveToken()"), projects.indexOf("async updateActiveAccount()"));
+  const update = projects.slice(projects.indexOf("async updateActiveAccount()"), projects.indexOf("async loadAccounts()"));
+  assert.ok(add.indexOf("validatePersonalToken(token)") >= 0);
+  assert.ok(add.indexOf("validatePersonalToken(token)") < add.indexOf("saveAccountToken({ accountId, name, token })"));
+  assert.ok(update.indexOf("validatePersonalToken(token)") >= 0);
+  assert.ok(update.indexOf("validatePersonalToken(token)") < update.indexOf("saveAccountToken({ accountId: active.id, name, token })"));
+  assert.match(projects, /Token inválido ou sem permissão/);
+});
+
+test("limpa resultados do banco e dos logs ao alternar a conta ativa", () => {
+  const projects = read("www/js/supabase-projects.js");
+  const database = read("www/js/supabase-database.js");
+  assert.match(projects, /resetWorkspaceForAccountSwitch\(\)/);
+  assert.match(database, /resetForAccountSwitch\(\)/);
+  assert.match(database, /supabaseExplorerRecordResults/);
+  assert.match(database, /supabaseSqlResults/);
+  assert.match(projects, /supabaseMonitorResults/);
+});
