@@ -27,7 +27,7 @@
     </details>
     <details class="github-collapsible supabase-card" id="supabaseSettings">
       <summary>🔐 Gerenciar contas protegidas</summary>
-      <p class="github-monitor-note">Cadastre contas Supabase diferentes usando Personal Access Tokens (PATs) com escopo restrito. Cada credencial fica criptografada separadamente pelo Android Keystore. Não use chaves sb_secret, service_role ou senhas de banco de dados.</p>
+      <p class="github-monitor-note">Cadastre contas Supabase diferentes usando Personal Access Tokens (PATs) com escopo restrito. Para listar projetos, conceda Projects (account-wide) • Read only; para SQL e explorador, Database • Read only; para logs, Logs • Read only. O token é validado antes de salvar ou substituir uma credencial. Cada token fica criptografado pelo Android Keystore. Não use chaves sb_secret, service_role ou senhas de banco de dados.</p>
       <label class="github-monitor-label" for="supabaseAccountSelect">Contas cadastradas</label>
       <select id="supabaseAccountSelect" class="github-monitor-input" aria-label="Selecionar conta Supabase">
         <option value="">Carregando contas...</option>
