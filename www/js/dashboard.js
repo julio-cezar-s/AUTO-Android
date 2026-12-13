@@ -19,7 +19,7 @@
     status.insertAdjacentElement("afterend", home);
     home.insertAdjacentElement("afterend", pages);
 
-    const findSection = (heading) => Array.from(body.querySelectorAll(":scope > .section"))
+    const findSection = (heading) => Array.from(body.querySelectorAll(".auto-loaded-section .section"))
       .find((node) => node.querySelector("h2")?.textContent.trim() === heading) || null;
 
     const categories = [
