@@ -81,6 +81,7 @@ window.AUTO.supabaseProjects = {
       if (nameInput) nameInput.value = "";
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+      this.resetWorkspaceForAccountSwitch();
       await this.loadAccounts();
       this.projects = validatedProjects;
       this.renderProjects();
@@ -162,6 +163,13 @@ window.AUTO.supabaseProjects = {
     const update = this.el("supabaseUpdateAccount");
     if (update) update.disabled = !active;
   },
+  resetWorkspaceForAccountSwitch() {
+    window.AUTO.supabaseDatabase?.resetForAccountSwitch?.();
+    const logs = this.el("supabaseMonitorResults");
+    const logStatus = this.el("supabaseMonitorStatus");
+    if (logs) logs.textContent = "Selecione um projeto para consultar os logs.";
+    if (logStatus) logStatus.textContent = "Conta alterada. Atualize os logs para consultar o projeto selecionado.";
+  },
   async activateAccount() {
     const select = this.el("supabaseAccountSelect");
     const accountId = String(select?.value || "");
@@ -169,6 +177,7 @@ window.AUTO.supabaseProjects = {
     this.activeAccountId = accountId;
     localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
     this.projects = [];
+    this.resetWorkspaceForAccountSwitch();
     this.renderProjects();
     this.renderAccounts();
     this.status("Conta alterada. Confirme sua identidade para carregar os projetos.");
@@ -198,6 +207,7 @@ window.AUTO.supabaseProjects = {
       }
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+      this.resetWorkspaceForAccountSwitch();
       const previousProject = localStorage.getItem(this.selectedKey);
       if (previousProject) localStorage.setItem("auto.supabase.selectedProject.v2." + accountId, previousProject);
       await this.loadAccounts();
@@ -393,6 +403,7 @@ window.AUTO.supabaseProjects = {
         localStorage.removeItem("auto.supabase.selectedProject.v2." + active.id);
         this.activeAccountId = "";
         this.projects = [];
+        this.resetWorkspaceForAccountSwitch();
         await this.loadAccounts();
         this.renderProjects();
         if (this.activeAccountId) await this.refreshProjects();
