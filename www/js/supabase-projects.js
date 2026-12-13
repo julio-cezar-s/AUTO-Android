@@ -56,11 +56,41 @@ window.AUTO.supabaseProjects = {
       if (nameInput) nameInput.value = "";
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+      const previousProject = localStorage.getItem(this.selectedKey);
+      if (previousProject) localStorage.setItem("auto.supabase.selectedProject.v2." + accountId, previousProject);
       await this.loadAccounts();
       this.status("Conta " + name + " protegida e adicionada com sucesso.");
       await this.refreshProjects();
     } catch (error) {
       this.status(error?.message || "Não foi possível salvar a nova conta.");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  },
+  async updateActiveAccount() {
+    const active = this.accounts.find(item => item.id === this.activeAccountId);
+    if (!active) return this.status("Selecione uma conta ativa para atualizar.");
+    const name = this.el("supabaseAccountName")?.value?.trim() || "";
+    const token = this.el("supabaseToken")?.value?.trim() || "";
+    if (!name || name.length > 48) return this.status("Informe o novo nome da conta (até 48 caracteres).");
+    if (!/^sbp_[A-Za-z0-9_-]{16,490}$/.test(token)) return this.status("Informe um Personal Access Token válido para atualizar a conta.");
+    const button = this.el("supabaseUpdateAccount");
+    if (button) button.disabled = true;
+    try {
+      const secure = this.plugin();
+      if (!secure?.saveAccountToken || !secure?.hasAccountToken) throw new Error("Atualização segura indisponível. Atualize o APK.");
+      await secure.saveAccountToken({ accountId: active.id, name, token });
+      const check = await secure.hasAccountToken({ accountId: active.id });
+      if (!check?.exists) throw new Error("O Android não confirmou a atualização da conta.");
+      const nameInput = this.el("supabaseAccountName");
+      const tokenInput = this.el("supabaseToken");
+      if (nameInput) nameInput.value = "";
+      if (tokenInput) tokenInput.value = "";
+      await this.loadAccounts();
+      this.status("Conta atualizada. As outras contas foram preservadas.");
+      await this.refreshProjects();
+    } catch (error) {
+      this.status(error?.message || "Não foi possível atualizar a conta.");
     } finally {
       if (button) button.disabled = false;
     }
@@ -103,6 +133,8 @@ window.AUTO.supabaseProjects = {
     if (activate) activate.disabled = !this.accounts.some(item => item.id === select?.value) || select?.value === this.activeAccountId;
     const remove = this.el("supabaseRemoveToken");
     if (remove) remove.disabled = !active && !this.legacyTokenExists;
+    const update = this.el("supabaseUpdateAccount");
+    if (update) update.disabled = !active;
   },
   async activateAccount() {
     const select = this.el("supabaseAccountSelect");
@@ -469,6 +501,7 @@ window.AUTO.supabaseProjects = {
     this.initialized = true;
     this.el("supabaseRefresh")?.addEventListener("click", () => this.refreshProjects());
     this.el("supabaseSaveToken")?.addEventListener("click", () => this.saveToken());
+    this.el("supabaseUpdateAccount")?.addEventListener("click", () => this.updateActiveAccount());
     this.el("supabaseRemoveToken")?.addEventListener("click", () => this.removeToken());
     this.el("supabaseActivateAccount")?.addEventListener("click", () => this.activateAccount());
     this.el("supabaseAccountSelect")?.addEventListener("change", () => {
