@@ -213,9 +213,10 @@ test("comparador compara metadados de duas tabelas sem executar alterações", (
 test("oferece gerenciamento de múltiplas contas Supabase sem remover os controles existentes", () => {
   for (const id of [
     "supabaseAccountSelect", "supabaseActiveAccount", "supabaseActivateAccount",
-    "supabaseAccountName", "supabaseMigrateLegacy", "supabaseSaveToken", "supabaseRemoveToken"
+    "supabaseAccountName", "supabaseMigrateLegacy", "supabaseSaveToken", "supabaseRemoveToken", "supabaseUpdateAccount"
   ]) assert.match(html, new RegExp('id="' + id + '"'));
-  assert.match(html, /ADICIONAR CONTA COM SEGURANÇA/);
+  assert.match(html, /ADICIONAR CONTA/);
+  assert.match(html, /ATUALIZAR CONTA ATIVA/);
   assert.match(html, /IMPORTAR CREDENCIAL ANTIGA/);
   assert.match(html, /PATs com escopo restrito/);
   assert.match(html, /Não use chaves sb_secret, service_role/);
