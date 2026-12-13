@@ -30,7 +30,7 @@ test("organiza conexão e ferramentas em grupos visuais separados", () => {
 });
 
 test("preserva os avisos de segurança e o modo somente leitura", () => {
-  assert.match(html, /armazenamento seguro/);
+  assert.match(html, /Android Keystore/);
   assert.match(html, /Não use chaves sb_secret, service_role/);
   assert.match(html, /somente leitura/);
   assert.match(html, /fora das políticas RLS habituais/);
