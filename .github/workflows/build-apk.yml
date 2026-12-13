@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - auto-ai-bridge
+      - feature/supabase-multiple-accounts
   workflow_dispatch:
 
 permissions:
@@ -621,6 +622,14 @@ jobs:
           AUTO_VERSION_NAME: ${{ env.AUTO_VERSION_NAME }}
         run: bash ./gradlew assembleRelease --no-daemon
 
+      - name: Disponibilizar APK assinado para validação da branch Supabase
+        if: github.ref == 'refs/heads/feature/supabase-multiple-accounts'
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-supabase-multiple-accounts-${{ github.run_number }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Publicar APK no GitHub Releases
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
