@@ -162,14 +162,6 @@ window.AUTO.supabaseProjects = {
     if (!token) throw new Error("Cadastre uma conta Supabase para continuar.");
     return token;
   },
-  async getToken() {
-    const secure = this.plugin();
-    if (!secure?.getToken) throw new Error("Armazenamento nativo do Supabase indisponível. Atualize o APK.");
-    const result = await secure.getToken();
-    const token = result?.token || "";
-    if (!token) throw new Error("Nenhum token protegido foi encontrado. Abra Configurar acesso para adicionar.");
-    return token;
-  },
   async refreshProjects() {
     const select = this.el("supabaseProjectSelect");
     const refresh = this.el("supabaseRefresh");
