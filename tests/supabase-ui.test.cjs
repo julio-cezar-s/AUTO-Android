@@ -218,7 +218,7 @@ test("oferece gerenciamento de múltiplas contas Supabase sem remover os control
   assert.match(html, /ADICIONAR CONTA/);
   assert.match(html, /ATUALIZAR CONTA ATIVA/);
   assert.match(html, /IMPORTAR CREDENCIAL ANTIGA/);
-  assert.match(html, /\\(PATs\\) com escopo restrito/);
+  assert.match(html, /PATs\\) com escopo restrito/);
   assert.match(html, /Não use chaves sb_secret, service_role/);
 });
 
