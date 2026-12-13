@@ -26,14 +26,26 @@
       <p id="supabaseStatus" class="result" aria-live="polite">Configure o acesso para carregar os projetos da sua conta.</p>
     </details>
     <details class="github-collapsible supabase-card" id="supabaseSettings">
-      <summary>🔐 Configurar acesso protegido</summary>
-      <p class="github-monitor-note">Use um Personal Access Token do Supabase com o menor escopo disponível para consultar seus projetos. O token será armazenado pelo Android em armazenamento seguro, após confirmação por biometria ou credencial do aparelho. Não use uma chave sb_secret ou service_role.</p>
-      <label class="github-monitor-label" for="supabaseToken">Token de acesso pessoal do Supabase</label>
-      <input id="supabaseToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token de acesso pessoal">
+      <summary>🔐 Gerenciar contas protegidas</summary>
+      <p class="github-monitor-note">Cadastre contas Supabase diferentes usando Personal Access Tokens (PATs) com escopo restrito. Cada credencial fica criptografada separadamente pelo Android Keystore. Não use chaves sb_secret, service_role ou senhas de banco de dados.</p>
+      <label class="github-monitor-label" for="supabaseAccountSelect">Contas cadastradas</label>
+      <select id="supabaseAccountSelect" class="github-monitor-input" aria-label="Selecionar conta Supabase">
+        <option value="">Carregando contas...</option>
+      </select>
+      <p id="supabaseActiveAccount" class="result">Nenhuma conta ativa.</p>
       <div class="github-token-actions">
-        <button type="button" id="supabaseSaveToken" class="btn-blue">SALVAR TOKEN</button>
-        <button type="button" id="supabaseRemoveToken" class="btn-red">REMOVER TOKEN</button>
+        <button type="button" id="supabaseActivateAccount" class="btn-blue" disabled>ATIVAR CONTA SELECIONADA</button>
+        <button type="button" id="supabaseRemoveToken" class="btn-red" disabled>REMOVER CONTA ATIVA</button>
       </div>
+      <div class="supabase-account-form">
+        <strong>Adicionar outra conta</strong>
+        <label class="github-monitor-label" for="supabaseAccountName">Nome para identificar a conta</label>
+        <input id="supabaseAccountName" class="github-monitor-input" type="text" maxlength="48" autocomplete="off" placeholder="Ex.: Conta pessoal">
+        <label class="github-monitor-label" for="supabaseToken">Personal Access Token (PAT)</label>
+        <input id="supabaseToken" class="github-monitor-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sbp_...">
+        <button type="button" id="supabaseSaveToken" class="btn-blue">ADICIONAR CONTA COM SEGURANÇA</button>
+      </div>
+      <button type="button" id="supabaseMigrateLegacy" class="btn-blue" hidden>IMPORTAR CREDENCIAL ANTIGA</button>
       <p id="supabaseCredentialStatus" class="result">Verificando armazenamento protegido...</p>
     </details>
     </div>
