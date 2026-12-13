@@ -21,10 +21,6 @@
 
     const findSection = (heading) => Array.from(body.querySelectorAll(":scope > .section"))
       .find((node) => node.querySelector("h2")?.textContent.trim() === heading) || null;
-    const deviceHeading = Array.from(body.querySelectorAll(":scope > h2"))
-      .find((node) => node.textContent.trim() === "Recursos do dispositivo");
-    const deviceGrid = deviceHeading?.nextElementSibling?.classList.contains("grid")
-      ? deviceHeading.nextElementSibling : null;
 
     const categories = [
       {
@@ -60,7 +56,7 @@
       {
         id: "device", icon: "📱", title: "Dispositivo",
         description: "GPS, bateria, notificações, vibração e conexão.",
-        nodes: [deviceHeading, deviceGrid]
+        nodes: [body.querySelector('[data-auto-loaded-section="device"]')]
       },
       {
         id: "macrodroid", icon: "🔗", title: "MacroDroid",
