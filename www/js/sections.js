@@ -46,7 +46,14 @@ window.AUTO.sections = {
       const markup = await response.text();
       const template = document.createElement("template");
       template.innerHTML = markup;
-      placeholder.replaceWith(template.content);
+
+      // Cada área precisa permanecer em um único contêiner para que o dashboard
+      // mova todo o conteúdo da seção, sem deixar blocos soltos no documento.
+      const section = document.createElement("section");
+      section.className = "auto-loaded-section";
+      section.dataset.autoLoadedSection = name;
+      section.appendChild(template.content);
+      placeholder.replaceWith(section);
     })).then(() => {
       this.moveCredentialControls();
       return true;
