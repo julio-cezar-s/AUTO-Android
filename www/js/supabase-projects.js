@@ -25,6 +25,30 @@ window.AUTO.supabaseProjects = {
       androidConfirmationRequired: false
     });
   },
+  async validatePersonalToken(token) {
+    const url = "https://api.supabase.com/v1/projects";
+    const headers = { "Authorization": "Bearer " + token, "Accept": "application/json" };
+    const capacitor = window.AUTO.nativePlugins?.Capacitor;
+    const nativeHttp = window.AUTO.nativePlugins?.CapacitorHttp;
+    let status;
+    let data;
+    if (capacitor?.isNativePlatform?.() && nativeHttp?.get) {
+      const response = await nativeHttp.get({ url, headers, connectTimeout: 15000, readTimeout: 20000 });
+      status = Number(response?.status || 0);
+      data = response?.data;
+    } else {
+      const response = await fetch(url, { method: "GET", headers, cache: "no-store" });
+      status = response.status;
+      const body = await response.text();
+      try { data = body ? JSON.parse(body) : null; } catch (_) { data = body; }
+    }
+    if (status === 401 || status === 403) throw new Error("Token inválido ou sem permissão para listar projetos. A credencial anterior foi preservada.");
+    if (status === 429) throw new Error("A API do Supabase limitou a validação. Tente novamente mais tarde; a credencial anterior foi preservada.");
+    if (status < 200 || status >= 300) throw new Error("Não foi possível validar o token (HTTP " + status + "). A credencial anterior foi preservada.");
+    if (typeof data === "string") { try { data = JSON.parse(data); } catch (_) {} }
+    if (!Array.isArray(data)) throw new Error("A API do Supabase retornou uma resposta inesperada. A credencial anterior foi preservada.");
+    return data.filter(project => project && project.id && project.name);
+  },
   newAccountId() {
     const bytes = new Uint8Array(16);
     if (!window.crypto?.getRandomValues) throw new Error("Gerador seguro de identificadores indisponível.");
@@ -48,6 +72,7 @@ window.AUTO.supabaseProjects = {
       if (!secure?.saveAccountToken || !secure?.hasAccountToken) {
         throw new Error("Gerenciador nativo de contas indisponível. Instale o APK atualizado.");
       }
+      const validatedProjects = await this.validatePersonalToken(token);
       const accountId = this.newAccountId();
       await secure.saveAccountToken({ accountId, name, token });
       const check = await secure.hasAccountToken({ accountId });
@@ -57,8 +82,9 @@ window.AUTO.supabaseProjects = {
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
       await this.loadAccounts();
-      this.status("Conta " + name + " protegida e adicionada com sucesso.");
-      await this.refreshProjects();
+      this.projects = validatedProjects;
+      this.renderProjects();
+      this.status("Conta " + name + " validada e adicionada. " + this.projects.length + " projeto(s) disponível(is).");
     } catch (error) {
       this.status(error?.message || "Não foi possível salvar a nova conta.");
     } finally {
@@ -77,6 +103,7 @@ window.AUTO.supabaseProjects = {
     try {
       const secure = this.plugin();
       if (!secure?.saveAccountToken || !secure?.hasAccountToken) throw new Error("Atualização segura indisponível. Atualize o APK.");
+      const validatedProjects = await this.validatePersonalToken(token);
       await secure.saveAccountToken({ accountId: active.id, name, token });
       const check = await secure.hasAccountToken({ accountId: active.id });
       if (!check?.exists) throw new Error("O Android não confirmou a atualização da conta.");
@@ -85,8 +112,9 @@ window.AUTO.supabaseProjects = {
       if (nameInput) nameInput.value = "";
       if (tokenInput) tokenInput.value = "";
       await this.loadAccounts();
-      this.status("Conta atualizada. As outras contas foram preservadas.");
-      await this.refreshProjects();
+      this.projects = validatedProjects;
+      this.renderProjects();
+      this.status("Conta atualizada e validada. As outras contas foram preservadas.");
     } catch (error) {
       this.status(error?.message || "Não foi possível atualizar a conta.");
     } finally {
