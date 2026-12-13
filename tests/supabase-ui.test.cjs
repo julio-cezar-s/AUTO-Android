@@ -208,3 +208,47 @@ test("comparador compara metadados de duas tabelas sem executar alterações", (
   assert.match(database, /supabaseCompareStructures.*addEventListener/);
   assert.match(css, /supabase-compare-category/);
 });
+
+
+test("oferece gerenciamento de múltiplas contas Supabase sem remover os controles existentes", () => {
+  for (const id of [
+    "supabaseAccountSelect", "supabaseActiveAccount", "supabaseActivateAccount",
+    "supabaseAccountName", "supabaseMigrateLegacy", "supabaseSaveToken", "supabaseRemoveToken"
+  ]) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(html, /ADICIONAR CONTA COM SEGURANÇA/);
+  assert.match(html, /IMPORTAR CREDENCIAL ANTIGA/);
+  assert.match(html, /PATs com escopo restrito/);
+  assert.match(html, /Não use chaves sb_secret, service_role/);
+});
+
+test("credenciais de cada conta usam Android Keystore e criptografia autenticada", () => {
+  const native = read("android-custom/AutoSupabasePlugin.java");
+  for (const method of ["listAccounts", "hasAccountToken", "saveAccountToken", "getAccountToken", "deleteAccount"]) {
+    assert.match(native, new RegExp("void " + method + "\\(PluginCall call\\)"));
+  }
+  assert.match(native, /ACCOUNTS_KEY_ALIAS/);
+  assert.match(native, /AES\\/GCM\\/NoPadding/);
+  assert.match(native, /setUserAuthenticationRequired\\(true\\)/);
+  assert.match(native, /setInvalidatedByBiometricEnrollment\\(true\\)/);
+  assert.match(native, /ACCOUNT_TOKEN_PREFIX \\+ accountId/);
+  const listing = native.slice(native.indexOf("public void listAccounts"), native.indexOf("public void hasAccountToken"));
+  assert.match(listing, /item\\.put\\("id"/);
+  assert.match(listing, /item\\.put\\("name"/);
+  assert.doesNotMatch(listing, /item\\.put\\("token"/);
+});
+
+test("a conta ativa controla as requisições e mantém o projeto selecionado isolado por conta", () => {
+  const projects = read("www/js/supabase-projects.js");
+  assert.match(projects, /getAccountToken\\(\\{ accountId: this\\.activeAccountId \\}\\)/);
+  assert.match(projects, /auto\\.supabase\\.selectedProject\\.v2\\." \\+ this\\.activeAccountId/);
+  assert.match(projects, /auto\\.supabase\\.activeAccount\\.v1/);
+  assert.match(projects, /async activateAccount\\(\\)/);
+  assert.match(projects, /async removeToken\\(\\)/);
+  assert.match(projects, /async migrateLegacyToken\\(\\)/);
+  assert.match(projects, /hasAccountToken\\(\\{ accountId \\}\\)/);
+  assert.match(projects, /await secure\\.deleteToken\\(\\)/);
+  assert.match(projects, /async getToken\\(\\)/);
+  const database = read("www/js/supabase-database.js");
+  assert.match(database, /supabaseProjects\\.getToken\\(\\)/);
+  assert.match(projects, /this\\.getToken\\(\\)/);
+});
