@@ -4,6 +4,8 @@ window.AUTO.supabaseProjects = {
   initialized: false,
   settingsUnlocked: false,
   selectedKey: "auto.supabase.selectedProject.v1",
+  activeAccountId: "",
+  accounts: [],
   projects: [],
   plugin() { return window.AUTO.nativePlugins?.AutoSupabase; },
   biometric() { return window.AUTO.nativePlugins?.BiometricAuth; },
@@ -23,35 +25,142 @@ window.AUTO.supabaseProjects = {
       androidConfirmationRequired: false
     });
   },
+  newAccountId() {
+    const bytes = new Uint8Array(16);
+    if (!window.crypto?.getRandomValues) throw new Error("Gerador seguro de identificadores indisponível.");
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+  },
   async saveToken() {
     const input = this.el("supabaseToken");
+    const nameInput = this.el("supabaseAccountName");
     const token = input?.value?.trim() || "";
-    if (!token) return this.status("Informe o token antes de salvar. Campo vazio nunca apaga a credencial existente.");
-    if (token.length < 20 || !/^sbp_[A-Za-z0-9_-]+$/.test(token)) {
-      return this.status("O token parece inválido. Confira o token pessoal do Supabase.");
+    const name = nameInput?.value?.trim() || "";
+    if (!name || name.length > 48) return this.status("Informe um nome para a conta (até 48 caracteres).");
+    if (!token) return this.status("Informe o Personal Access Token. Campo vazio nunca apaga credenciais existentes.");
+    if (token.length < 20 || !/^sbp_[A-Za-z0-9_-]{16,490}$/.test(token)) {
+      return this.status("O token parece inválido. Use um Personal Access Token (PAT) do Supabase.");
     }
     const button = this.el("supabaseSaveToken");
     if (button) button.disabled = true;
     try {
       const secure = this.plugin();
-      if (!secure?.saveToken || !secure?.hasToken) {
-        throw new Error("Armazenamento nativo do Supabase indisponível. Instale o APK atualizado.");
+      if (!secure?.saveAccountToken || !secure?.hasAccountToken) {
+        throw new Error("Gerenciador nativo de contas indisponível. Instale o APK atualizado.");
       }
-      await secure.saveToken({ token });
-      const check = await secure.hasToken();
-      if (!check?.exists) throw new Error("O Android não confirmou a gravação. A credencial anterior não foi substituída.");
+      const accountId = this.newAccountId();
+      await secure.saveAccountToken({ accountId, name, token });
+      const check = await secure.hasAccountToken({ accountId });
+      if (!check?.exists) throw new Error("O Android não confirmou a gravação. Nenhuma credencial anterior foi removida.");
       if (input) input.value = "";
-      const credentialStatus = this.el("supabaseCredentialStatus");
-      if (credentialStatus) credentialStatus.textContent = "Token protegido salvo no Android Keystore.";
-      this.status("Token criptografado e salvo no armazenamento nativo do Android.");
+      if (nameInput) nameInput.value = "";
+      this.activeAccountId = accountId;
+      localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+      await this.loadAccounts();
+      this.status("Conta " + name + " protegida e adicionada com sucesso.");
       await this.refreshProjects();
     } catch (error) {
-      const credentialStatus = this.el("supabaseCredentialStatus");
-      if (credentialStatus) credentialStatus.textContent = "Não foi possível confirmar o armazenamento: " + (error?.message || "erro desconhecido");
-      this.status(error?.message || "Não foi possível salvar o token protegido.");
+      this.status(error?.message || "Não foi possível salvar a nova conta.");
     } finally {
       if (button) button.disabled = false;
     }
+  },
+  async loadAccounts() {
+    const secure = this.plugin();
+    if (!secure?.listAccounts) throw new Error("Gerenciador nativo de contas Supabase indisponível. Atualize o APK.");
+    const result = await secure.listAccounts();
+    this.accounts = Array.isArray(result?.accounts) ? result.accounts.filter(item =>
+      item && /^[A-Za-z0-9_-]{8,64}$/.test(item.id || "") && typeof item.name === "string" && item.name.trim()
+    ) : [];
+    const saved = localStorage.getItem("auto.supabase.activeAccount.v1") || "";
+    this.activeAccountId = this.accounts.some(item => item.id === saved) ? saved : (this.accounts[0]?.id || "");
+    if (this.activeAccountId) localStorage.setItem("auto.supabase.activeAccount.v1", this.activeAccountId);
+    else localStorage.removeItem("auto.supabase.activeAccount.v1");
+    this.renderAccounts();
+    await this.checkSavedToken();
+    return this.accounts;
+  },
+  renderAccounts() {
+    const select = this.el("supabaseAccountSelect");
+    if (select) {
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = this.accounts.length ? "Selecione uma conta..." : "Nenhuma conta cadastrada";
+      select.appendChild(placeholder);
+      this.accounts.forEach(account => {
+        const option = document.createElement("option");
+        option.value = account.id;
+        option.textContent = account.name + (account.id === this.activeAccountId ? " • ativa" : "");
+        select.appendChild(option);
+      });
+      select.value = this.activeAccountId;
+    }
+    const active = this.accounts.find(item => item.id === this.activeAccountId);
+    const label = this.el("supabaseActiveAccount");
+    if (label) label.textContent = active ? "Conta ativa: " + active.name : "Nenhuma conta ativa.";
+    const activate = this.el("supabaseActivateAccount");
+    if (activate) activate.disabled = !this.accounts.some(item => item.id === select?.value) || select?.value === this.activeAccountId;
+    const remove = this.el("supabaseRemoveToken");
+    if (remove) remove.disabled = !active && !this.legacyTokenExists;
+  },
+  async activateAccount() {
+    const select = this.el("supabaseAccountSelect");
+    const accountId = String(select?.value || "");
+    if (!this.accounts.some(item => item.id === accountId)) return this.status("Selecione uma conta cadastrada.");
+    this.activeAccountId = accountId;
+    localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+    this.projects = [];
+    this.renderProjects();
+    this.renderAccounts();
+    this.status("Conta alterada. Confirme sua identidade para carregar os projetos.");
+    await this.refreshProjects();
+  },
+  async migrateLegacyToken() {
+    const secure = this.plugin();
+    if (!secure?.hasToken || !secure?.getToken || !secure?.saveAccountToken || !secure?.hasAccountToken) {
+      return this.status("A migração segura não está disponível neste APK.");
+    }
+    try {
+      const legacy = await secure.hasToken();
+      if (!legacy?.exists) return this.status("Não há credencial antiga para importar.");
+      const result = await secure.getToken();
+      const token = result?.token || "";
+      if (!/^sbp_[A-Za-z0-9_-]{16,490}$/.test(token)) throw new Error("A credencial antiga não pôde ser validada.");
+      const accountId = this.newAccountId();
+      const name = "Conta importada";
+      await secure.saveAccountToken({ accountId, name, token });
+      const check = await secure.hasAccountToken({ accountId });
+      if (!check?.exists) throw new Error("A nova credencial não foi confirmada. A credencial antiga foi preservada.");
+      try {
+        await secure.deleteToken();
+      } catch (_) {
+        this.status("Conta importada. A credencial antiga permaneceu salva como cópia de segurança; remova-a após confirmar o acesso.");
+      }
+      this.activeAccountId = accountId;
+      localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+      await this.loadAccounts();
+      this.status("Credencial antiga importada para o gerenciador de contas protegido.");
+      await this.refreshProjects();
+    } catch (error) {
+      this.status(error?.message || "Não foi possível importar a credencial antiga. Ela foi preservada.");
+    }
+  },
+  legacyTokenExists: false,
+  async getToken() {
+    const secure = this.plugin();
+    if (this.activeAccountId) {
+      if (!secure?.getAccountToken) throw new Error("Leitura protegida de contas indisponível. Atualize o APK.");
+      const result = await secure.getAccountToken({ accountId: this.activeAccountId });
+      const token = result?.token || "";
+      if (!token) throw new Error("A conta ativa não possui uma credencial protegida válida.");
+      return token;
+    }
+    if (!secure?.getToken) throw new Error("Armazenamento nativo do Supabase indisponível. Atualize o APK.");
+    const result = await secure.getToken();
+    const token = result?.token || "";
+    if (!token) throw new Error("Cadastre uma conta Supabase para continuar.");
+    return token;
   },
   async getToken() {
     const secure = this.plugin();
@@ -106,7 +215,7 @@ window.AUTO.supabaseProjects = {
   renderProjects() {
     const select = this.el("supabaseProjectSelect");
     if (!select) return;
-    const saved = localStorage.getItem(this.selectedKey) || "";
+    const saved = localStorage.getItem(this.projectStorageKey()) || "";
     select.replaceChildren();
     const placeholder = document.createElement("option");
     placeholder.value = "";
@@ -180,12 +289,15 @@ window.AUTO.supabaseProjects = {
     modal.setAttribute("aria-hidden", "true");
     this.el("supabaseProjectDetails")?.focus();
   },
+  projectStorageKey() {
+    return this.activeAccountId ? "auto.supabase.selectedProject.v2." + this.activeAccountId : this.selectedKey;
+  },
   updateSelected() {
     const select = this.el("supabaseProjectSelect");
     const chosen = this.projects.find(p => p.id === select?.value);
     const details = this.el("supabaseSelectedProject");
     if (chosen) {
-      localStorage.setItem(this.selectedKey, chosen.id);
+      localStorage.setItem(this.projectStorageKey(), chosen.id);
       if (details) details.textContent = "Selecionado: " + chosen.name + " • " + (chosen.region || "região não informada");
     } else if (details) {
       details.textContent = "Nenhum projeto selecionado.";
@@ -199,31 +311,53 @@ window.AUTO.supabaseProjects = {
   async checkSavedToken() {
     const node = this.el("supabaseCredentialStatus");
     if (!node) return;
-    node.textContent = "Verificando armazenamento protegido...";
     try {
       const secure = this.plugin();
       if (!secure?.hasToken) throw new Error("Armazenamento nativo do Supabase indisponível. Atualize o APK Android.");
-      const result = await secure.hasToken();
-      node.textContent = result?.exists
-        ? "Token de acesso protegido salvo neste aparelho."
-        : "Nenhum token de acesso salvo.";
+      const legacy = await secure.hasToken();
+      this.legacyTokenExists = Boolean(legacy?.exists);
+      const migrate = this.el("supabaseMigrateLegacy");
+      if (migrate) migrate.hidden = !this.legacyTokenExists;
+      const active = this.accounts.find(item => item.id === this.activeAccountId);
+      node.textContent = active
+        ? "Credencial da conta ativa protegida pelo Android Keystore. " + this.accounts.length + " conta(s) cadastrada(s)."
+        : (this.legacyTokenExists ? "Existe uma credencial antiga. Importe-a para o novo gerenciador." : "Nenhuma conta Supabase cadastrada.");
+      this.renderAccounts();
     } catch (error) {
       node.textContent = error?.message || "Não foi possível verificar o armazenamento protegido.";
     }
   },
   async removeToken() {
-    if (!window.confirm("Remover o token de acesso Supabase protegido deste aparelho?")) return;
+    const active = this.accounts.find(item => item.id === this.activeAccountId);
+    if (active) {
+      if (!window.confirm("Remover somente a conta " + active.name + " deste aparelho?")) return;
+      try {
+        const secure = this.plugin();
+        if (!secure?.deleteAccount) throw new Error("Remoção segura de contas indisponível. Atualize o APK.");
+        await secure.deleteAccount({ accountId: active.id });
+        localStorage.removeItem("auto.supabase.selectedProject.v2." + active.id);
+        this.activeAccountId = "";
+        this.projects = [];
+        await this.loadAccounts();
+        this.renderProjects();
+        if (this.activeAccountId) await this.refreshProjects();
+        this.status("A conta selecionada foi removida. As demais contas foram preservadas.");
+      } catch (error) {
+        this.status(error?.message || "Não foi possível remover a conta selecionada.");
+      }
+      return;
+    }
+    if (!this.legacyTokenExists || !window.confirm("Remover a credencial antiga do Supabase deste aparelho?")) return;
     try {
-      await this.authenticate("Confirme sua identidade para remover o token Supabase.");
+      await this.authenticate("Confirme sua identidade para remover a credencial antiga do Supabase.");
       const secure = this.plugin();
       if (!secure?.deleteToken) throw new Error("Armazenamento nativo do Supabase indisponível.");
       await secure.deleteToken();
-      this.status("Token removido do armazenamento seguro.");
+      this.legacyTokenExists = false;
+      this.status("Credencial antiga removida do armazenamento seguro.");
       await this.checkSavedToken();
-      this.projects = [];
-      this.renderProjects();
     } catch (error) {
-      this.status(error?.message || "Não foi possível remover o token.");
+      this.status(error?.message || "Não foi possível remover a credencial antiga.");
     }
   },
   async loadProjectLogs() {
@@ -341,6 +475,8 @@ window.AUTO.supabaseProjects = {
     this.el("supabaseRefresh")?.addEventListener("click", () => this.refreshProjects());
     this.el("supabaseSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("supabaseRemoveToken")?.addEventListener("click", () => this.removeToken());
+    this.el("supabaseActivateAccount")?.addEventListener("click", () => this.activateAccount());
+    this.el("supabaseMigrateLegacy")?.addEventListener("click", () => this.migrateLegacyToken());
     this.el("supabaseProjectSelect")?.addEventListener("change", () => { this.updateSelected(); this.renderProjectLogsError("Projeto alterado. Atualize os logs para consultar o projeto selecionado."); });
     this.el("supabaseMonitorRefresh")?.addEventListener("click", () => this.loadProjectLogs());
     this.el("supabaseProjectDetails")?.addEventListener("click", () => this.openProjectDetails());
@@ -377,6 +513,6 @@ window.AUTO.supabaseProjects = {
         this.settingsUnlocked = false;
       }
     });
-    this.checkSavedToken();
+    this.loadAccounts().catch(error => this.status(error?.message || "Não foi possível carregar as contas Supabase."));
   }
 };
