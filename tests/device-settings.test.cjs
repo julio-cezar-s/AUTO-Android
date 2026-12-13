@@ -60,3 +60,14 @@ test("plugin nativo está registrado e usa apenas intents de configurações",()
   assert.match(native,/setComponent\(new ComponentName/);
   assert.doesNotMatch(native,/QUERY_ALL_PACKAGES|requestPermissions|PackageManager\.getInstalledPackages/);
 });
+
+test("carregador mantém cada seção agrupada e dashboard move todo o conteúdo de Dispositivo",()=>{
+  const sections = fs.readFileSync("www/js/sections.js","utf8");
+  const dashboard = fs.readFileSync("www/js/dashboard.js","utf8");
+  assert.match(sections,/className\s*=\s*"auto-loaded-section"/);
+  assert.match(sections,/dataset\.autoLoadedSection\s*=\s*name/);
+  assert.match(sections,/section\.appendChild\(template\.content\)/);
+  assert.match(dashboard,/body\.querySelector\('\[data-auto-loaded-section="device"\]'\)/);
+  assert.doesNotMatch(dashboard,/const deviceGrid\s*=/);
+  assert.doesNotMatch(dashboard,/nodes:\s*\[deviceHeading,\s*deviceGrid\]/);
+});
