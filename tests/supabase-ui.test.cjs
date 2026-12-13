@@ -31,7 +31,7 @@ test("organiza conexão e ferramentas em grupos visuais separados", () => {
 
 test("preserva os avisos de segurança e o modo somente leitura", () => {
   assert.match(html, /armazenamento seguro/);
-  assert.match(html, /Não use uma chave sb_secret ou service_role/);
+  assert.match(html, /Não use chaves sb_secret, service_role/);
   assert.match(html, /somente leitura/);
   assert.match(html, /fora das políticas RLS habituais/);
 });
@@ -224,31 +224,31 @@ test("oferece gerenciamento de múltiplas contas Supabase sem remover os control
 test("credenciais de cada conta usam Android Keystore e criptografia autenticada", () => {
   const native = read("android-custom/AutoSupabasePlugin.java");
   for (const method of ["listAccounts", "hasAccountToken", "saveAccountToken", "getAccountToken", "deleteAccount"]) {
-    assert.match(native, new RegExp("void " + method + "\\(PluginCall call\\)"));
+    assert.ok(native.includes("public void " + method + "(PluginCall call)"));
   }
-  assert.match(native, /ACCOUNTS_KEY_ALIAS/);
-  assert.match(native, /AES\\/GCM\\/NoPadding/);
-  assert.match(native, /setUserAuthenticationRequired\\(true\\)/);
-  assert.match(native, /setInvalidatedByBiometricEnrollment\\(true\\)/);
-  assert.match(native, /ACCOUNT_TOKEN_PREFIX \\+ accountId/);
+  assert.ok(native.includes('Cipher.getInstance("AES/GCM/NoPadding")'));
+  assert.ok(native.includes("ACCOUNTS_KEY_ALIAS"));
+  assert.ok(native.includes(".setUserAuthenticationRequired(true)"));
+  assert.ok(native.includes(".setInvalidatedByBiometricEnrollment(true)"));
+  assert.ok(native.includes("ACCOUNT_TOKEN_PREFIX + accountId"));
   const listing = native.slice(native.indexOf("public void listAccounts"), native.indexOf("public void hasAccountToken"));
-  assert.match(listing, /item\\.put\\("id"/);
-  assert.match(listing, /item\\.put\\("name"/);
-  assert.doesNotMatch(listing, /item\\.put\\("token"/);
+  assert.ok(listing.includes('item.put("id"'));
+  assert.ok(listing.includes('item.put("name"'));
+  assert.ok(!listing.includes('item.put("token"'));
 });
 
 test("a conta ativa controla as requisições e mantém o projeto selecionado isolado por conta", () => {
   const projects = read("www/js/supabase-projects.js");
-  assert.match(projects, /getAccountToken\\(\\{ accountId: this\\.activeAccountId \\}\\)/);
-  assert.match(projects, /auto\\.supabase\\.selectedProject\\.v2\\." \\+ this\\.activeAccountId/);
-  assert.match(projects, /auto\\.supabase\\.activeAccount\\.v1/);
-  assert.match(projects, /async activateAccount\\(\\)/);
-  assert.match(projects, /async removeToken\\(\\)/);
-  assert.match(projects, /async migrateLegacyToken\\(\\)/);
-  assert.match(projects, /hasAccountToken\\(\\{ accountId \\}\\)/);
-  assert.match(projects, /await secure\\.deleteToken\\(\\)/);
-  assert.match(projects, /async getToken\\(\\)/);
+  assert.ok(projects.includes("getAccountToken({ accountId: this.activeAccountId })"));
+  assert.ok(projects.includes('"auto.supabase.selectedProject.v2." + this.activeAccountId'));
+  assert.ok(projects.includes('"auto.supabase.activeAccount.v1"'));
+  assert.ok(projects.includes("async activateAccount()"));
+  assert.ok(projects.includes("async removeToken()"));
+  assert.ok(projects.includes("async migrateLegacyToken()"));
+  assert.ok(projects.includes("hasAccountToken({ accountId })"));
+  assert.ok(projects.includes("await secure.deleteToken()"));
+  assert.ok(projects.includes("async getToken()"));
   const database = read("www/js/supabase-database.js");
-  assert.match(database, /supabaseProjects\\.getToken\\(\\)/);
-  assert.match(projects, /this\\.getToken\\(\\)/);
+  assert.ok(database.includes("supabaseProjects.getToken()"));
+  assert.ok(projects.includes("this.getToken()"));
 });
