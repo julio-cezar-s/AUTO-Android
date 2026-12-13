@@ -132,15 +132,18 @@ window.AUTO.supabaseProjects = {
       await secure.saveAccountToken({ accountId, name, token });
       const check = await secure.hasAccountToken({ accountId });
       if (!check?.exists) throw new Error("A nova credencial não foi confirmada. A credencial antiga foi preservada.");
+      let legacyCleanupFailed = false;
       try {
         await secure.deleteToken();
       } catch (_) {
-        this.status("Conta importada. A credencial antiga permaneceu salva como cópia de segurança; remova-a após confirmar o acesso.");
+        legacyCleanupFailed = true;
       }
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
       await this.loadAccounts();
-      this.status("Credencial antiga importada para o gerenciador de contas protegido.");
+      this.status(legacyCleanupFailed
+        ? "Conta importada. A credencial antiga permaneceu salva como cópia de segurança; remova-a após confirmar o acesso."
+        : "Credencial antiga importada para o gerenciador de contas protegido.");
       await this.refreshProjects();
     } catch (error) {
       this.status(error?.message || "Não foi possível importar a credencial antiga. Ela foi preservada.");
@@ -468,6 +471,11 @@ window.AUTO.supabaseProjects = {
     this.el("supabaseSaveToken")?.addEventListener("click", () => this.saveToken());
     this.el("supabaseRemoveToken")?.addEventListener("click", () => this.removeToken());
     this.el("supabaseActivateAccount")?.addEventListener("click", () => this.activateAccount());
+    this.el("supabaseAccountSelect")?.addEventListener("change", () => {
+      const select = this.el("supabaseAccountSelect");
+      const activate = this.el("supabaseActivateAccount");
+      if (activate) activate.disabled = !this.accounts.some(item => item.id === select?.value) || select?.value === this.activeAccountId;
+    });
     this.el("supabaseMigrateLegacy")?.addEventListener("click", () => this.migrateLegacyToken());
     this.el("supabaseProjectSelect")?.addEventListener("change", () => { this.updateSelected(); this.renderProjectLogsError("Projeto alterado. Atualize os logs para consultar o projeto selecionado."); });
     this.el("supabaseMonitorRefresh")?.addEventListener("click", () => this.loadProjectLogs());
