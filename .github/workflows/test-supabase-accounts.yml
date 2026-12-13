@@ -1,0 +1,42 @@
+name: Testes do gerenciador de contas Supabase
+
+on:
+  push:
+    branches:
+      - feature/supabase-multiple-accounts
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "android-custom/AutoSupabasePlugin.java"
+      - "www/js/supabase-projects.js"
+      - "www/js/supabase-database.js"
+      - "www/sections/supabase.html"
+      - "www/css/style-supabase.css"
+      - "tests/supabase-ui.test.cjs"
+      - "tests/supabase-column-visibility.test.cjs"
+      - ".github/workflows/test-supabase-accounts.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  supabase-account-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validar sintaxe JavaScript
+        run: |
+          node --check www/js/supabase-projects.js
+          node --check www/js/supabase-database.js
+          node --check tests/supabase-ui.test.cjs
+
+      - name: Executar testes da integração Supabase
+        run: node --test tests/supabase-ui.test.cjs tests/supabase-column-visibility.test.cjs
