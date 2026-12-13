@@ -81,10 +81,10 @@ window.AUTO.supabaseProjects = {
       if (nameInput) nameInput.value = "";
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
-      this.resetWorkspaceForAccountSwitch();
       await this.loadAccounts();
       this.projects = validatedProjects;
       this.renderProjects();
+      this.resetWorkspaceForAccountSwitch();
       this.status("Conta " + name + " validada e adicionada. " + this.projects.length + " projeto(s) disponível(is).");
     } catch (error) {
       this.status(error?.message || "Não foi possível salvar a nova conta.");
@@ -177,8 +177,8 @@ window.AUTO.supabaseProjects = {
     this.activeAccountId = accountId;
     localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
     this.projects = [];
-    this.resetWorkspaceForAccountSwitch();
     this.renderProjects();
+    this.resetWorkspaceForAccountSwitch();
     this.renderAccounts();
     this.status("Conta alterada. Confirme sua identidade para carregar os projetos.");
     await this.refreshProjects();
@@ -207,10 +207,12 @@ window.AUTO.supabaseProjects = {
       }
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
-      this.resetWorkspaceForAccountSwitch();
       const previousProject = localStorage.getItem(this.selectedKey);
       if (previousProject) localStorage.setItem("auto.supabase.selectedProject.v2." + accountId, previousProject);
       await this.loadAccounts();
+      this.projects = [];
+      this.renderProjects();
+      this.resetWorkspaceForAccountSwitch();
       this.status(legacyCleanupFailed
         ? "Conta importada. A credencial antiga permaneceu salva como cópia de segurança; remova-a após confirmar o acesso."
         : "Credencial antiga importada para o gerenciador de contas protegido.");
@@ -403,9 +405,9 @@ window.AUTO.supabaseProjects = {
         localStorage.removeItem("auto.supabase.selectedProject.v2." + active.id);
         this.activeAccountId = "";
         this.projects = [];
-        this.resetWorkspaceForAccountSwitch();
         await this.loadAccounts();
         this.renderProjects();
+        this.resetWorkspaceForAccountSwitch();
         if (this.activeAccountId) await this.refreshProjects();
         this.status("A conta selecionada foi removida. As demais contas foram preservadas.");
       } catch (error) {
