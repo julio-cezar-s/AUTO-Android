@@ -56,8 +56,6 @@ window.AUTO.supabaseProjects = {
       if (nameInput) nameInput.value = "";
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
-      const previousProject = localStorage.getItem(this.selectedKey);
-      if (previousProject) localStorage.setItem("auto.supabase.selectedProject.v2." + accountId, previousProject);
       await this.loadAccounts();
       this.status("Conta " + name + " protegida e adicionada com sucesso.");
       await this.refreshProjects();
@@ -172,6 +170,8 @@ window.AUTO.supabaseProjects = {
       }
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+      const previousProject = localStorage.getItem(this.selectedKey);
+      if (previousProject) localStorage.setItem("auto.supabase.selectedProject.v2." + accountId, previousProject);
       await this.loadAccounts();
       this.status(legacyCleanupFailed
         ? "Conta importada. A credencial antiga permaneceu salva como cópia de segurança; remova-a após confirmar o acesso."
