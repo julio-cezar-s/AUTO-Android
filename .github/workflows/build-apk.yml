@@ -62,7 +62,7 @@ jobs:
         run: npm install
 
       - name: Instalar SDK do PostHog para Capacitor
-        run: npm install @capawesome/capacitor-posthog posthog-js@1 --no-save
+        run: npm install @capawesome/capacitor-posthog@8.6.2 posthog-js@1.306.2 --no-save
 
       - name: Gerar configuração segura do PostHog
         env:
