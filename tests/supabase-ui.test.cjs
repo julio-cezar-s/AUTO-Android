@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const read = relative => fs.readFileSync(path.join(__dirname, "..", relative), "utf8");
 const html = read("www/sections/supabase.html");
@@ -281,7 +282,7 @@ test("protege contas novas com biometria forte ou credencial do aparelho sem per
   const native = read("android-custom/AutoSupabasePlugin.java");
   assert.match(native, /ACCOUNTS_KEY_ALIAS_V2/);
   assert.match(native, /setUserAuthenticationParameters\(30,/);
-  assert.match(native, /AUTH_BIOMETRIC_STRONG \| KeyProperties\.AUTH_DEVICE_CREDENTIAL/);
+  assert.match(native, /KeyProperties\.AUTH_BIOMETRIC_STRONG \| KeyProperties\.AUTH_DEVICE_CREDENTIAL/);
   assert.match(native, /Authenticators\.BIOMETRIC_STRONG/);
   assert.match(native, /Authenticators\.DEVICE_CREDENTIAL/);
   assert.match(native, /ACCOUNT_TOKEN_VERSION_PREFIX \+ accountId, "2"/);
@@ -300,4 +301,59 @@ test("invalida operações pendentes ao trocar a conta ativa", () => {
   assert.match(projects, /this\.logsRequestId === requestId/);
   assert.match(database, /const sessionVersion = projects\.accountSessionVersion/);
   assert.match(database, /Consulta descartada porque a conta ou o projeto foi alterado/);
+});
+
+
+test("descarta consulta se a conta mudar enquanto o token ainda está sendo liberado", async () => {
+  const source = read("www/js/supabase-database.js");
+  let releaseToken;
+  let fetchCalls = 0;
+  const select = { value: "abcdefghijklmnopqrst" };
+  const projects = {
+    activeAccountId: "conta-a",
+    accountSessionVersion: 1,
+    getToken: () => new Promise(resolve => { releaseToken = resolve; })
+  };
+  const windowStub = { AUTO: { supabaseProjects: projects } };
+  const context = {
+    window: windowStub,
+    document: { getElementById: id => id === "supabaseProjectSelect" ? select : null },
+    fetch: async () => { fetchCalls += 1; return { status: 200, text: async () => "[]" }; }
+  };
+  vm.runInNewContext(source, context);
+  const pending = windowStub.AUTO.supabaseDatabase.requestReadOnly(select.value, "SELECT 1");
+  projects.activeAccountId = "conta-b";
+  projects.accountSessionVersion = 2;
+  releaseToken("token-da-conta-a");
+  await assert.rejects(pending, /conta ou o projeto foi alterado/);
+  assert.equal(fetchCalls, 0);
+});
+
+test("descarta resposta SQL que chega depois da troca de conta", async () => {
+  const source = read("www/js/supabase-database.js");
+  let releaseResponse;
+  let fetchStarted;
+  const started = new Promise(resolve => { fetchStarted = resolve; });
+  const select = { value: "abcdefghijklmnopqrst" };
+  const projects = {
+    activeAccountId: "conta-a",
+    accountSessionVersion: 4,
+    getToken: async () => "token-da-conta-a"
+  };
+  const windowStub = { AUTO: { supabaseProjects: projects } };
+  const context = {
+    window: windowStub,
+    document: { getElementById: id => id === "supabaseProjectSelect" ? select : null },
+    fetch: () => {
+      fetchStarted();
+      return new Promise(resolve => { releaseResponse = resolve; });
+    }
+  };
+  vm.runInNewContext(source, context);
+  const pending = windowStub.AUTO.supabaseDatabase.requestReadOnly(select.value, "SELECT 1");
+  await started;
+  projects.activeAccountId = "conta-b";
+  projects.accountSessionVersion = 5;
+  releaseResponse({ status: 200, text: async () => '[{"private":"resultado da conta A"}]' });
+  await assert.rejects(pending, /conta ou o projeto foi alterado/);
 });
