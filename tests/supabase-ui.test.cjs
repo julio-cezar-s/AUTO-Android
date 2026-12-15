@@ -275,3 +275,29 @@ test("limpa resultados do banco e dos logs ao alternar a conta ativa", () => {
   assert.match(database, /supabaseSqlResults/);
   assert.match(projects, /supabaseMonitorResults/);
 });
+
+
+test("protege contas novas com biometria forte ou credencial do aparelho sem perder compatibilidade antiga", () => {
+  const native = read("android-custom/AutoSupabasePlugin.java");
+  assert.match(native, /ACCOUNTS_KEY_ALIAS_V2/);
+  assert.match(native, /setUserAuthenticationParameters\(30,/);
+  assert.match(native, /AUTH_BIOMETRIC_STRONG \| KeyProperties\.AUTH_DEVICE_CREDENTIAL/);
+  assert.match(native, /Authenticators\.BIOMETRIC_STRONG/);
+  assert.match(native, /Authenticators\.DEVICE_CREDENTIAL/);
+  assert.match(native, /ACCOUNT_TOKEN_VERSION_PREFIX \+ accountId, "2"/);
+  assert.match(native, /getOrCreateAccountsKey\(\)/);
+  assert.match(native, /getOrCreateAccountsKeyV2\(\)/);
+  assert.match(native, /authenticateAccountManagement\(call, accountId\)/);
+});
+
+test("invalida operações pendentes ao trocar a conta ativa", () => {
+  const projects = read("www/js/supabase-projects.js");
+  const database = read("www/js/supabase-database.js");
+  assert.match(projects, /accountSessionVersion: 0/);
+  assert.match(projects, /this\.accountSessionVersion \+= 1/);
+  assert.match(projects, /const isCurrent = \(\) => this\.activeAccountId === accountId/);
+  assert.match(projects, /this\.projectRequestId === requestId/);
+  assert.match(projects, /this\.logsRequestId === requestId/);
+  assert.match(database, /const sessionVersion = projects\.accountSessionVersion/);
+  assert.match(database, /Consulta descartada porque a conta ou o projeto foi alterado/);
+});
