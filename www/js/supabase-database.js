@@ -187,7 +187,7 @@ window.AUTO.supabaseDatabase = {
       executedAt: metadata.executedAt || new Date().toISOString(),
       durationMs: Number.isFinite(metadata.durationMs) ? metadata.durationMs : null,
       rowCount: Number.isFinite(metadata.rowCount) ? metadata.rowCount : null
-    }, ...sameProject.slice(0, 19), ...otherProjects];
+    }, ...sameProject.slice(0, 19), ...otherHistories];
     this.renderSqlHistory();
   },
   clearSqlHistory() {
