@@ -5,6 +5,9 @@ window.AUTO.supabaseProjects = {
   settingsUnlocked: false,
   selectedKey: "auto.supabase.selectedProject.v1",
   activeAccountId: "",
+  accountSessionVersion: 0,
+  projectRequestId: 0,
+  logsRequestId: 0,
   accounts: [],
   projects: [],
   plugin() { return window.AUTO.nativePlugins?.AutoSupabase; },
@@ -81,10 +84,11 @@ window.AUTO.supabaseProjects = {
       if (nameInput) nameInput.value = "";
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+      this.projects = [];
+      this.resetWorkspaceForAccountSwitch();
       await this.loadAccounts();
       this.projects = validatedProjects;
       this.renderProjects();
-      this.resetWorkspaceForAccountSwitch();
       this.status("Conta " + name + " validada e adicionada. " + this.projects.length + " projeto(s) disponível(is).");
     } catch (error) {
       this.status(error?.message || "Não foi possível salvar a nova conta.");
@@ -105,6 +109,7 @@ window.AUTO.supabaseProjects = {
       const secure = this.plugin();
       if (!secure?.saveAccountToken || !secure?.hasAccountToken) throw new Error("Atualização segura indisponível. Atualize o APK.");
       const validatedProjects = await this.validatePersonalToken(token);
+      this.resetWorkspaceForAccountSwitch();
       await secure.saveAccountToken({ accountId: active.id, name, token });
       const check = await secure.hasAccountToken({ accountId: active.id });
       if (!check?.exists) throw new Error("O Android não confirmou a atualização da conta.");
@@ -164,6 +169,7 @@ window.AUTO.supabaseProjects = {
     if (update) update.disabled = !active;
   },
   resetWorkspaceForAccountSwitch() {
+    this.accountSessionVersion += 1;
     window.AUTO.supabaseDatabase?.resetForAccountSwitch?.();
     const logs = this.el("supabaseMonitorResults");
     const logStatus = this.el("supabaseMonitorStatus");
@@ -207,12 +213,13 @@ window.AUTO.supabaseProjects = {
       }
       this.activeAccountId = accountId;
       localStorage.setItem("auto.supabase.activeAccount.v1", accountId);
+      this.projects = [];
+      this.resetWorkspaceForAccountSwitch();
       const previousProject = localStorage.getItem(this.selectedKey);
       if (previousProject) localStorage.setItem("auto.supabase.selectedProject.v2." + accountId, previousProject);
       await this.loadAccounts();
       this.projects = [];
       this.renderProjects();
-      this.resetWorkspaceForAccountSwitch();
       this.status(legacyCleanupFailed
         ? "Conta importada. A credencial antiga permaneceu salva como cópia de segurança; remova-a após confirmar o acesso."
         : "Credencial antiga importada para o gerenciador de contas protegido.");
@@ -240,17 +247,22 @@ window.AUTO.supabaseProjects = {
   async refreshProjects() {
     const select = this.el("supabaseProjectSelect");
     const refresh = this.el("supabaseRefresh");
+    const accountId = this.activeAccountId;
+    const sessionVersion = this.accountSessionVersion;
+    const requestId = ++this.projectRequestId;
+    const isCurrent = () => this.activeAccountId === accountId &&
+      this.accountSessionVersion === sessionVersion && this.projectRequestId === requestId;
     if (refresh) refresh.disabled = true;
     if (select) select.disabled = true;
     this.status("Confirme sua identidade para consultar os projetos...");
     try {
       const token = await this.getToken();
+      if (!isCurrent()) return;
       this.status("Carregando projetos da sua conta Supabase...");
       const url = "https://api.supabase.com/v1/projects";
       const headers = { "Authorization": "Bearer " + token, "Accept": "application/json" };
       let projects;
       let httpStatus;
-
       const capacitor = window.AUTO.nativePlugins?.Capacitor;
       const nativeHttp = window.AUTO.nativePlugins?.CapacitorHttp;
       if (capacitor?.isNativePlatform?.() && nativeHttp?.get) {
@@ -265,7 +277,7 @@ window.AUTO.supabaseProjects = {
         }
         projects = await response.json();
       }
-
+      if (!isCurrent()) return;
       if (httpStatus === 401 || httpStatus === 403) throw new Error("Token inválido ou sem permissão para listar projetos.");
       if (httpStatus < 200 || httpStatus >= 300) throw new Error("Supabase respondeu com HTTP " + httpStatus + ".");
       if (!Array.isArray(projects)) throw new Error("Resposta inesperada da API do Supabase.");
@@ -273,10 +285,12 @@ window.AUTO.supabaseProjects = {
       this.renderProjects();
       this.status(this.projects.length + " projeto(s) encontrado(s). Escolha um projeto.");
     } catch (error) {
-      this.status(error?.message || "Falha ao carregar projetos. Verifique a conexão e o token.");
+      if (isCurrent()) this.status(error?.message || "Falha ao carregar projetos. Verifique a conexão e o token.");
     } finally {
-      if (refresh) refresh.disabled = false;
-      if (select) select.disabled = false;
+      if (isCurrent()) {
+        if (refresh) refresh.disabled = false;
+        if (select) select.disabled = false;
+      }
     }
   },
   renderProjects() {
@@ -405,9 +419,9 @@ window.AUTO.supabaseProjects = {
         localStorage.removeItem("auto.supabase.selectedProject.v2." + active.id);
         this.activeAccountId = "";
         this.projects = [];
+        this.resetWorkspaceForAccountSwitch();
         await this.loadAccounts();
         this.renderProjects();
-        this.resetWorkspaceForAccountSwitch();
         if (this.activeAccountId) await this.refreshProjects();
         this.status("A conta selecionada foi removida. As demais contas foram preservadas.");
       } catch (error) {
@@ -435,6 +449,13 @@ window.AUTO.supabaseProjects = {
       this.renderProjectLogsError("Selecione um projeto antes de consultar os logs.");
       return;
     }
+    const accountId = this.activeAccountId;
+    const sessionVersion = this.accountSessionVersion;
+    const projectId = project.id;
+    const requestId = ++this.logsRequestId;
+    const isCurrent = () => this.activeAccountId === accountId &&
+      this.accountSessionVersion === sessionVersion && this.logsRequestId === requestId &&
+      this.el("supabaseProjectSelect")?.value === projectId;
     const sourceSelect = this.el("supabaseMonitorSource");
     const rangeSelect = this.el("supabaseMonitorRange");
     const allowedSources = ["all", "edge_logs", "postgres_logs", "postgrest_logs", "auth_logs", "auth_audit_logs", "storage_logs", "realtime_logs", "function_edge_logs", "function_logs", "supavisor_logs", "pgbouncer_logs"];
@@ -449,6 +470,7 @@ window.AUTO.supabaseProjects = {
     if (host) host.textContent = "Carregando eventos...";
     try {
       const token = await this.getToken();
+      if (!isCurrent()) return;
       const end = new Date();
       const start = new Date(end.getTime() - minutes * 60000);
       const iso = date => date.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -475,6 +497,7 @@ window.AUTO.supabaseProjects = {
         const body = await response.text();
         try { data = body ? JSON.parse(body) : null; } catch (_) { data = body; }
       }
+      if (!isCurrent()) return;
       if (typeof data === "string") { try { data = JSON.parse(data); } catch (_) {} }
       if (httpStatus === 401) throw new Error("Token recusado. Confira a credencial salva.");
       if (httpStatus === 402) throw new Error("O Supabase informou que este recurso exige plano ou faturamento compatível.");
@@ -487,9 +510,9 @@ window.AUTO.supabaseProjects = {
       this.renderProjectLogs(rows);
       if (status) status.textContent = rows.length + " evento(s) retornado(s) • janela de " + minutes + " minuto(s) • " + (source === "all" ? "todas as fontes" : source) + ".";
     } catch (error) {
-      this.renderProjectLogsError(error?.message || "Não foi possível consultar os logs.");
+      if (isCurrent()) this.renderProjectLogsError(error?.message || "Não foi possível consultar os logs.");
     } finally {
-      if (button) button.disabled = false;
+      if (isCurrent() && button) button.disabled = false;
     }
   },
   renderProjectLogs(rows) {
