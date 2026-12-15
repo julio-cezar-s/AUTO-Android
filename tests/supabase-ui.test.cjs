@@ -149,7 +149,8 @@ test("histórico SQL registra metadados e mantém até 20 consultas por conta e 
   assert.match(database, /durationMs: Date\.now\(\) - startedAt/);
   assert.match(database, /rowCount: count/);
   assert.match(database, /sameProject\.slice\(0, 19\)/);
-  assert.match(database, /otherHistories/);\n  assert.match(database, /item\.accountId !== accountId \|\| item\.projectRef !== projectRef/);
+  assert.match(database, /otherHistories/);
+  assert.match(database, /item\.accountId !== accountId \|\| item\.projectRef !== projectRef/);
   assert.match(database, /toLocaleString\(\)/);
   assert.match(html, /Até 20 consultas bem-sucedidas por conta e projeto/);
 });
