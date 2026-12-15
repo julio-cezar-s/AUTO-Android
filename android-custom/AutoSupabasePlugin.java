@@ -166,7 +166,11 @@ public class AutoSupabasePlugin extends Plugin {
             call.reject("Informe um Personal Access Token válido do Supabase.");
             return;
         }
-        authenticateAccountV2(call, accountId, name.trim(), token, null, null, true);
+        try {
+            authenticateAccountV2(call, accountId, name.trim(), token, null, null, true);
+        } catch (Exception error) {
+            call.reject("Não foi possível iniciar a autenticação protegida da conta Supabase.", error);
+        }
     }
 
     @PluginMethod
