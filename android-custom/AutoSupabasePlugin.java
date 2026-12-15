@@ -112,6 +112,8 @@ public class AutoSupabasePlugin extends Plugin {
     private static final String ACCOUNTS_KEY_ALIAS = "auto_supabase_accounts_v1";
     private static final String ACCOUNT_TOKEN_PREFIX = "account_token_";
     private static final String ACCOUNT_NAME_PREFIX = "account_name_";
+    private static final String ACCOUNT_TOKEN_VERSION_PREFIX = "account_token_version_";
+    private static final String ACCOUNTS_KEY_ALIAS_V2 = "auto_supabase_accounts_v2";
 
     @PluginMethod
     public void listAccounts(PluginCall call) {
@@ -165,11 +167,9 @@ public class AutoSupabasePlugin extends Plugin {
             return;
         }
         try {
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateAccountsKey());
-            authenticateAccount(call, new BiometricPrompt.CryptoObject(cipher), accountId, name.trim(), token, true);
+            authenticateAccountV2(call, accountId, name.trim(), token, null, null, true);
         } catch (Exception error) {
-            call.reject("Não foi possível preparar a proteção nativa da conta Supabase.", error);
+            call.reject("Não foi possível iniciar a autenticação protegida da conta Supabase.", error);
         }
     }
 
@@ -181,8 +181,8 @@ public class AutoSupabasePlugin extends Plugin {
             return;
         }
         try {
-            String encoded = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(ACCOUNT_TOKEN_PREFIX + accountId, null);
+            android.content.SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            String encoded = prefs.getString(ACCOUNT_TOKEN_PREFIX + accountId, null);
             if (encoded == null || encoded.isEmpty()) {
                 call.reject("Não existe token protegido para esta conta Supabase.");
                 return;
@@ -201,6 +201,10 @@ public class AutoSupabasePlugin extends Plugin {
             byte[] encrypted = new byte[payload.length - 1 - ivLength];
             System.arraycopy(payload, 1, iv, 0, ivLength);
             System.arraycopy(payload, 1 + ivLength, encrypted, 0, encrypted.length);
+            if ("2".equals(prefs.getString(ACCOUNT_TOKEN_VERSION_PREFIX + accountId, "1"))) {
+                authenticateAccountV2(call, accountId, null, null, encrypted, iv, false);
+                return;
+            }
             KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
             keyStore.load(null);
             if (!keyStore.containsAlias(ACCOUNTS_KEY_ALIAS)) {
@@ -222,60 +226,161 @@ public class AutoSupabasePlugin extends Plugin {
             call.reject("Identificador de conta inválido.");
             return;
         }
-        try {
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateAccountsKey());
-            BiometricPrompt prompt = new BiometricPrompt(getActivity(), ContextCompat.getMainExecutor(getContext()),
-                new BiometricPrompt.AuthenticationCallback() {
-                    @Override
-                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                        android.content.SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-                        boolean removed = prefs.edit()
-                            .remove(ACCOUNT_TOKEN_PREFIX + accountId)
-                            .remove(ACCOUNT_NAME_PREFIX + accountId)
-                            .commit();
-                        if (!removed) {
-                            call.reject("O Android não confirmou a remoção da conta Supabase.");
-                            return;
-                        }
-                        boolean remaining = false;
-                        for (String key : prefs.getAll().keySet()) {
-                            if (key.startsWith(ACCOUNT_TOKEN_PREFIX)) { remaining = true; break; }
-                        }
-                        if (!remaining) {
-                            try {
-                                KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
-                                keyStore.load(null);
-                                if (keyStore.containsAlias(ACCOUNTS_KEY_ALIAS)) keyStore.deleteEntry(ACCOUNTS_KEY_ALIAS);
-                            } catch (Exception error) {
-                                call.reject("A conta foi removida, mas não foi possível limpar a chave segura.", error);
-                                return;
-                            }
-                        }
-                        call.resolve();
-                    }
-                    @Override
-                    public void onAuthenticationError(int code, CharSequence message) {
-                        call.reject("Autenticação cancelada ou indisponível: " + message);
-                    }
-                    @Override
-                    public void onAuthenticationFailed() { }
-                });
-            BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Remover conta Supabase")
-                .setSubtitle("Confirme sua identidade para excluir a credencial")
-                .setDescription("A remoção afeta somente a conta selecionada.")
-                .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                .setNegativeButtonText("Cancelar")
-                .build();
-            prompt.authenticate(info, new BiometricPrompt.CryptoObject(cipher));
-        } catch (Exception error) {
-            call.reject("Não foi possível preparar a remoção protegida da conta Supabase.", error);
-        }
+        authenticateAccountManagement(call, accountId);
     }
 
     private boolean validAccountId(String accountId) {
         return accountId != null && accountId.matches("[A-Za-z0-9_-]{8,64}");
+    }
+
+    private SecretKey getOrCreateAccountsKeyV2() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (keyStore.containsAlias(ACCOUNTS_KEY_ALIAS_V2)) return (SecretKey) keyStore.getKey(ACCOUNTS_KEY_ALIAS_V2, null);
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
+            ACCOUNTS_KEY_ALIAS_V2, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+            .setUserAuthenticationRequired(true)
+            .setInvalidatedByBiometricEnrollment(true);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            builder.setUserAuthenticationParameters(30,
+                KeyProperties.AUTH_BIOMETRIC_STRONG | KeyProperties.AUTH_DEVICE_CREDENTIAL);
+        } else {
+            builder.setUserAuthenticationValidityDurationSeconds(30);
+        }
+        generator.init(builder.build());
+        return generator.generateKey();
+    }
+
+    private int accountAuthenticators() {
+        int authenticators = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            authenticators |= androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        }
+        return authenticators;
+    }
+
+    private void authenticateAccountManagement(PluginCall call, String accountId) {
+        BiometricPrompt prompt = new BiometricPrompt(getActivity(), ContextCompat.getMainExecutor(getContext()),
+            new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                    android.content.SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                    boolean removed = prefs.edit()
+                        .remove(ACCOUNT_TOKEN_PREFIX + accountId)
+                        .remove(ACCOUNT_NAME_PREFIX + accountId)
+                        .remove(ACCOUNT_TOKEN_VERSION_PREFIX + accountId)
+                        .commit();
+                    if (!removed) {
+                        call.reject("O Android não confirmou a remoção da conta Supabase.");
+                        return;
+                    }
+                    boolean remaining = false;
+                    boolean remainingV2 = false;
+                    for (String key : prefs.getAll().keySet()) {
+                        if (key.startsWith(ACCOUNT_TOKEN_PREFIX)) {
+                            remaining = true;
+                            String otherId = key.substring(ACCOUNT_TOKEN_PREFIX.length());
+                            if ("2".equals(prefs.getString(ACCOUNT_TOKEN_VERSION_PREFIX + otherId, "1"))) remainingV2 = true;
+                        }
+                    }
+                    if (!remaining) {
+                        try {
+                            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+                            keyStore.load(null);
+                            if (keyStore.containsAlias(ACCOUNTS_KEY_ALIAS)) keyStore.deleteEntry(ACCOUNTS_KEY_ALIAS);
+                            if (keyStore.containsAlias(ACCOUNTS_KEY_ALIAS_V2)) keyStore.deleteEntry(ACCOUNTS_KEY_ALIAS_V2);
+                        } catch (Exception error) {
+                            call.reject("A conta foi removida, mas não foi possível limpar a chave segura.", error);
+                            return;
+                        }
+                    } else if (!remainingV2) {
+                        try {
+                            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+                            keyStore.load(null);
+                            if (keyStore.containsAlias(ACCOUNTS_KEY_ALIAS_V2)) keyStore.deleteEntry(ACCOUNTS_KEY_ALIAS_V2);
+                        } catch (Exception error) {
+                            call.reject("A conta foi removida, mas não foi possível limpar a chave da nova proteção.", error);
+                            return;
+                        }
+                    }
+                    call.resolve();
+                }
+                @Override
+                public void onAuthenticationError(int code, CharSequence message) {
+                    call.reject("Autenticação cancelada ou indisponível: " + message);
+                }
+                @Override
+                public void onAuthenticationFailed() { }
+            });
+        BiometricPrompt.PromptInfo.Builder builder = new BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Remover conta Supabase")
+            .setSubtitle("Confirme sua identidade para excluir a credencial")
+            .setDescription("A remoção afeta somente a conta selecionada.")
+            .setAllowedAuthenticators(accountAuthenticators());
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
+            builder.setNegativeButtonText("Cancelar");
+        }
+        prompt.authenticate(builder.build());
+    }
+
+    private void authenticateAccountV2(PluginCall call, String accountId, String name, String token,
+            byte[] encrypted, byte[] iv, boolean encrypt) {
+        BiometricPrompt prompt = new BiometricPrompt(getActivity(), ContextCompat.getMainExecutor(getContext()),
+            new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                    try {
+                        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                        SecretKey key = getOrCreateAccountsKeyV2();
+                        if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, key);
+                        else cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+                        byte[] output = cipher.doFinal(encrypt
+                            ? token.getBytes(StandardCharsets.UTF_8)
+                            : encrypted);
+                        if (encrypt) {
+                            byte[] nonce = cipher.getIV();
+                            byte[] payload = new byte[1 + nonce.length + output.length];
+                            payload[0] = (byte) nonce.length;
+                            System.arraycopy(nonce, 0, payload, 1, nonce.length);
+                            System.arraycopy(output, 0, payload, 1 + nonce.length, output.length);
+                            String encoded = Base64.encodeToString(payload, Base64.NO_WRAP);
+                            boolean saved = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                                .edit()
+                                .putString(ACCOUNT_TOKEN_PREFIX + accountId, encoded)
+                                .putString(ACCOUNT_NAME_PREFIX + accountId, name)
+                                .putString(ACCOUNT_TOKEN_VERSION_PREFIX + accountId, "2")
+                                .commit();
+                            if (!saved) throw new IllegalStateException("O Android não confirmou a gravação permanente.");
+                            call.resolve();
+                        } else {
+                            JSObject resultData = new JSObject();
+                            resultData.put("token", new String(output, StandardCharsets.UTF_8));
+                            call.resolve(resultData);
+                        }
+                    } catch (Exception error) {
+                        call.reject("Falha ao processar a credencial protegida desta conta Supabase.", error);
+                    }
+                }
+                @Override
+                public void onAuthenticationError(int code, CharSequence message) {
+                    call.reject("Autenticação cancelada ou indisponível: " + message);
+                }
+                @Override
+                public void onAuthenticationFailed() { }
+            });
+        BiometricPrompt.PromptInfo.Builder builder = new BiometricPrompt.PromptInfo.Builder()
+            .setTitle(encrypt ? "Proteger conta Supabase" : "Acessar conta Supabase")
+            .setSubtitle(encrypt ? "Confirme sua identidade para salvar a conta" : "Confirme sua identidade para liberar a conta")
+            .setDescription("Use biometria forte ou o PIN, padrão ou senha do aparelho. A credencial permanece protegida pelo Android Keystore.")
+            .setAllowedAuthenticators(accountAuthenticators());
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
+            builder.setNegativeButtonText("Cancelar");
+        }
+        prompt.authenticate(builder.build());
     }
 
     private SecretKey getOrCreateAccountsKey() throws Exception {

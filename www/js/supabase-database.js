@@ -32,7 +32,14 @@ window.AUTO.supabaseDatabase = {
     return normalized;
   },
   async requestReadOnly(ref, query, parameters = []) {
-    const token = await window.AUTO.supabaseProjects.getToken();
+    const projects = window.AUTO.supabaseProjects;
+    const accountId = projects.activeAccountId || "";
+    const sessionVersion = projects.accountSessionVersion || 0;
+    const isCurrent = () => projects.activeAccountId === accountId &&
+      (projects.accountSessionVersion || 0) === sessionVersion &&
+      this.selectedProjectRef() === ref;
+    const token = await projects.getToken();
+    if (!isCurrent()) throw new Error("Consulta descartada porque a conta ou o projeto foi alterado.");
     const url = "https://api.supabase.com/v1/projects/" + encodeURIComponent(ref) + "/database/query/read-only";
     const headers = {
       "Authorization": "Bearer " + token,
@@ -73,6 +80,7 @@ window.AUTO.supabaseDatabase = {
       const detail = typeof data === "string" ? data : (data?.message || data?.error || "");
       throw new Error("Supabase respondeu com HTTP " + status + (detail ? ": " + detail : "."));
     }
+    if (!isCurrent()) throw new Error("Consulta descartada porque a conta ou o projeto foi alterado.");
     if (typeof data === "string") {
       try { data = JSON.parse(data); } catch (_) {}
     }
