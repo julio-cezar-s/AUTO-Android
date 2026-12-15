@@ -6,6 +6,7 @@ on:
       - main
       - auto-ai-bridge
       - feature/supabase-multiple-accounts
+      - fix/supabase-auth-session-isolation
   workflow_dispatch:
 
 permissions:
@@ -596,7 +597,7 @@ jobs:
           printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
 
       - name: Isolar identificador do APK de teste
-        if: github.ref == 'refs/heads/auto-ai-bridge' || github.ref == 'refs/heads/feature/supabase-multiple-accounts'
+        if: github.ref == 'refs/heads/auto-ai-bridge' || github.ref == 'refs/heads/feature/supabase-multiple-accounts' || github.ref == 'refs/heads/fix/supabase-auth-session-isolation'
         run: |
           set -euo pipefail
           cat >> android/app/build.gradle <<'EOF'
