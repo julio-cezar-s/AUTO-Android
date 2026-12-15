@@ -127,34 +127,86 @@ test("consulta status e políticas RLS sob demanda, com parâmetros e sem escrit
 });
 
 
-test("mantém histórico SQL limitado à memória da sessão e separado por projeto", () => {
+test("mantém histórico SQL limitado à memória da sessão e separado por conta e projeto", () => {
   for (const id of ["supabaseSqlHistoryList", "supabaseClearSqlHistory", "supabaseSqlHistoryTitle"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
   assert.match(html, /apenas na memória desta sessão/);
   const database = read("www/js/supabase-database.js");
   assert.match(database, /sqlHistory: \[\]/);
-  assert.match(database, /addSqlHistory\(projectRef, query, metadata = \{\}\)/);
+  assert.match(database, /addSqlHistory\(accountId, projectRef, query, metadata = \{\}\)/);
   assert.match(database, /slice\(0, 20\)/);
-  assert.match(database, /item\.projectRef === projectRef/);
+  assert.match(database, /item\.accountId === accountId && item\.projectRef === ref/);
   assert.match(database, /clearSqlHistory\(\)/);
   assert.match(database, /supabaseClearSqlHistory.*addEventListener/);
   assert.doesNotMatch(database, /localStorage|sessionStorage|IndexedDB|Capacitor Preferences/);
 });
 
 
-test("histórico SQL registra metadados e mantém até 20 consultas por projeto", () => {
+test("histórico SQL registra metadados e mantém até 20 consultas por conta e projeto", () => {
   const database = read("www/js/supabase-database.js");
   assert.match(database, /executedAt: metadata\.executedAt/);
   assert.match(database, /durationMs: Date\.now\(\) - startedAt/);
   assert.match(database, /rowCount: count/);
   assert.match(database, /sameProject\.slice\(0, 19\)/);
-  assert.match(database, /otherProjects/);
+  assert.match(database, /otherHistories/);
+  assert.match(database, /item\.accountId !== accountId \|\| item\.projectRef !== projectRef/);
   assert.match(database, /toLocaleString\(\)/);
-  assert.match(html, /Até 20 consultas bem-sucedidas por projeto/);
+  assert.match(html, /Até 20 consultas bem-sucedidas por conta e projeto/);
 });
 
  
+
+test("separa e apaga o histórico quando duas contas acessam o mesmo projeto", () => {
+  const source = read("www/js/supabase-database.js");
+  const makeNode = () => ({
+    children: [], textContent: "", value: "", disabled: false,
+    replaceChildren(...items) { this.children = items; this.textContent = ""; },
+    append(...items) { this.children.push(...items); },
+    appendChild(item) { this.children.push(item); },
+    addEventListener() {},
+    setAttribute() {},
+    focus() {}
+  });
+  const nodes = {
+    supabaseProjectSelect: Object.assign(makeNode(), { value: "abcdefghijklmnopqrst" }),
+    supabaseSqlHistoryList: makeNode(),
+    supabaseClearSqlHistory: makeNode(),
+    supabaseSqlStatus: makeNode()
+  };
+  const projects = { activeAccountId: "conta-a" };
+  const windowStub = { AUTO: { supabaseProjects: projects } };
+  const context = {
+    window: windowStub,
+    document: {
+      getElementById: id => nodes[id] || null,
+      createElement: () => makeNode()
+    }
+  };
+  vm.runInNewContext(source, context);
+  const database = windowStub.AUTO.supabaseDatabase;
+  database.addSqlHistory("conta-a", nodes.supabaseProjectSelect.value, "SELECT 'segredo-a'");
+  database.addSqlHistory("conta-b", nodes.supabaseProjectSelect.value, "SELECT 'segredo-b'");
+
+  database.renderSqlHistory();
+  let previews = nodes.supabaseSqlHistoryList.children.map(row => row.children[1].textContent);
+  assert.deepEqual(previews, ["SELECT 'segredo-a'"]);
+
+  projects.activeAccountId = "conta-b";
+  database.renderSqlHistory();
+  previews = nodes.supabaseSqlHistoryList.children.map(row => row.children[1].textContent);
+  assert.deepEqual(previews, ["SELECT 'segredo-b'"]);
+
+  database.clearSqlHistory();
+  assert.equal(database.sqlHistory.length, 1);
+  assert.equal(database.sqlHistory[0].accountId, "conta-a");
+
+  projects.activeAccountId = "conta-a";
+  database.renderSqlHistory();
+  previews = nodes.supabaseSqlHistoryList.children.map(row => row.children[1].textContent);
+  assert.deepEqual(previews, ["SELECT 'segredo-a'"]);
+});
+
 test("auditoria de segurança do esquema verifica RLS, políticas e privilégios sem escrita", () => {
   for (const id of ["supabaseExplorerSecurityAudit", "supabaseExplorerSecurityAuditStatus", "supabaseExplorerSecurityAuditResults"]) {
     assert.match(html, new RegExp('id="' + id + '"'));

@@ -137,12 +137,13 @@ window.AUTO.supabaseDatabase = {
     const host = this.el("supabaseSqlHistoryList");
     const clearButton = this.el("supabaseClearSqlHistory");
     if (!host) return;
+    const accountId = window.AUTO.supabaseProjects?.activeAccountId || "";
     let ref = "";
     try { ref = this.selectedProjectRef(); } catch (_) {}
-    const entries = this.sqlHistory.filter(item => item.projectRef === ref).slice(0, 20);
+    const entries = this.sqlHistory.filter(item => item.accountId === accountId && item.projectRef === ref).slice(0, 20);
     host.replaceChildren();
     if (!entries.length) {
-      host.textContent = ref ? "Ainda não há consultas nesta sessão para este projeto." : "Selecione um projeto para visualizar o histórico desta sessão.";
+      host.textContent = ref ? "Ainda não há consultas nesta sessão para esta conta e projeto." : "Selecione um projeto para visualizar o histórico desta sessão.";
       if (clearButton) clearButton.disabled = true;
       return;
     }
@@ -174,27 +175,29 @@ window.AUTO.supabaseDatabase = {
     });
     if (clearButton) clearButton.disabled = false;
   },
-  addSqlHistory(projectRef, query, metadata = {}) {
+  addSqlHistory(accountId, projectRef, query, metadata = {}) {
     const normalized = String(query || "").trim();
-    if (!projectRef || !normalized) return;
-    const otherProjects = this.sqlHistory.filter(item => item.projectRef !== projectRef);
-    const sameProject = this.sqlHistory.filter(item => item.projectRef === projectRef && item.query !== normalized);
+    if (!accountId || !projectRef || !normalized) return;
+    const otherHistories = this.sqlHistory.filter(item => item.accountId !== accountId || item.projectRef !== projectRef);
+    const sameProject = this.sqlHistory.filter(item => item.accountId === accountId && item.projectRef === projectRef && item.query !== normalized);
     this.sqlHistory = [{
+      accountId,
       projectRef,
       query: normalized,
       executedAt: metadata.executedAt || new Date().toISOString(),
       durationMs: Number.isFinite(metadata.durationMs) ? metadata.durationMs : null,
       rowCount: Number.isFinite(metadata.rowCount) ? metadata.rowCount : null
-    }, ...sameProject.slice(0, 19), ...otherProjects];
+    }, ...sameProject.slice(0, 19), ...otherHistories];
     this.renderSqlHistory();
   },
   clearSqlHistory() {
+    const accountId = window.AUTO.supabaseProjects?.activeAccountId || "";
     let ref = "";
     try { ref = this.selectedProjectRef(); } catch (_) {}
-    if (!ref) return;
-    this.sqlHistory = this.sqlHistory.filter(item => item.projectRef !== ref);
+    if (!accountId || !ref) return;
+    this.sqlHistory = this.sqlHistory.filter(item => item.accountId !== accountId || item.projectRef !== ref);
     this.renderSqlHistory();
-    this.status("Histórico desta sessão apagado para o projeto selecionado.");
+    this.status("Histórico desta sessão apagado para a conta e o projeto selecionados.");
   },
   async run(queryOverride) {
     const runButton = this.el("supabaseRunSql");
@@ -206,11 +209,13 @@ window.AUTO.supabaseDatabase = {
     try {
       const query = this.validateReadOnlyQuery(queryOverride ?? this.el("supabaseSqlQuery")?.value);
       const ref = this.selectedProjectRef();
+      const accountId = window.AUTO.supabaseProjects?.activeAccountId || "";
+      if (!accountId) throw new Error("Selecione uma conta Supabase antes de consultar o banco.");
       this.status("Confirme sua identidade para executar a consulta somente leitura...");
       if (host) host.textContent = "Consultando o banco de dados...";
       const data = await this.requestReadOnly(ref, query);
       const count = Array.isArray(data) ? data.length : (Array.isArray(data?.rows) ? data.rows.length : null);
-      this.addSqlHistory(ref, query, {
+      this.addSqlHistory(accountId, ref, query, {
         executedAt: new Date().toISOString(),
         durationMs: Date.now() - startedAt,
         rowCount: count
