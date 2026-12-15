@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - auto-ai-bridge
+      - feature/supabase-multiple-accounts
   workflow_dispatch:
 
 permissions:
@@ -61,7 +62,7 @@ jobs:
         run: npm install
 
       - name: Instalar SDK do PostHog para Capacitor
-        run: npm install @capawesome/capacitor-posthog posthog-js@1 --no-save
+        run: npm install @capawesome/capacitor-posthog@8.6.2 posthog-js@1.306.2 --no-save
 
       - name: Gerar configuração segura do PostHog
         env:
@@ -594,8 +595,23 @@ jobs:
           EOF
           printf "\napply from: 'signing.gradle'\n" >> android/app/build.gradle
 
+      - name: Isolar identificador do APK de teste
+        if: github.ref == 'refs/heads/auto-ai-bridge' || github.ref == 'refs/heads/feature/supabase-multiple-accounts'
+        run: |
+          set -euo pipefail
+          cat >> android/app/build.gradle <<'EOF'
+
+          android {
+              buildTypes {
+                  debug {
+                      applicationIdSuffix ".test"
+                  }
+              }
+          }
+          EOF
+
       - name: Compilar APK Debug para validação da branch
-        if: github.ref == 'refs/heads/auto-ai-bridge'
+        if: github.ref == 'refs/heads/auto-ai-bridge' || github.ref == 'refs/heads/feature/supabase-multiple-accounts'
         working-directory: android
         env:
           AUTO_VERSION_CODE: ${{ github.run_number }}
@@ -603,10 +619,10 @@ jobs:
         run: bash ./gradlew assembleDebug --no-daemon
 
       - name: Disponibilizar APK Debug para teste na branch
-        if: github.ref == 'refs/heads/auto-ai-bridge'
+        if: github.ref == 'refs/heads/auto-ai-bridge' || github.ref == 'refs/heads/feature/supabase-multiple-accounts'
         uses: actions/upload-artifact@v4
         with:
-          name: auto-debug-apk-branch-${{ github.run_number }}
+          name: auto-supabase-test-apk-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7

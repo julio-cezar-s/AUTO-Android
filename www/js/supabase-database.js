@@ -1179,6 +1179,50 @@ window.AUTO.supabaseDatabase = {
     if (!window.confirm("Os registros podem conter dados pessoais ou privados. A consulta usa a permissão database_read e pode não aplicar as políticas RLS normais. Deseja continuar?")) return;
     return this.loadExplorerRecordsPage(direction);
   },
+  resetForAccountSwitch() {
+    this.explorerState = {
+      schemas: [], tables: [], columns: [], schema: "", table: "", offset: 0,
+      hasMore: false, activeFilter: null, globalSearchTerm: "", sortColumn: "",
+      sortDirection: "ASC", selectedColumns: null, lastRows: [], busy: false
+    };
+    const placeholders = {
+      supabaseSqlResults: "Selecione um projeto para executar consultas.",
+      supabaseExplorerConstraintResults: "Selecione uma tabela para consultar chaves e índices.",
+      supabaseExplorerIndexResults: "Os índices serão exibidos após a consulta.",
+      supabaseExplorerSecurityAuditResults: "Selecione um esquema para iniciar a auditoria.",
+      supabaseExplorerRlsResults: "Selecione uma tabela e solicite a verificação de RLS.",
+      supabaseExplorerStructureResults: "Selecione uma tabela e toque em VER ESTRUTURA.",
+      supabaseExplorerRecordResults: "Os registros só serão carregados após sua confirmação.",
+      supabaseCompareResults: "Selecione duas tabelas para comparar."
+    };
+    Object.entries(placeholders).forEach(([id, message]) => {
+      const node = this.el(id);
+      if (node) node.textContent = message;
+    });
+    ["supabaseExplorerSchema", "supabaseExplorerTable", "supabaseCompareTableA", "supabaseCompareTableB",
+      "supabaseExplorerFilterColumn", "supabaseExplorerSortColumn"].forEach(id => {
+      const select = this.el(id);
+      if (!select) return;
+      select.replaceChildren();
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "Carregue os dados novamente...";
+      select.appendChild(option);
+      select.disabled = true;
+    });
+    ["supabaseExplorerGlobalSearch", "supabaseExplorerFilterTerm", "supabaseExplorerFilterTermTo"].forEach(id => {
+      const input = this.el(id);
+      if (input) input.value = "";
+    });
+    this.el("supabaseExplorerColumnOptions")?.replaceChildren();
+    this.el("supabaseExplorerStatus") && (this.el("supabaseExplorerStatus").textContent = "Conta alterada. Carregue os esquemas novamente.");
+    this.el("supabaseExplorerSecurityAuditStatus") && (this.el("supabaseExplorerSecurityAuditStatus").textContent = "Selecione um esquema para iniciar a auditoria.");
+    this.el("supabaseExplorerRlsStatus") && (this.el("supabaseExplorerRlsStatus").textContent = "Selecione uma tabela para consultar RLS.");
+    this.el("supabaseCompareStatus") && (this.el("supabaseCompareStatus").textContent = "Selecione duas tabelas diferentes.");
+    this.el("supabaseSqlStatus") && (this.el("supabaseSqlStatus").textContent = "Conta alterada. Selecione um projeto para consultar.");
+    this.renderSqlHistory();
+    this.setExplorerActionState();
+  },
   init() {
     if (this.initialized) return;
     this.initialized = true;

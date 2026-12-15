@@ -30,8 +30,8 @@ test("organiza conexão e ferramentas em grupos visuais separados", () => {
 });
 
 test("preserva os avisos de segurança e o modo somente leitura", () => {
-  assert.match(html, /armazenamento seguro/);
-  assert.match(html, /Não use uma chave sb_secret ou service_role/);
+  assert.match(html, /Android Keystore/);
+  assert.match(html, /Não use chaves sb_secret, service_role/);
   assert.match(html, /somente leitura/);
   assert.match(html, /fora das políticas RLS habituais/);
 });
@@ -207,4 +207,71 @@ test("comparador compara metadados de duas tabelas sem executar alterações", (
   assert.doesNotMatch(method, /\.post\(|\.put\(|\.delete\(|INSERT INTO|UPDATE\s+\w+|ALTER TABLE|DROP TABLE|CREATE TABLE/i);
   assert.match(database, /supabaseCompareStructures.*addEventListener/);
   assert.match(css, /supabase-compare-category/);
+});
+
+
+test("oferece gerenciamento de múltiplas contas Supabase sem remover os controles existentes", () => {
+  for (const id of [
+    "supabaseAccountSelect", "supabaseActiveAccount", "supabaseActivateAccount",
+    "supabaseAccountName", "supabaseMigrateLegacy", "supabaseSaveToken", "supabaseRemoveToken", "supabaseUpdateAccount"
+  ]) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(html, /ADICIONAR CONTA/);
+  assert.match(html, /ATUALIZAR CONTA ATIVA/);
+  assert.match(html, /IMPORTAR CREDENCIAL ANTIGA/);
+  assert.match(html, /PATs\) com escopo restrito/);
+  assert.match(html, /Não use chaves sb_secret, service_role/);
+});
+
+test("credenciais de cada conta usam Android Keystore e criptografia autenticada", () => {
+  const native = read("android-custom/AutoSupabasePlugin.java");
+  for (const method of ["listAccounts", "hasAccountToken", "saveAccountToken", "getAccountToken", "deleteAccount"]) {
+    assert.ok(native.includes("public void " + method + "(PluginCall call)"));
+  }
+  assert.ok(native.includes('Cipher.getInstance("AES/GCM/NoPadding")'));
+  assert.ok(native.includes("ACCOUNTS_KEY_ALIAS"));
+  assert.ok(native.includes(".setUserAuthenticationRequired(true)"));
+  assert.ok(native.includes(".setInvalidatedByBiometricEnrollment(true)"));
+  assert.ok(native.includes("ACCOUNT_TOKEN_PREFIX + accountId"));
+  const listing = native.slice(native.indexOf("public void listAccounts"), native.indexOf("public void hasAccountToken"));
+  assert.ok(listing.includes('item.put("id"'));
+  assert.ok(listing.includes('item.put("name"'));
+  assert.ok(!listing.includes('item.put("token"'));
+});
+
+test("a conta ativa controla as requisições e mantém o projeto selecionado isolado por conta", () => {
+  const projects = read("www/js/supabase-projects.js");
+  assert.ok(projects.includes("getAccountToken({ accountId: this.activeAccountId })"));
+  assert.ok(projects.includes('"auto.supabase.selectedProject.v2." + this.activeAccountId'));
+  assert.ok(projects.includes('"auto.supabase.activeAccount.v1"'));
+  assert.ok(projects.includes("async activateAccount()"));
+  assert.ok(projects.includes("async removeToken()"));
+  assert.ok(projects.includes("async migrateLegacyToken()"));
+  assert.ok(projects.includes("hasAccountToken({ accountId })"));
+  assert.ok(projects.includes("await secure.deleteToken()"));
+  assert.ok(projects.includes("async getToken()"));
+  const database = read("www/js/supabase-database.js");
+  assert.ok(database.includes("supabaseProjects.getToken()"));
+  assert.ok(projects.includes("this.getToken()"));
+});
+
+
+test("valida PAT antes de gravar ou substituir uma credencial", () => {
+  const projects = read("www/js/supabase-projects.js");
+  const add = projects.slice(projects.indexOf("async saveToken()"), projects.indexOf("async updateActiveAccount()"));
+  const update = projects.slice(projects.indexOf("async updateActiveAccount()"), projects.indexOf("async loadAccounts()"));
+  assert.ok(add.indexOf("validatePersonalToken(token)") >= 0);
+  assert.ok(add.indexOf("validatePersonalToken(token)") < add.indexOf("saveAccountToken({ accountId, name, token })"));
+  assert.ok(update.indexOf("validatePersonalToken(token)") >= 0);
+  assert.ok(update.indexOf("validatePersonalToken(token)") < update.indexOf("saveAccountToken({ accountId: active.id, name, token })"));
+  assert.match(projects, /Token inválido ou sem permissão/);
+});
+
+test("limpa resultados do banco e dos logs ao alternar a conta ativa", () => {
+  const projects = read("www/js/supabase-projects.js");
+  const database = read("www/js/supabase-database.js");
+  assert.match(projects, /resetWorkspaceForAccountSwitch\(\)/);
+  assert.match(database, /resetForAccountSwitch\(\)/);
+  assert.match(database, /supabaseExplorerRecordResults/);
+  assert.match(database, /supabaseSqlResults/);
+  assert.match(projects, /supabaseMonitorResults/);
 });
