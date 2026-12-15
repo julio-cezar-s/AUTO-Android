@@ -251,7 +251,7 @@ test("a conta ativa controla as requisições e mantém o projeto selecionado is
   assert.ok(projects.includes("await secure.deleteToken()"));
   assert.ok(projects.includes("async getToken()"));
   const database = read("www/js/supabase-database.js");
-  assert.ok(database.includes("supabaseProjects.getToken()"));
+  assert.ok(database.includes("projects.getToken()"));
   assert.ok(projects.includes("this.getToken()"));
 });
 
