@@ -43,6 +43,24 @@
     <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
       <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
     </select>
+    <details class="github-collapsible" id="githubCreateRepository">
+      <summary>➕ Criar repositório no GitHub</summary>
+      <p class="github-monitor-note">Crie um repositório diretamente na sua conta. A criação usa a credencial GitHub protegida e exige que a área GitHub esteja desbloqueada.</p>
+      <form id="githubCreateRepositoryForm">
+        <label class="github-monitor-label" for="githubNewRepositoryName">Nome do repositório</label>
+        <input id="githubNewRepositoryName" class="github-monitor-input" type="text" maxlength="100" required autocomplete="off" pattern="[A-Za-z0-9._-]+" placeholder="Ex.: meu-novo-projeto">
+        <label class="github-monitor-label" for="githubNewRepositoryDescription">Descrição (opcional)</label>
+        <input id="githubNewRepositoryDescription" class="github-monitor-input" type="text" maxlength="350" autocomplete="off" placeholder="Sobre o que é este projeto?">
+        <label class="github-monitor-label" for="githubNewRepositoryVisibility">Visibilidade</label>
+        <select id="githubNewRepositoryVisibility" class="github-monitor-input">
+          <option value="private" selected>Privado</option>
+          <option value="public">Público</option>
+        </select>
+        <label class="github-monitor-label"><input id="githubNewRepositoryReadme" type="checkbox"> Inicializar com arquivo README</label>
+        <button type="submit" id="githubCreateRepositorySubmit" class="btn-blue">CRIAR REPOSITÓRIO</button>
+        <p id="githubCreateRepositoryStatus" class="result" aria-live="polite">Nenhum repositório foi criado.</p>
+      </form>
+    </details>
     <p id="githubLastBuild" class="result">Última compilação: —</p>
     <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
     <button type="button" id="githubOpenCommits" class="btn-blue">VER COMMITS</button>

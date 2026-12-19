@@ -96,6 +96,55 @@ Object.assign(window.AUTO.githubMonitor, {
     const tokenButton = this.element("githubSaveToken");
     const tokenRemoveButton = this.element("githubRemoveToken");
     if (select) select.addEventListener("change", () => this.selectRepository());
+    const createRepositoryForm = this.element("githubCreateRepositoryForm");
+    if (createRepositoryForm) createRepositoryForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const nameInput = this.element("githubNewRepositoryName");
+      const descriptionInput = this.element("githubNewRepositoryDescription");
+      const visibilityInput = this.element("githubNewRepositoryVisibility");
+      const readmeInput = this.element("githubNewRepositoryReadme");
+      const submitButton = this.element("githubCreateRepositorySubmit");
+      const status = this.element("githubCreateRepositoryStatus");
+      const name = nameInput?.value.trim() || "";
+      const description = descriptionInput?.value.trim() || "";
+      const isPrivate = visibilityInput?.value !== "public";
+      const initializeReadme = Boolean(readmeInput?.checked);
+      if (!name) {
+        if (status) status.textContent = "Informe o nome do repositório.";
+        nameInput?.focus();
+        return;
+      }
+      const visibilityLabel = isPrivate ? "privado" : "público";
+      const confirmation = "Criar o repositório \"" + name + "\" como " + visibilityLabel +
+        (initializeReadme ? ", inicializado com README" : "") + "?";
+      if (!window.confirm(confirmation)) return;
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "CRIANDO...";
+      }
+      if (status) status.textContent = "Enviando solicitação ao GitHub...";
+      try {
+        const created = await this.createRepository({ name, description, isPrivate, initializeReadme });
+        if (status) {
+          status.replaceChildren(document.createTextNode("Repositório criado: " + created.full_name + " "));
+          const link = document.createElement("a");
+          link.href = created.html_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "ABRIR NO GITHUB";
+          status.appendChild(link);
+        }
+        createRepositoryForm.reset();
+        window.AUTO.logs?.add("Repositório GitHub criado: " + created.full_name);
+      } catch (error) {
+        if (status) status.textContent = String(error?.message || "Não foi possível criar o repositório.");
+      } finally {
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = "CRIAR REPOSITÓRIO";
+        }
+      }
+    });
     const repositorySearch = this.element("githubRepositorySearch");
     const repositoryLanguage = this.element("githubRepositoryLanguage");
     const repositoryVisibility = this.element("githubRepositoryVisibility");

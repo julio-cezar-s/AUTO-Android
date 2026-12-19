@@ -4,6 +4,9 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const source = fs.readFileSync("www/js/github-monitor-api.js", "utf8");
+const html = fs.readFileSync("www/sections/github.html", "utf8");
+const controller = fs.readFileSync("www/js/github-monitor-controller.js", "utf8");
+
 
 function setup({ token = "test-token", fetchImpl, native = true, unlocked = true } = {}) {
   const monitor = {
@@ -98,4 +101,24 @@ test("bloqueia criação enquanto a área GitHub está bloqueada", async () => {
     monitor.createRepository({ name: "teste" }),
     /Desbloqueie a área GitHub/
   );
+});
+
+
+test("formulário de criação apresenta campos, opções e retorno acessível", () => {
+  for (const id of [
+    "githubCreateRepositoryForm", "githubNewRepositoryName",
+    "githubNewRepositoryDescription", "githubNewRepositoryVisibility",
+    "githubNewRepositoryReadme", "githubCreateRepositorySubmit",
+    "githubCreateRepositoryStatus"
+  ]) assert.ok(html.includes('id="' + id + '"'), "controle ausente: " + id);
+  assert.match(html, /<option value="private" selected>Privado<\/option>/);
+  assert.match(html, /<option value="public">Público<\/option>/);
+});
+
+test("formulário confirma a criação e reutiliza a API protegida existente", () => {
+  assert.match(controller, /window\.confirm\(confirmation\)/);
+  assert.match(controller, /this\.createRepository\(\{ name, description, isPrivate, initializeReadme \}\)/);
+  assert.match(controller, /submitButton\.disabled = true/);
+  assert.match(controller, /noopener noreferrer/);
+  assert.match(controller, /created\.html_url/);
 });
