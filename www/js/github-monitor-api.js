@@ -57,6 +57,10 @@ Object.assign(window.AUTO.githubMonitor, {
       throw new Error("As opções de visibilidade e README são inválidas.");
     }
 
+    if (!this.isNative() || !window.AUTO.githubSecure?.unlocked) {
+      throw new Error("Desbloqueie a área GitHub no aplicativo Android antes de criar um repositório.");
+    }
+
     const token = this.sessionToken || await this.getToken();
     if (!token) {
       throw new Error("Uma credencial GitHub protegida e autorizada é necessária para criar repositórios.");
