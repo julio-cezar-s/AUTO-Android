@@ -5,10 +5,14 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync("www/js/github-monitor-api.js", "utf8");
 
-function setup({ token = "test-token", fetchImpl } = {}) {
-  const monitor = { sessionToken: token, getToken: async () => token };
+function setup({ token = "test-token", fetchImpl, native = true, unlocked = true } = {}) {
+  const monitor = {
+    sessionToken: token,
+    getToken: async () => token,
+    isNative: () => native
+  };
   const context = {
-    window: { AUTO: { githubMonitor: monitor } },
+    window: { AUTO: { githubMonitor: monitor, githubSecure: { unlocked } } },
     fetch: fetchImpl || (async () => ({ ok: true, status: 201, json: async () => ({
       id: 42, name: "projeto-teste", full_name: "julio-cezar-s/projeto-teste",
       private: true, html_url: "https://github.com/julio-cezar-s/projeto-teste",
@@ -78,4 +82,20 @@ test("trata nome já existente sem repetir automaticamente a criação", async (
 test("trata falha de rede com mensagem segura", async () => {
   const monitor = setup({ fetchImpl: async () => { throw new Error("network details"); } });
   await assert.rejects(monitor.createRepository({ name: "teste" }), /Verifique a conexão/);
+});
+
+test("bloqueia criação fora do aplicativo Android", async () => {
+  const monitor = setup({ native: false });
+  await assert.rejects(
+    monitor.createRepository({ name: "teste" }),
+    /aplicativo Android/
+  );
+});
+
+test("bloqueia criação enquanto a área GitHub está bloqueada", async () => {
+  const monitor = setup({ unlocked: false });
+  await assert.rejects(
+    monitor.createRepository({ name: "teste" }),
+    /Desbloqueie a área GitHub/
+  );
 });
