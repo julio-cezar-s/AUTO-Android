@@ -37,7 +37,7 @@ jobs:
           node --check www/js/device.js
           node --check www/js/device-sensors.js
           node --check www/js/cloudflare.js
-          node --check www/js/github-monitor-render.js
+          node --check www/js/github-monitor-api.js\n          node --check www/js/github-monitor-render.js
           node --check www/js/github-monitor-controller.js
           node --check www/js/github-monitor-commits.js
           node --check www/js/github-monitor-branches.js
