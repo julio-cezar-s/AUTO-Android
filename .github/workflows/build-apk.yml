@@ -134,6 +134,30 @@ jobs:
           plugin_path = main.parent / "AutoMacroBridgePlugin.java"
           plugin_path.write_text(plugin_content, encoding="utf-8")
 
+          guard_source = Path("android-custom/MacroCommandGuard.java")
+          guard_test_source = Path("android-custom/MacroCommandGuardTest.java")
+          if not guard_source.is_file() or not guard_test_source.is_file():
+              raise SystemExit("Arquivos de validação segura do MacroDroid não encontrados.")
+          guard_content = guard_source.read_text(encoding="utf-8")
+          guard_content = re.sub(r"^package\s+[\w.]+\s*;", f"package {package_name};", guard_content, count=1, flags=re.M)
+          (main.parent / "MacroCommandGuard.java").write_text(guard_content, encoding="utf-8")
+
+          test_package_dir = root / "app/src/test/java" / Path(*package_name.split("."))
+          test_package_dir.mkdir(parents=True, exist_ok=True)
+          test_content = guard_test_source.read_text(encoding="utf-8")
+          test_content = re.sub(r"^package\s+[\w.]+\s*;", f"package {package_name};", test_content, count=1, flags=re.M)
+          (test_package_dir / "MacroCommandGuardTest.java").write_text(test_content, encoding="utf-8")
+
+          gradle_file = root / "app/build.gradle"
+          gradle_content = gradle_file.read_text(encoding="utf-8")
+          junit_dependency = 'testImplementation "junit:junit:4.13.2"'
+          if junit_dependency not in gradle_content:
+              dependencies_match = re.search(r"dependencies\s*\{", gradle_content)
+              if not dependencies_match:
+                  raise SystemExit("Bloco dependencies não encontrado em app/build.gradle.")
+              gradle_content = gradle_content[:dependencies_match.end()] + "\n    " + junit_dependency + gradle_content[dependencies_match.end():]
+              gradle_file.write_text(gradle_content, encoding="utf-8")
+
           if "registerPlugin(AutoMacroBridgePlugin.class)" not in content:
               if "import android.os.Bundle;" not in content:
                   content = content.replace(package_match.group(0), package_match.group(0) + "\n\nimport android.os.Bundle;", 1)
@@ -481,6 +505,10 @@ jobs:
               main.write_text(content, encoding="utf-8")
           print("AutoBridge registrado com credencial criptografada pelo Android Keystore.")
           PY
+
+      - name: Executar testes unitários da ponte MacroDroid
+        working-directory: android
+        run: bash ./gradlew testDebugUnitTest --no-daemon
 
       - name: Declarar permissões de localização no Android
         run: |
