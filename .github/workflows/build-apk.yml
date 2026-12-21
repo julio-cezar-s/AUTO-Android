@@ -34,6 +34,7 @@ jobs:
           node --check www/js/supabase-database.js
           node --check www/js/settings-backup.js
           node --check www/js/device-bridge.js
+          node --check www/js/macrodroid.js
           node --check www/js/device.js
           node --check www/js/device-sensors.js
           node --check www/js/cloudflare.js

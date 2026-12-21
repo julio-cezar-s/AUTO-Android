@@ -35,7 +35,6 @@ public class AutoMacroBridgePlugin extends Plugin {
     private static final String TOKEN_KEY = "encrypted_command_token";
     private static final int SECRET_BYTES = 32;
     private static final int BASE64_FLAGS = Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING;
-    private final MacroCommandGuard commandGuard = new MacroCommandGuard();
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
@@ -142,8 +141,9 @@ public class AutoMacroBridgePlugin extends Plugin {
         String requestId = readString(extras, "requestId");
         byte[] expected;
         try { expected = readStoredSecret(); } catch (Exception error) { return; }
-        MacroCommandGuard.Decision decision = commandGuard.validate(
-            expected, decodeToken(suppliedToken), requestId, SystemClock.elapsedRealtime()
+        MacroCommandGuard guard = new MacroCommandGuard(new PreferenceGuardStore());
+        MacroCommandGuard.Decision decision = guard.validate(
+            expected, decodeToken(suppliedToken), requestId, System.currentTimeMillis()
         );
         if (decision != MacroCommandGuard.Decision.ACCEPTED) return;
 
@@ -155,6 +155,34 @@ public class AutoMacroBridgePlugin extends Plugin {
         if (message != null) data.put("message", MacroCommandGuard.sanitizeText(message, 1000));
         data.put("requestId", requestId);
         notifyListeners("commandReceived", data, true);
+    }
+
+    private final class PreferenceGuardStore implements MacroCommandGuard.Store {
+        private static final String IDS_KEY = "accepted_request_ids";
+        private static final String WINDOW_KEY = "rate_window_start";
+        private static final String COUNT_KEY = "rate_window_count";
+        private static final String LAST_SEEN_KEY = "last_observed_wall_clock";
+
+        private android.content.SharedPreferences preferences() {
+            return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        }
+        @Override public String getString(String key, String fallback) {
+            return preferences().getString(key, fallback);
+        }
+        @Override public long getLong(String key, long fallback) {
+            return preferences().getLong(key, fallback);
+        }
+        @Override public int getInt(String key, int fallback) {
+            return preferences().getInt(key, fallback);
+        }
+        @Override public boolean save(String requestIds, long windowStart, int acceptedCount, long lastObserved) {
+            return preferences().edit()
+                .putString(IDS_KEY, requestIds)
+                .putLong(WINDOW_KEY, windowStart)
+                .putInt(COUNT_KEY, acceptedCount)
+                .putLong(LAST_SEEN_KEY, lastObserved)
+                .commit();
+        }
     }
 
     private boolean isSupportedCommand(String command) {
