@@ -1,0 +1,61 @@
+<div class="section" id="cloudflareIntegration">
+  <h2>Cloudflare • Painel de consulta</h2>
+  <div class="panel cloudflare-panel">
+    <div class="cloudflare-heading">
+      <h3>☁️ Conta Cloudflare</h3>
+      <span class="cloudflare-readonly">SOMENTE LEITURA</span>
+    </div>
+    <p>Conecte sua conta para consultar informações. O AUTO não terá funções para alterar, publicar ou excluir recursos.</p>
+    <div class="cloudflare-summary">
+      <div><span>Conexão</span><strong id="cloudflareConnection">Não conectada</strong></div>
+      <div><span>Contas encontradas</span><strong id="cloudflareAccountCount">—</strong></div>
+    </div>
+    <div class="cloudflare-overview" aria-label="Resumo da conta Cloudflare">
+      <h3>Visão geral</h3>
+      <div class="cloudflare-overview-grid">
+        <div><span>Contas</span><strong id="cloudflareOverviewAccounts">—</strong></div>
+        <div><span>Workers consultados</span><strong id="cloudflareOverviewWorkers">0</strong></div>
+        <div><span>Pages listados*</span><strong id="cloudflareOverviewPages">0</strong></div>
+        <div><span>Zonas consultadas</span><strong id="cloudflareOverviewZones">0</strong></div>
+        <div><span>Buckets R2</span><strong id="cloudflareOverviewR2">0</strong></div>
+        <div><span>Bancos D1</span><strong id="cloudflareOverviewD1">0</strong></div>
+        <div><span>Namespaces KV</span><strong id="cloudflareOverviewKV">0</strong></div>
+      </div>
+      <p id="cloudflareOverviewUpdated" class="github-monitor-note">Aguardando primeira consulta de recursos</p>
+      <p class="github-monitor-note">*A consulta atual lista até 10 projetos Pages por conta. Os totais refletem somente recursos consultados nesta sessão.</p>
+    </div>
+    <button type="button" id="cloudflareRefresh" class="btn-blue">CONECTAR / ATUALIZAR</button>
+    <button type="button" id="cloudflareDiagnose" class="btn-blue">EXECUTAR DIAGNÓSTICO</button>
+    <p id="cloudflareStatus" class="result" aria-live="polite">Configure um API Token de leitura para começar.</p>
+    <details class="github-collapsible" id="cloudflareSettings">
+      <summary>🔐 Configurar acesso protegido</summary>
+      <p class="github-monitor-note">Crie um API Token na Cloudflare com permissões somente de leitura. Não use Global API Key. O token será guardado no armazenamento seguro do Android e protegido por biometria ou credencial do aparelho.</p>
+      <label class="github-monitor-label" for="cloudflareToken">API Token Cloudflare</label>
+      <input id="cloudflareToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu API Token">
+      <div class="github-token-actions">
+        <button type="button" id="cloudflareSaveToken" class="btn-blue">SALVAR TOKEN</button>
+        <button type="button" id="cloudflareRemoveToken" class="btn-red">REMOVER TOKEN</button>
+      </div>
+      <p id="cloudflareCredentialStatus" class="result">Verificando armazenamento protegido...</p>
+    </details>
+    <div id="cloudflareAccounts" class="cloudflare-list" hidden></div>
+    <div id="cloudflareResources" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareWorkerDetails" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflarePagesDetails" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareStorageResources" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareZones" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareDns" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareSslTls" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareSecurityAudit" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareCacheCdn" class="cloudflare-list" hidden aria-live="polite"></div>
+    <div id="cloudflareZoneAnalytics" class="cloudflare-list" hidden aria-live="polite"></div>
+    <p class="github-monitor-note">Workers exige permissão Workers Scripts Read ou Workers Metadata Read-Only. O explorador avançado consulta configurações, bindings (nomes e tipos), versões, implantações, agendamentos Cron e estado do subdomínio workers.dev. Não lê código-fonte nem valores de secrets. Pages exige Pages Metadata Read ou Pages Read. A listagem inicial exibe até 10 projetos por conta; o explorador consulta detalhes do projeto, até 10 implantações recentes e até 50 domínios personalizados. Nenhum valor de variável de ambiente ou secret é exibido. Para R2, D1 e KV, o explorador lista somente metadados e exige Workers R2 Storage Read, D1 Read e Workers KV Storage Read, respectivamente.</p>
+    <p class="github-monitor-note">Para domínios e zonas, o token precisa de Zone → Zone → Read (Zone Zone Read), limitado às zonas que você deseja consultar. Para registros DNS, habilite Zone → DNS → Read (DNS Read) nas zonas autorizadas. Para SSL/TLS, habilite Zone → Zone Settings → Read (Zone Settings Read) e SSL and Certificates → Read nas zonas autorizadas. Para a auditoria, habilite Zone Settings Read, Firewall Services Read e Zone WAF Read nas zonas autorizadas. Para cache/CDN, habilite Zone Settings Read e Cache Settings Read nas zonas autorizadas. Para estatísticas de tráfego, habilite Account Analytics → Read (Account Analytics Read) e limite o token às zonas desejadas. A consulta usa GraphQL Analytics e pode depender do plano e da retenção do dataset.</p>
+    <details class="github-collapsible cloudflare-diagnostics">
+      <summary>📋 Histórico dos diagnósticos</summary>
+      <p class="github-monitor-note">Armazena somente data, resultado, duração e mensagem técnica. Nenhum token ou dado secreto é salvo.</p>
+      <div id="cloudflareHistory" aria-live="polite"><p>Nenhum diagnóstico realizado ainda.</p></div>
+    </details>
+    <p class="github-monitor-note">Nota: a Cloudflare informa o status do token pelo endpoint de verificação. O teste de leitura de contas confirma a permissão necessária para essa consulta, mas não revela a lista completa de permissões do token.</p>
+  </div>
+</div>

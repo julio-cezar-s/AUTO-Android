@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "auto-ai-bridge",
+  "main": "src/auto-ai-bridge/entry.mjs",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "40c35eba73d047ae91de6dd4d76830cb"
+    }
+  ],
+  "vars": {
+    "BRIDGE_ISSUER": "https://auto-ai-bridge.juliocezar.workers.dev",
+    "ALLOWED_GITHUB_USER_ID": "278554431",
+    "GITHUB_CLIENT_ID": "Ov23liMw96nbAOS2hnGs"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PAIRING_COORDINATOR",
+        "class_name": "PairingCoordinator"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-pairing-coordinator",
+      "new_sqlite_classes": [
+        "PairingCoordinator"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+name: Testes de diagnóstico Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cloudflare-diagnostics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validar sintaxe
+        run: node --check www/js/cloudflare.js
+      - name: Executar testes Cloudflare
+        run: npm run test:cloudflare

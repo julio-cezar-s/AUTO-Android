@@ -1,0 +1,253 @@
+<div class="section" id="githubMonitor">
+  <h2>GitHub • Projetos e compilações</h2>
+  <div class="panel github-monitor">
+    <h3>🐙 Monitoramento de repositório</h3>
+    <section class="github-stats-panel" aria-labelledby="githubStatsTitle">
+      <div class="github-stats-heading">
+        <div><h4 id="githubStatsTitle">Visão geral da conta</h4><p>Estatísticas atualizadas manualmente</p></div>
+        <span class="github-stats-indicator" aria-hidden="true">GH</span>
+      </div>
+      <div class="github-stats-grid">
+        <article class="github-stat-card"><span>Repositórios listados</span><strong id="githubStatRepos">—</strong></article>
+        <article class="github-stat-card"><span>Estrelas recebidas</span><strong id="githubStatStars">—</strong></article>
+        <article class="github-stat-card"><span>Forks</span><strong id="githubStatForks">—</strong></article>
+        <article class="github-stat-card"><span>Seguidores</span><strong id="githubStatFollowers">—</strong></article>
+      </div>
+      <p id="githubStatsNote" class="github-stats-note">Toque em ATUALIZAR GITHUB para carregar as estatísticas.</p>
+    </section>
+    <section class="github-repository-filters" aria-label="Pesquisar e filtrar repositórios">
+      <label class="github-monitor-label" for="githubRepositorySearch">Pesquisar repositório</label>
+      <input id="githubRepositorySearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Nome, proprietário ou descrição">
+      <div class="github-repository-filter-grid">
+        <div>
+          <label class="github-monitor-label" for="githubRepositoryLanguage">Linguagem</label>
+          <select id="githubRepositoryLanguage" class="github-monitor-input"><option value="">Todas as linguagens</option></select>
+        </div>
+        <div>
+          <label class="github-monitor-label" for="githubRepositoryVisibility">Visibilidade</label>
+          <select id="githubRepositoryVisibility" class="github-monitor-input">
+            <option value="all">Todas</option><option value="public">Públicos</option><option value="private">Privados</option>
+          </select>
+        </div>
+        <div>
+          <label class="github-monitor-label" for="githubRepositoryState">Situação</label>
+          <select id="githubRepositoryState" class="github-monitor-input">
+            <option value="all">Ativos e arquivados</option><option value="active">Ativos</option><option value="archived">Arquivados</option>
+          </select>
+        </div>
+      </div>
+      <p id="githubRepositoryFilterCount" class="github-repository-filter-count" aria-live="polite">Os filtros serão aplicados aos repositórios carregados.</p>
+      <button type="button" id="githubRepositoryFiltersClear" class="btn-blue">LIMPAR PESQUISA E FILTROS</button>
+    </section>
+    <label class="github-monitor-label" for="githubRepository">Escolha um repositório</label>
+    <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
+      <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
+    </select>
+    <details class="github-collapsible" id="githubCreateRepository">
+      <summary>➕ Criar repositório no GitHub</summary>
+      <p class="github-monitor-note">Crie um repositório diretamente na sua conta. A criação usa a credencial GitHub protegida e exige que a área GitHub esteja desbloqueada.</p>
+      <form id="githubCreateRepositoryForm">
+        <label class="github-monitor-label" for="githubNewRepositoryName">Nome do repositório</label>
+        <input id="githubNewRepositoryName" class="github-monitor-input" type="text" maxlength="100" required autocomplete="off" pattern="[A-Za-z0-9._-]+" placeholder="Ex.: meu-novo-projeto">
+        <label class="github-monitor-label" for="githubNewRepositoryDescription">Descrição (opcional)</label>
+        <input id="githubNewRepositoryDescription" class="github-monitor-input" type="text" maxlength="350" autocomplete="off" placeholder="Sobre o que é este projeto?">
+        <label class="github-monitor-label" for="githubNewRepositoryVisibility">Visibilidade</label>
+        <select id="githubNewRepositoryVisibility" class="github-monitor-input">
+          <option value="private" selected>Privado</option>
+          <option value="public">Público</option>
+        </select>
+        <label class="github-monitor-label"><input id="githubNewRepositoryReadme" type="checkbox"> Inicializar com arquivo README</label>
+        <button type="submit" id="githubCreateRepositorySubmit" class="btn-blue">CRIAR REPOSITÓRIO</button>
+        <p id="githubCreateRepositoryStatus" class="result" aria-live="polite">Nenhum repositório foi criado.</p>
+      </form>
+    </details>
+    <p id="githubLastBuild" class="result">Última compilação: —</p>
+    <button type="button" id="githubRefresh" class="btn-blue">ATUALIZAR GITHUB</button>
+    <button type="button" id="githubOpenCommits" class="btn-blue">VER COMMITS</button>
+    <button type="button" id="githubOpenBranches" class="btn-blue">GERENCIAR BRANCHES</button>
+    <button type="button" id="githubOpenRuns" class="btn-blue">VER COMPILAÇÕES E PUBLICAÇÕES</button>
+    <details class="github-collapsible">
+      <summary>🔑 Token do GitHub</summary>
+      <label class="github-monitor-label" for="githubToken">Token opcional do GitHub</label>
+      <input id="githubToken" class="github-monitor-input" type="password" autocomplete="off" placeholder="Cole seu token fine-grained">
+      <div class="github-token-actions">
+        <button type="button" id="githubSaveToken" class="btn-blue">SALVAR TOKEN</button>
+        <button type="button" id="githubRemoveToken" class="btn-red" hidden>REMOVER TOKEN</button>
+      </div>
+      <p id="githubTokenStatus" class="result">Campo vazio não altera o token salvo. No Android, ele fica protegido pelo Android Keystore.</p>
+    </details>
+    <button type="button" id="githubOpenFileCompare" class="btn-blue">COMPARAR ARQUIVOS</button>
+    <details class="github-collapsible" id="githubFileManager">
+      <summary>📁 Explorar arquivos do repositório</summary>
+      <p class="github-monitor-note">Navegue pelas pastas da branch selecionada. O envio de arquivos fica disponível na seção abaixo e exige confirmação biométrica.</p>
+      <button type="button" id="githubFilesOpen" class="btn-blue">ABRIR EXPLORADOR</button>
+      <label class="github-monitor-label" for="githubFilesBranch">Branch para explorar</label>
+      <select id="githubFilesBranch" class="github-monitor-input" disabled><option value="">Abra o explorador para carregar branches</option></select>
+      <label class="github-monitor-label" for="githubFilesPath">Caminho da pasta</label>
+      <input id="githubFilesPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Raiz do repositório">
+      <div class="github-token-actions">
+        <button type="button" id="githubFilesGo" class="btn-blue">IR PARA PASTA</button>
+        <button type="button" id="githubFilesUp" class="btn-blue" disabled>VOLTAR</button>
+        <button type="button" id="githubFilesRefresh" class="btn-blue">ATUALIZAR</button>
+      </div>
+      <label class="github-monitor-label" for="githubFilesSearch">Pesquisar nesta pasta</label>
+      <input id="githubFilesSearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Nome do arquivo ou pasta">
+      <p id="githubFilesCount" class="github-files-count" aria-live="polite">Nenhum item carregado.</p>
+      <p id="githubFilesStatus" class="result" aria-live="polite">O explorador consulta os arquivos somente quando você abrir.</p>
+      <div id="githubFilesList" class="github-monitor-list">Nenhuma pasta carregada.</div>
+    </details>
+    <details class="github-collapsible" id="githubUploadManager">
+      <summary>⬆️ Enviar arquivos do celular</summary>
+      <p class="github-monitor-note">Selecione até 20 arquivos (máximo total de 20 MB), revise o destino e autorize o envio com a biometria ou credencial do aparelho. Os arquivos serão enviados em um único commit; arquivos existentes no mesmo caminho serão substituídos.</p>
+      <label class="github-monitor-label" for="githubUploadFiles">Arquivos do celular</label>
+      <input id="githubUploadFiles" class="github-monitor-input" type="file" multiple>
+      <label class="github-monitor-label" for="githubUploadBranch">Branch de destino</label>
+      <select id="githubUploadBranch" class="github-monitor-input" aria-label="Selecionar branch de destino">
+        <option value="">Carregando branches...</option>
+      </select>
+      <label class="github-monitor-label" for="githubUploadPath">Pasta de destino no repositório</label>
+      <input id="githubUploadPath" class="github-monitor-input" type="text" autocomplete="off" placeholder="Ex.: www/js">
+      <label class="github-monitor-label" for="githubUploadMessage">Mensagem do commit</label>
+      <input id="githubUploadMessage" class="github-monitor-input" type="text" maxlength="120" placeholder="Ex.: Atualizar arquivos do aplicativo">
+      <div class="github-token-actions">
+        <button type="button" id="githubUploadReview" class="btn-blue">VALIDAR E REVISAR</button>
+        <button type="button" id="githubUploadSend" class="btn-blue">ENVIAR AO GITHUB</button>
+        <button type="button" id="githubUploadClear" class="btn-red">LIMPAR SELEÇÃO</button>
+      </div>
+      <p id="githubUploadStatus" class="result" aria-live="polite">Nenhum arquivo selecionado.</p>
+      <div id="githubUploadPreview" class="github-monitor-list">A revisão dos arquivos aparecerá aqui.</div>
+    </details>
+
+    <details class="github-collapsible" id="githubSecureManager">
+      <summary>🔐 Credencial GitHub protegida por biometria</summary>
+      <p id="githubSecureStatus" class="result" aria-live="polite">Verificando armazenamento seguro...</p>
+      <div id="githubSecureContent" hidden>
+      <p class="github-monitor-note">Use um token fine-grained limitado somente ao repositório necessário, com Contents: Read and write e Metadata: Read-only. O token é criptografado pelo Android Keystore; o AUTO não oferece uma função para ler ou exibir o token salvo.</p>
+      <label class="github-monitor-label" for="githubSecureToken">Token fine-grained</label>
+      <input id="githubSecureToken" class="github-monitor-input" type="password" autocomplete="new-password" placeholder="Cole o token para protegê-lo">
+      <div class="github-token-actions">
+        <button type="button" id="githubSecureSave" class="btn-blue">PROTEGER COM BIOMETRIA</button>
+        <button type="button" id="githubSecureRemove" class="btn-red">REMOVER CREDENCIAL</button>
+      </div>
+
+      </div>
+    </details>
+<div id="githubEditorModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-editor></div>
+      <section class="github-commits-dialog github-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="githubEditorTitle">
+        <div class="github-commits-header"><h3 id="githubEditorTitle">Editor de arquivos</h3><button type="button" id="githubEditorClose" class="github-commits-close" aria-label="Fechar">×</button></div>
+        <p class="github-monitor-note">Editor de texto para arquivos de até 512 KB. Salvar cria um commit na branch selecionada; exclusão e criação de arquivos não fazem parte deste editor.</p>
+        <label class="github-monitor-label" for="githubEditorContent">Conteúdo do arquivo</label>
+        <textarea id="githubEditorContent" class="github-monitor-input github-editor-content" spellcheck="false" disabled placeholder="Selecione EDITAR ARQUIVO no explorador."></textarea>
+        <label class="github-monitor-label" for="githubEditorCommitMessage">Mensagem do commit</label>
+        <input id="githubEditorCommitMessage" class="github-monitor-input" type="text" maxlength="120" value="Editar arquivo">
+        <div class="github-token-actions">
+          <button type="button" id="githubEditorSave" class="btn-blue">SALVAR NO GITHUB</button>
+        </div>
+        <p id="githubEditorStatus" class="result" aria-live="polite">Nenhum arquivo aberto.</p>
+      </section>
+    </div>
+        <div id="githubFileCompareModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-file-compare></div>
+      <section class="github-commits-dialog github-file-compare-dialog" role="dialog" aria-modal="true" aria-labelledby="githubFileCompareTitle">
+        <div class="github-commits-header"><h3 id="githubFileCompareTitle">Comparador de arquivos</h3><button type="button" id="githubCloseFileCompare" class="github-commits-close" aria-label="Fechar">×</button></div>
+        <p class="github-monitor-note">Compare arquivos do repositório entre branches. A comparação é somente leitura e não altera o GitHub.</p>
+        <h4>Arquivo A (base)</h4>
+        <label class="github-monitor-label" for="githubCompareBranchA">Branch</label>
+        <select id="githubCompareBranchA" class="github-monitor-input"><option value="">Carregando branches...</option></select>
+        <label class="github-monitor-label" for="githubComparePathA">Caminho do arquivo</label>
+        <input id="githubComparePathA" class="github-monitor-input" type="text" autocomplete="off" placeholder="Ex.: www/js/app.js">
+        <h4>Arquivo B (comparar)</h4>
+        <label class="github-monitor-label" for="githubCompareBranchB">Branch</label>
+        <select id="githubCompareBranchB" class="github-monitor-input"><option value="">Carregando branches...</option></select>
+        <label class="github-monitor-label" for="githubComparePathB">Caminho do arquivo</label>
+        <input id="githubComparePathB" class="github-monitor-input" type="text" autocomplete="off" placeholder="Ex.: www/js/app.js">
+        <button type="button" id="githubCompareRun" class="btn-blue">COMPARAR AGORA</button>
+        <p id="githubCompareStatus" class="result" aria-live="polite">Informe os dois caminhos e escolha as branches.</p>
+        <div id="githubCompareSummary" class="github-compare-summary" hidden></div>
+        <div id="githubCompareResults" class="github-compare-results" aria-live="polite">As diferenças aparecerão aqui.</div>
+      </section>
+    </div>
+    <div id="githubBranchesModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-branches></div>
+      <section class="github-commits-dialog github-branches-dialog" role="dialog" aria-modal="true" aria-labelledby="githubBranchesTitle">
+        <div class="github-commits-header">
+          <h3 id="githubBranchesTitle">Gerenciador de branches</h3>
+          <button type="button" id="githubCloseBranches" class="github-commits-close" aria-label="Fechar">×</button>
+        </div>
+        <p id="githubBranchesStatus" class="result" aria-live="polite">As branches serão consultadas somente quando você abrir esta janela.</p>
+        <label class="github-monitor-label" for="githubBranchSearch">Pesquisar branch</label>
+        <input id="githubBranchSearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Nome da branch">
+        <button type="button" id="githubBranchesRefresh" class="btn-blue">ATUALIZAR LISTA</button>
+        <div id="githubBranchesList" class="github-monitor-list">Abra o gerenciador para carregar as branches.</div>
+      </section>
+    </div>
+    <div id="githubCommitsModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-commits></div>
+      <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubCommitsTitle">
+        <div class="github-commits-header">
+          <h3 id="githubCommitsTitle">Branches e commits</h3>
+          <button type="button" id="githubCloseCommits" class="github-commits-close" aria-label="Fechar">×</button>
+        </div>
+        <label class="github-monitor-label" for="githubBranch">Escolha uma branch</label>
+        <select id="githubBranch" class="github-monitor-input" aria-label="Selecionar branch">
+          <option value="">Abra para carregar as branches</option>
+        </select>
+        <p id="githubCommitsStatus" class="result">As branches serão consultadas somente quando você abrir esta janela.</p>
+        <label class="github-monitor-label" for="githubCommitSearch">Pesquisar no histórico carregado</label>
+        <input id="githubCommitSearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Mensagem, autor ou SHA">
+        <div id="githubCommits" class="github-monitor-list">Selecione uma branch para ver os commits.</div>
+        <button type="button" id="githubCommitsLoadMore" class="btn-blue" hidden>CARREGAR MAIS COMMITS</button>
+      </section>
+    </div>
+    <p id="githubMonitorStatus" class="result" aria-live="polite">Aguardando consulta.</p>
+    <details class="github-collapsible">
+      <summary>ℹ️ Detalhes do repositório</summary>
+      <div class="github-repo-summary">
+        <strong id="githubRepoName">AUTO-Android</strong>
+        <span id="githubRepoDescription">Informações do repositório aparecerão aqui.</span>
+        <span id="githubRepoBranch">Branch principal: —</span>
+        <span id="githubRepoVisibility">—</span>
+        <span id="githubRepoStars">—</span>
+        <span id="githubRepoUpdated">—</span>
+      </div>
+      <button type="button" id="githubOpenRepoDetails" class="btn-blue">VER DETALHES COMPLETOS</button>
+      <p class="github-monitor-note">Com a credencial protegida desbloqueada, o AUTO lista repositórios públicos e privados aos quais o token tem acesso. Ao bloquear a área ou sair do aplicativo, o token é retirado da memória. Sem desbloquear, a lista fica limitada aos repositórios públicos. As consultas são manuais para respeitar o limite da API do GitHub.</p>
+    </details>
+    <div id="githubRunsModal" class="github-commits-modal" hidden aria-hidden="true">
+      <div class="github-commits-backdrop" data-close-github-modal></div>
+      <section class="github-commits-dialog" role="dialog" aria-modal="true" aria-labelledby="githubRunsTitle">
+        <div class="github-commits-header">
+          <h3 id="githubRunsTitle">Compilações e publicações</h3>
+          <button type="button" id="githubCloseRuns" class="github-commits-close" aria-label="Fechar">×</button>
+        </div>
+        <h3 class="github-monitor-subtitle">Histórico de execuções</h3>
+        <label class="github-monitor-label" for="githubRunsSearch">Pesquisar execução</label>
+        <input id="githubRunsSearch" class="github-monitor-input" type="search" autocomplete="off" placeholder="Workflow, branch, autor ou número">
+        <label class="github-monitor-label" for="githubRunsStatusFilter">Filtrar por situação</label>
+        <select id="githubRunsStatusFilter" class="github-monitor-input">
+          <option value="all">Todas as situações</option>
+          <option value="in_progress">Em execução</option>
+          <option value="completed">Concluídas</option>
+          <option value="queued">Na fila</option>
+        </select>
+        <p id="githubRunsCount" class="result" aria-live="polite">Aguardando consulta.</p>
+        <div id="githubRuns" class="github-monitor-list">Toque em atualizar para consultar.</div>
+        <button type="button" id="githubRunsLoadMore" class="btn-blue" hidden>CARREGAR MAIS EXECUÇÕES</button>
+        <div id="githubRunJobs" class="github-monitor-list" hidden></div>
+        <h3 class="github-monitor-subtitle">Últimas publicações</h3>
+        <div id="githubReleases" class="github-monitor-list">Aguardando consulta.</div>
+      </section>
+    </div>
+    <div id="githubDetailsModal" class="github-commits-modal" hidden aria-hidden="true">
+        <div class="github-commits-backdrop" data-close-github-details></div>
+        <section class="github-commits-dialog github-details-dialog" role="dialog" aria-modal="true" aria-labelledby="githubDetailsTitle">
+          <div class="github-commits-header">
+            <h3 id="githubDetailsTitle">Detalhes</h3>
+            <button type="button" id="githubCloseDetails" class="github-commits-close" aria-label="Fechar">×</button>
+          </div>
+          <div id="githubDetailsContent" class="github-details-content">Selecione um item para ver os detalhes.</div>
+        </section>
+      </div>
+  </div>
+</div>

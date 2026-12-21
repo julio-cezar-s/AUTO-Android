@@ -1,0 +1,99 @@
+
+/* BOTÕES */
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition: background .2s, transform .15s, opacity .2s;
+}
+
+button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ESTADOS */
+
+.btn-green {
+  background: #087b50;
+  border: 1px solid #16c784;
+  color: #ffffff;
+}
+
+.btn-red {
+  background: #a91f32;
+  border: 1px solid #ff4d5a;
+  color: #ffffff;
+}
+
+.btn-blue {
+  background: #164e82;
+  border: 1px solid #237bd1;
+  color: #ffffff;
+}
+
+/* INDICADORES */
+
+.dot {
+  box-shadow: 0 0 9px currentColor;
+}
+
+.dot.active {
+  color: #16c784;
+}
+
+.dot.inactive {
+  color: #ff4d5a;
+}
+
+/* ANIMAÇÕES */
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}
+
+.loading {
+  animation: pulse 1.2s infinite;
+}
+
+/* INTERFACE MOBILE */
+
+.card,
+.panel,
+.status {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 360px) {
+  body {
+    padding: 14px;
+  }
+
+  .grid {
+    gap: 9px;
+  }
+
+  .card {
+    padding: 13px 10px;
+  }
+
+  .logo {
+    font-size: 31px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
