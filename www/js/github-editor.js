@@ -161,10 +161,10 @@ window.AUTO.githubEditor = {
       this.setStatus("Arquivo salvo com sucesso. Commit " + result.commit.sha.slice(0, 7) + ".");
       const files = window.AUTO.githubFiles;
       if (files?.currentRepository === current.repository && files?.currentBranch === current.branch) await files.browse(files.currentPath);
-      window.AUTO.analytics?.capture("auto_github_file_edit_succeeded", { path: current.path });
+      window.AUTO.analytics?.capture("auto_github_file_edit_succeeded");
     } catch (error) {
       this.setStatus("Não foi possível salvar: " + (error.message || error) + " Recarregue o arquivo antes de tentar novamente.");
-      window.AUTO.analytics?.capture("auto_github_file_edit_failed", { path: current.path });
+      window.AUTO.analytics?.capture("auto_github_file_edit_failed");
     } finally {
       this.busy = false;
       if (button) button.disabled = false;
