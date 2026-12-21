@@ -27,3 +27,23 @@ test("workflow executa os testes unitários Java da ponte",()=>{
  assert.match(workflow,/MacroCommandGuard\.java/);assert.match(workflow,/MacroCommandGuardTest\.java/);
  assert.match(workflow,/testDebugUnitTest/);
 });
+
+test("comandos recebidos devolvem resultado ao MacroDroid com requestId",async()=>{
+ const sent=[];
+ const context={window:{AUTO:{
+  device:{getBattery:async()=>true,getLocation:async()=>true,vibrate:async()=>true},
+  notifications:{send:async()=>true},
+  logs:{add:()=>{}}
+ }},document:{getElementById:()=>({textContent:""})},navigator:{onLine:true}};
+ vm.runInNewContext(source,context);
+ const bridge=context.window.AUTO.macroDroid;
+ bridge.plugin={sendEvent:async payload=>{sent.push(payload);return {sent:true};}};
+ bridge.ready=true;
+ await bridge.handleCommand({command:"get_status",requestId:"status-test-001"});
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].event,"command_result");
+ assert.equal(sent[0].extras.command,"get_status");
+ assert.equal(sent[0].extras.requestId,"status-test-001");
+ assert.equal(sent[0].extras.success,true);
+ assert.equal(sent[0].extras.result,"online");
+});
