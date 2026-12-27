@@ -150,7 +150,7 @@ Object.assign(window.AUTO.githubMonitor, {
     const select = this.element("githubRepository");
     const status = this.element("githubMonitorStatus");
     if (!select) return [];
-    const previousSelection = select.value || localStorage.getItem(this.storageKey) || this.defaultRepository;
+    const previousSelection = localStorage.getItem(this.storageKey) || select.value || this.defaultRepository;
     select.disabled = true;
     const refreshButton = this.element("githubRepositoryRefresh");
     if (refreshButton) {
