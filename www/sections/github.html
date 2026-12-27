@@ -39,7 +39,13 @@
       <p id="githubRepositoryFilterCount" class="github-repository-filter-count" aria-live="polite">Os filtros serão aplicados aos repositórios carregados.</p>
       <button type="button" id="githubRepositoryFiltersClear" class="btn-blue">LIMPAR PESQUISA E FILTROS</button>
     </section>
-    <label class="github-monitor-label" for="githubRepository">Escolha um repositório</label>
+    <div class="github-repository-list-heading">
+      <label class="github-monitor-label" for="githubRepository">Seus repositórios</label>
+      <button type="button" id="githubRepositoryRefresh" class="btn-blue">ATUALIZAR LISTA DE REPOSITÓRIOS</button>
+    </div>
+    <p class="github-monitor-note">Os projetos são exibidos em cartões no estilo do AUTO. Os mais recentes aparecem primeiro; use a pesquisa e os filtros para localizar um projeto.</p>
+    <div id="githubRepositoryCards" class="github-repository-cards" aria-live="polite"><p class="github-monitor-note">Carregando repositórios...</p></div>
+    <label class="github-monitor-label github-repository-native-label" for="githubRepository">Selecionar repositório (lista acessível)</label>
     <select id="githubRepository" class="github-monitor-input" aria-label="Selecionar repositório">
       <option value="julio-cezar-s/AUTO-Android">Carregando seus repositórios...</option>
     </select>
