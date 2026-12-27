@@ -11,7 +11,7 @@ Object.assign(window.AUTO.githubMonitor, {
     this.setText("githubStatFollowers", profile && Number.isFinite(Number(profile.followers))
       ? Number(profile.followers).toLocaleString("pt-BR") : "—");
     this.setText("githubStatsNote", list.length
-      ? "Soma calculada sobre os repositórios retornados nesta consulta (até 100). Seguidores conforme perfil público."
+      ? "Soma calculada sobre todos os repositórios carregados. Seguidores conforme perfil público."
       : "Não foi possível listar repositórios. Toque em ATUALIZAR GITHUB para tentar novamente.");
   },
   setRepositoryCatalog(repositories, preferredRepository) {
