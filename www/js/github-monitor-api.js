@@ -1,8 +1,8 @@
 window.AUTO = window.AUTO || {};
 
 Object.assign(window.AUTO.githubMonitor, {
-  async request(path) {
-    const cached = this.getCached(path);
+  async request(path, { forceRefresh = false } = {}) {
+    const cached = forceRefresh ? null : this.getCached(path);
     if (cached && Date.now() - Number(cached.savedAt || 0) < this.cacheTtl) return cached.data;
 
     const headers = { "Accept": "application/vnd.github+json" };
