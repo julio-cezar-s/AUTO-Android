@@ -101,6 +101,7 @@ Object.assign(window.AUTO.githubMonitor, {
       select.value = current && Array.from(select.options).some(option => option.value === current)
         ? current : select.options[0].value;
     }
+    this.renderRepositoryCards(filtered);
     const count = this.element("githubRepositoryFilterCount");
     if (count) {
       const pinned = selectedRepo && !filtered.some(repo => repo.full_name === current);
