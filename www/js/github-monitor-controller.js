@@ -5,6 +5,7 @@ Object.assign(window.AUTO.githubMonitor, {
     const select = this.element("githubRepository");
     const branch = localStorage.getItem(this.branchStorageKey) || "";
     const button = this.element("githubRefresh");
+    const repositoryRefreshButton = this.element("githubRepositoryRefresh");
     const status = this.element("githubMonitorStatus");
     if (!select?.value) { if (status) status.textContent = "Escolha um repositório."; return null; }
     if (button) { button.disabled = true; button.textContent = "CONSULTANDO..."; }
@@ -135,7 +136,9 @@ Object.assign(window.AUTO.githubMonitor, {
           status.appendChild(link);
         }
         createRepositoryForm.reset();
-        window.AUTO.logs?.add("Repositório GitHub criado: " + created.full_name);
+        localStorage.setItem(this.storageKey, created.full_name);
+        await this.loadRepositories(true);
+        window.AUTO.logs?.add("Repositório GitHub criado e lista atualizada: " + created.full_name);
       } catch (error) {
         if (status) status.textContent = String(error?.message || "Não foi possível criar o repositório.");
       } finally {
@@ -190,6 +193,7 @@ Object.assign(window.AUTO.githubMonitor, {
     if (commitSearch) commitSearch.addEventListener("input", () => this.filterCommits());
     if (loadMoreCommits) loadMoreCommits.addEventListener("click", () => this.loadMoreCommits());
     if (button) button.addEventListener("click", () => this.refresh());
+    if (repositoryRefreshButton) repositoryRefreshButton.addEventListener("click", () => this.refreshRepositoryList());
     if (openButton) openButton.addEventListener("click", () => this.openCommits());
     if (openBranchesButton) openBranchesButton.addEventListener("click", () => this.openBranches());
     if (closeBranchesButton) closeBranchesButton.addEventListener("click", () => this.closeModal("githubBranchesModal"));
