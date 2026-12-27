@@ -108,34 +108,105 @@ Object.assign(window.AUTO.githubMonitor, {
         + (pinned ? " O repositório atual foi mantido selecionado fora dos resultados." : "");
     }
   },
-  async loadRepositories() {
+  renderRepositoryCards(repositories) {
+    const container = this.element("githubRepositoryCards");
+    if (!container) return;
+    const current = this.element("githubRepository")?.value || "";
+    container.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    (Array.isArray(repositories) ? repositories : []).forEach(repo => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "github-repository-card" + (repo.full_name === current ? " is-selected" : "");
+      card.dataset.repository = repo.full_name;
+      card.setAttribute("aria-pressed", String(repo.full_name === current));
+      const heading = document.createElement("span");
+      heading.className = "github-repository-card-title";
+      heading.textContent = repo.name + (repo.private ? " 🔒" : "") + (repo.archived ? " • Arquivado" : "");
+      const owner = document.createElement("span");
+      owner.className = "github-repository-card-owner";
+      owner.textContent = repo.full_name;
+      const description = document.createElement("span");
+      description.className = "github-repository-card-description";
+      description.textContent = repo.description || "Sem descrição cadastrada.";
+      const meta = document.createElement("span");
+      meta.className = "github-repository-card-meta";
+      const created = repo.created_at ? this.formatDate(repo.created_at) : "Data indisponível";
+      meta.textContent = (repo.language || "Linguagem não informada") + " • Criado em " + created;
+      card.append(heading, owner, description, meta);
+      card.addEventListener("click", () => {
+        const select = this.element("githubRepository");
+        if (!select) return;
+        select.value = repo.full_name;
+        this.applyRepositoryFilters();
+        this.selectRepository();
+      });
+      fragment.appendChild(card);
+    });
+    container.appendChild(fragment);
+  },
+  async loadRepositories(forceRefresh = false) {
     const select = this.element("githubRepository");
     const status = this.element("githubMonitorStatus");
-    if (!select) return;
+    if (!select) return [];
+    const previousSelection = select.value || localStorage.getItem(this.storageKey) || this.defaultRepository;
     select.disabled = true;
-    if (status) status.textContent = "Carregando seus repositórios...";
+    const refreshButton = this.element("githubRepositoryRefresh");
+    if (refreshButton) {
+      refreshButton.disabled = true;
+      refreshButton.textContent = "ATUALIZANDO...";
+    }
+    if (status) status.textContent = forceRefresh
+      ? "Buscando todas as páginas de repositórios diretamente no GitHub..."
+      : "Carregando seus repositórios...";
     try {
       const token = this.sessionToken || await this.getToken();
-      const endpoint = token
-        ? "/user/repos?visibility=all&affiliation=owner,collaborator,organization_member&sort=updated&per_page=100"
-        : "/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=updated&per_page=100";
-      const repos = await this.request(endpoint);
-      const saved = localStorage.getItem(this.storageKey) || this.defaultRepository;
-      if (!repos.length) {
+      const base = token
+        ? "/user/repos?visibility=all&affiliation=owner,collaborator,organization_member&sort=created&direction=desc&per_page=100"
+        : "/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=created&direction=desc&per_page=100";
+      const all = [];
+      const seen = new Set();
+      for (let page = 1; page <= 100; page += 1) {
+        const separator = base.includes("?") ? "&" : "?";
+        const pageRepos = await this.request(base + separator + "page=" + page, { forceRefresh });
+        if (!Array.isArray(pageRepos)) throw new Error("O GitHub retornou uma lista de repositórios inválida.");
+        pageRepos.forEach(repo => {
+          const key = String(repo.full_name || repo.id || "").toLowerCase();
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            all.push(repo);
+          }
+        });
+        if (pageRepos.length < 100) break;
+        if (page === 100) throw new Error("A lista ultrapassou o limite seguro de 10.000 repositórios por atualização.");
+      }
+      if (!all.length) {
         throw new Error(token
           ? "Nenhum repositório acessível por este token. Verifique o acesso aos repositórios e Metadata: Read."
           : "Nenhum repositório público encontrado nesta conta.");
       }
-      const selectedRepository = repos.some(repo => repo.full_name.toLowerCase() === saved.toLowerCase()) ? saved : repos[0].full_name;
-      this.setRepositoryCatalog(repos, selectedRepository);
+      const selectedRepository = all.some(repo => repo.full_name.toLowerCase() === previousSelection.toLowerCase())
+        ? previousSelection : all[0].full_name;
+      this.setRepositoryCatalog(all, selectedRepository);
       localStorage.setItem(this.storageKey, selectedRepository);
-      if (status) status.textContent = repos.length + " repositórios encontrados. Escolha um projeto.";
-      return repos;
+      if (status) status.textContent = all.length + " repositórios carregados de todas as páginas. Os mais recentes aparecem primeiro.";
+      return all;
     } catch (error) {
-      if (status) status.textContent = "Não foi possível carregar a lista: " + (error.message || error);
+      if (status) status.textContent = "Não foi possível atualizar a lista: " + (error.message || error);
       throw error;
     } finally {
       select.disabled = false;
+      if (refreshButton) {
+        refreshButton.disabled = false;
+        refreshButton.textContent = "ATUALIZAR LISTA DE REPOSITÓRIOS";
+      }
+    }
+  },
+  async refreshRepositoryList() {
+    try {
+      return await this.loadRepositories(true);
+    } catch (_) {
+      return [];
     }
   },
   restoreCachedRepositories() {
