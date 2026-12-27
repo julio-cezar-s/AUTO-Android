@@ -116,25 +116,52 @@ Object.assign(window.AUTO.githubMonitor, {
     container.replaceChildren();
     const fragment = document.createDocumentFragment();
     (Array.isArray(repositories) ? repositories : []).forEach(repo => {
+      const selected = repo.full_name === current;
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "github-repository-card" + (repo.full_name === current ? " is-selected" : "");
+      card.className = "github-repository-card" + (selected ? " is-selected" : "");
       card.dataset.repository = repo.full_name;
-      card.setAttribute("aria-pressed", String(repo.full_name === current));
+      card.setAttribute("aria-pressed", String(selected));
+      card.setAttribute("aria-label", "Selecionar repositório " + repo.full_name);
+
+      const top = document.createElement("span");
+      top.className = "github-repository-card-top";
+      const icon = document.createElement("span");
+      icon.className = "github-repository-card-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = repo.archived ? "◷" : "⌘";
+      const status = document.createElement("span");
+      status.className = "github-repository-card-status" + (repo.private ? " is-private" : "");
+      status.textContent = repo.archived ? "ARQUIVADO" : (repo.private ? "🔒 PRIVADO" : "● PÚBLICO");
+      top.append(icon, status);
+
       const heading = document.createElement("span");
       heading.className = "github-repository-card-title";
-      heading.textContent = repo.name + (repo.private ? " 🔒" : "") + (repo.archived ? " • Arquivado" : "");
+      heading.textContent = repo.name || repo.full_name;
       const owner = document.createElement("span");
       owner.className = "github-repository-card-owner";
       owner.textContent = repo.full_name;
       const description = document.createElement("span");
       description.className = "github-repository-card-description";
-      description.textContent = repo.description || "Sem descrição cadastrada.";
+      description.textContent = repo.description || "Este repositório ainda não possui descrição.";
+
+      const footer = document.createElement("span");
+      footer.className = "github-repository-card-footer";
+      const chip = (label, extraClass) => {
+        const item = document.createElement("span");
+        item.className = "github-repository-card-chip" + (extraClass ? " " + extraClass : "");
+        item.textContent = label;
+        return item;
+      };
+      if (repo.language) footer.appendChild(chip("● " + repo.language, "is-language"));
+      footer.appendChild(chip("★ " + (Number(repo.stargazers_count) || 0)));
+      footer.appendChild(chip("⑂ " + (Number(repo.forks_count) || 0)));
       const meta = document.createElement("span");
       meta.className = "github-repository-card-meta";
-      const created = repo.created_at ? this.formatDate(repo.created_at) : "Data indisponível";
-      meta.textContent = (repo.language || "Linguagem não informada") + " • Criado em " + created;
-      card.append(heading, owner, description, meta);
+      meta.textContent = "Atualizado em " + (repo.updated_at ? this.formatDate(repo.updated_at) : "data indisponível")
+        + "  ·  Criado em " + (repo.created_at ? this.formatDate(repo.created_at) : "data indisponível");
+
+      card.append(top, heading, owner, description, footer, meta);
       card.addEventListener("click", () => {
         const select = this.element("githubRepository");
         if (!select) return;
@@ -144,6 +171,12 @@ Object.assign(window.AUTO.githubMonitor, {
       });
       fragment.appendChild(card);
     });
+    if (!fragment.childNodes.length) {
+      const empty = document.createElement("p");
+      empty.className = "github-monitor-note";
+      empty.textContent = "Nenhum repositório corresponde aos filtros selecionados.";
+      fragment.appendChild(empty);
+    }
     container.appendChild(fragment);
   },
   async loadRepositories(forceRefresh = false) {
