@@ -183,15 +183,16 @@ Object.assign(window.AUTO.githubMonitor, {
     const select = this.element("githubRepository");
     const status = this.element("githubMonitorStatus");
     if (!select) return [];
-    const previousSelection = localStorage.getItem(this.storageKey) || select.value || this.defaultRepository;
+    const previousSelection = select.value || localStorage.getItem(this.storageKey) || this.defaultRepository;
     select.disabled = true;
     const refreshButton = this.element("githubRepositoryRefresh");
     if (refreshButton) {
       refreshButton.disabled = true;
+      refreshButton.setAttribute("aria-busy", "true");
       refreshButton.textContent = "ATUALIZANDO...";
     }
     if (status) status.textContent = forceRefresh
-      ? "Buscando todas as páginas de repositórios diretamente no GitHub..."
+      ? "Buscando todos os repositórios diretamente no GitHub..."
       : "Carregando seus repositórios...";
     try {
       const token = this.sessionToken || await this.getToken();
@@ -200,30 +201,55 @@ Object.assign(window.AUTO.githubMonitor, {
         : "/users/" + encodeURIComponent(this.owner) + "/repos?type=owner&sort=created&direction=desc&per_page=100";
       const all = [];
       const seen = new Set();
-      for (let page = 1; page <= 100; page += 1) {
-        const separator = base.includes("?") ? "&" : "?";
-        const pageRepos = await this.request(base + separator + "page=" + page, { forceRefresh });
-        if (!Array.isArray(pageRepos)) throw new Error("O GitHub retornou uma lista de repositórios inválida.");
-        pageRepos.forEach(repo => {
-          const key = String(repo.full_name || repo.id || "").toLowerCase();
+      let page = 1;
+      while (page <= 100) {
+        const pageRepos = await this.request(base + "&page=" + page, { forceRefresh });
+        if (!Array.isArray(pageRepos)) {
+          throw new Error("O GitHub retornou uma lista de repositórios inválida.");
+        }
+        for (const repo of pageRepos) {
+          const fullName = String(repo?.full_name || "").trim();
+          const key = fullName.toLowerCase() || String(repo?.id || "");
           if (key && !seen.has(key)) {
             seen.add(key);
             all.push(repo);
           }
-        });
+        }
         if (pageRepos.length < 100) break;
-        if (page === 100) throw new Error("A lista ultrapassou o limite seguro de 10.000 repositórios por atualização.");
+        page += 1;
       }
+      if (page > 100) {
+        throw new Error("A lista ultrapassou o limite seguro de 10.000 repositórios por atualização.");
+      }
+
+      all.sort((left, right) => {
+        const leftDate = Date.parse(left.created_at || "") || 0;
+        const rightDate = Date.parse(right.created_at || "") || 0;
+        return rightDate - leftDate || String(left.full_name || "").localeCompare(String(right.full_name || ""), "pt-BR");
+      });
+
       if (!all.length) {
-        throw new Error(token
-          ? "Nenhum repositório acessível por este token. Verifique o acesso aos repositórios e Metadata: Read."
-          : "Nenhum repositório público encontrado nesta conta.");
+        this.repositoryCatalog = [];
+        const cards = this.element("githubRepositoryCards");
+        if (cards) {
+          const empty = document.createElement("p");
+          empty.className = "github-monitor-note";
+          empty.textContent = "Nenhum repositório foi encontrado para esta conta ou credencial.";
+          cards.replaceChildren(empty);
+        }
+        if (status) status.textContent = "Consulta concluída: nenhum repositório encontrado.";
+        return [];
       }
-      const selectedRepository = all.some(repo => repo.full_name.toLowerCase() === previousSelection.toLowerCase())
-        ? previousSelection : all[0].full_name;
+
+      const selectedRepository = all.some(repo =>
+        String(repo.full_name || "").toLowerCase() === String(previousSelection).toLowerCase()
+      ) ? previousSelection : all[0].full_name;
       this.setRepositoryCatalog(all, selectedRepository);
       localStorage.setItem(this.storageKey, selectedRepository);
-      if (status) status.textContent = all.length + " repositórios carregados de todas as páginas. Os mais recentes aparecem primeiro.";
+      if (status) {
+        status.textContent = all.length.toLocaleString("pt-BR")
+          + " repositórios encontrados. Lista completa atualizada; os mais novos aparecem primeiro.";
+      }
       return all;
     } catch (error) {
       if (status) status.textContent = "Não foi possível atualizar a lista: " + (error.message || error);
@@ -232,6 +258,7 @@ Object.assign(window.AUTO.githubMonitor, {
       select.disabled = false;
       if (refreshButton) {
         refreshButton.disabled = false;
+        refreshButton.removeAttribute("aria-busy");
         refreshButton.textContent = "ATUALIZAR LISTA DE REPOSITÓRIOS";
       }
     }
