@@ -9,27 +9,32 @@ Object.assign(window.AUTO.githubMonitor, {
 
     try {
       if (this.isNative()) {
-        const secure = window.AUTO.nativePlugins?.SecureStorage;
-        if (!secure) throw new Error("Armazenamento seguro indisponível.");
-        await secure.setKeyPrefix("auto-github-monitor-v1");
-
-        let saved = await secure.getItem(this.secureTokenKey);
-        if (!saved && legacyToken) {
-          // Migra o token antigo e só apaga a cópia antiga após confirmar a gravação.
-          await secure.setItem(this.secureTokenKey, legacyToken);
-          saved = await secure.getItem(this.secureTokenKey);
-          if (saved !== legacyToken) {
-            throw new Error("Não foi possível confirmar a migração do token.");
+        // O armazenamento oficial do Android é AutoGitHub (Android Keystore).
+        // Não bloquear consultas públicas por ausência do plugin legado SecureStorage.
+        const nativeGitHub = window.AUTO.nativePlugins?.AutoGitHub;
+        if (nativeGitHub?.hasToken) {
+          const result = await nativeGitHub.hasToken();
+          this.hasSavedToken = Boolean(result?.exists);
+          this.savedTokenSuffix = "";
+        } else {
+          const secure = window.AUTO.nativePlugins?.SecureStorage;
+          if (secure?.setKeyPrefix && secure?.getItem) {
+            await secure.setKeyPrefix("auto-github-monitor-v1");
+            let saved = await secure.getItem(this.secureTokenKey);
+            if (!saved && legacyToken && secure.setItem) {
+              await secure.setItem(this.secureTokenKey, legacyToken);
+              saved = await secure.getItem(this.secureTokenKey);
+              if (saved !== legacyToken) throw new Error("Não foi possível confirmar a migração do token.");
+            }
+            if (saved && legacyToken) localStorage.removeItem(this.tokenStorageKey);
+            this.hasSavedToken = Boolean(saved);
+            this.savedTokenSuffix = saved ? String(saved).slice(-4) : "";
+          } else {
+            // Sem credencial nativa legada: liberar somente consultas públicas.
+            this.hasSavedToken = false;
+            this.savedTokenSuffix = "";
           }
         }
-
-        if (saved && legacyToken) {
-          // A cópia local só é removida quando a cópia protegida foi confirmada.
-          localStorage.removeItem(this.tokenStorageKey);
-        }
-
-        this.hasSavedToken = Boolean(saved);
-        this.savedTokenSuffix = saved ? String(saved).slice(-4) : "";
       } else {
         const saved = localStorage.getItem(this.tokenStorageKey) || "";
         this.hasSavedToken = Boolean(saved);
@@ -61,11 +66,9 @@ Object.assign(window.AUTO.githubMonitor, {
     }
 
     if (this.isNative()) {
-      const secure = window.AUTO.nativePlugins?.SecureStorage;
-      if (!secure) throw new Error("Armazenamento seguro indisponível; o token foi preservado.");
-      await secure.setKeyPrefix("auto-github-monitor-v1");
-      const token = await secure.getItem(this.secureTokenKey);
-      return token || "";
+      // No Android, tokens só entram na memória após autenticação em AutoGitHub.unlockToken().
+      // Sem sessão autenticada, a API continua funcionando para recursos públicos.
+      return String(this.sessionToken || "");
     }
 
     return localStorage.getItem(this.tokenStorageKey) || "";
