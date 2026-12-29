@@ -76,6 +76,7 @@ Object.assign(window.AUTO.githubMonitor, {
     const select = this.element("githubRepository");
     const branch = this.element("githubBranch");
     const button = this.element("githubRefresh");
+    const repositoryRefreshButton = this.element("githubRepositoryRefresh");
     const openButton = this.element("githubOpenCommits");
     const openBranchesButton = this.element("githubOpenBranches");
     const closeBranchesButton = this.element("githubCloseBranches");
