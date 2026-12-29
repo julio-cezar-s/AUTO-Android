@@ -267,7 +267,6 @@ window.AUTO.githubUpload = {
   },
   init() {
     if (this.initialized) return;
-    this.initialized = true;
     this.element("githubRepository")?.addEventListener("change", () => this.loadUploadBranches());
     this.element("githubUploadBranch")?.addEventListener("change", event => {
       const monitor = window.AUTO.githubMonitor;
@@ -287,5 +286,6 @@ window.AUTO.githubUpload = {
     this.element("githubUploadReview")?.addEventListener("click", () => this.review());
     this.element("githubUploadSend")?.addEventListener("click", () => this.send());
     this.element("githubUploadClear")?.addEventListener("click", () => this.clear());
+    this.initialized = true;
   }
 };
