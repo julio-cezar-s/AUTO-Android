@@ -131,11 +131,11 @@ window.AUTO.githubFileCompare = {
   },
   init() {
     if(this.initialized) return;
-    this.initialized=true;
     this.element("githubOpenFileCompare")?.addEventListener("click",()=>this.open());
     this.element("githubCloseFileCompare")?.addEventListener("click",()=>this.close());
     this.element("githubCompareRun")?.addEventListener("click",()=>this.compare());
     this.element("githubFileCompareModal")?.querySelectorAll("[data-close-file-compare]").forEach(node=>node.addEventListener("click",()=>this.close()));
     document.addEventListener("keydown",event=>{ if(event.key==="Escape"&&!this.element("githubFileCompareModal")?.hidden) this.close(); });
+    this.initialized=true;
   }
 };
