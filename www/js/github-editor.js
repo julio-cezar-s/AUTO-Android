@@ -172,12 +172,12 @@ window.AUTO.githubEditor = {
   },
   init() {
     if (this.initialized) return;
-    this.initialized = true;
     this.element("githubEditorSave")?.addEventListener("click", () => this.save());
     this.element("githubEditorClose")?.addEventListener("click", () => this.close());
     this.element("githubEditorModal")?.querySelector("[data-close-github-editor]")?.addEventListener("click", () => this.close());
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && !this.element("githubEditorModal")?.hidden) this.close();
     });
+    this.initialized = true;
   }
 };
