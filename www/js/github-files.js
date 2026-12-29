@@ -166,7 +166,6 @@ window.AUTO.githubFiles = {
   },
   init() {
     if (this.initialized) return;
-    this.initialized = true;
     this.element("githubFilesOpen")?.addEventListener("click", () => this.open());
     this.element("githubFilesGo")?.addEventListener("click", () => {
       this.browse(this.element("githubFilesPath")?.value || "");
@@ -198,5 +197,6 @@ window.AUTO.githubFiles = {
       if (list) list.textContent = "Toque em ABRIR EXPLORADOR para carregar o novo repositório.";
       this.setStatus("Repositório alterado. Abra o explorador para atualizar.");
     });
+    this.initialized = true;
   }
 };
